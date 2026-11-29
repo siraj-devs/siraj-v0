@@ -923,7 +923,10 @@ export type GameSessionDetail = GameSessionListItem & {
   leaderboard: LeaderboardRow[];
 };
 
-/** Maps play-app identities to members: 42 user id → `ft_connection`, Discord id → `dc_connection`. */
+/**
+ * Maps play-app identities to members: 42 user id → `ft_connection`,
+ * Discord id → `dc_connection`. Guests are never matched.
+ */
 async function linkPlayersToMembers(
   supabase: Supabase,
   players: GameResultsPlayer[],

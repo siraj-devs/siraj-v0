@@ -7,7 +7,7 @@ import type {
   GameResultsPlayer,
 } from "@/types/game-results";
 import { PLAY_APP_HEADERS } from "@/types/game-snapshot";
-import { randomInt } from "node:crypto";
+import { randomInt, randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 
 function escapeHtml(value: string) {
@@ -16,7 +16,7 @@ function escapeHtml(value: string) {
 
 type Identity = Pick<GameResultsPlayer, "provider" | "providerUserId" | "displayName">;
 
-/** Up to 3 real members (so member linking can be seen) plus a few bots. */
+/** Up to 3 real members (so member linking can be seen), a few bots, and one guest. */
 async function pickIdentities(): Promise<Identity[]> {
   const identities: Identity[] = [];
   const supabase = await createClient();
@@ -47,6 +47,11 @@ async function pickIdentities(): Promise<Identity[]> {
       displayName: name,
     });
   }
+  identities.push({
+    provider: "guest",
+    providerUserId: randomUUID(),
+    displayName: "ضيف تجريبي",
+  });
   return identities;
 }
 

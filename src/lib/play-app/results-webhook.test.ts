@@ -140,6 +140,28 @@ describe("POST /api/play/results", () => {
     expect((await send(signedRequest(rawBody, { timestamp: future }))).status).toBe(401);
   });
 
+  it("accepts and stores a payload that includes a guest player", async () => {
+    const withGuest: GameResultsPayload = {
+      ...payload,
+      players: [
+        ...payload.players,
+        {
+          provider: "guest",
+          providerUserId: "a1b2c3d4-e5f6-4789-a012-3456789abcde",
+          displayName: "Nour",
+          rank: 3,
+          score: 800,
+          correctCount: 1,
+          totalAnswerTimeMs: 18000,
+        },
+      ],
+    };
+    const { status, body, store } = await send(signedRequest(JSON.stringify(withGuest)));
+    expect(status).toBe(200);
+    expect(body).toEqual({ ok: true, alreadyFinished: false });
+    expect(store.sessions.get(sessionId)?.results).toEqual(withGuest);
+  });
+
   it("rejects invalid JSON and schema violations with 400", async () => {
     expect((await send(signedRequest("{not json"))).status).toBe(400);
 

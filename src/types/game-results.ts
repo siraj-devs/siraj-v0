@@ -5,12 +5,18 @@
  * move into a shared package.
  */
 
-/** Login provider of a player on the play app. */
-export type GameResultsProvider = "42" | "discord";
+/**
+ * Login provider of a player on the play app.
+ * `"guest"` is a nickname approved by the host (not a template setting).
+ */
+export type GameResultsProvider = "42" | "discord" | "guest";
 
 export type GameResultsPlayer = {
   provider: GameResultsProvider;
-  /** 42 user id (numeric string) or Discord user id (snowflake). */
+  /**
+   * 42 user id (numeric string), Discord user id (snowflake), or for
+   * `"guest"` a random UUID that is not an identity (do not log or match).
+   */
   providerUserId: string;
   displayName: string;
   /** 1-based; ties share a rank. */

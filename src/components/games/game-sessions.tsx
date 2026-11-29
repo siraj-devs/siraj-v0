@@ -156,6 +156,7 @@ export function GameSessionsTable({
 const PROVIDER_LABELS: Record<LeaderboardRow["provider"], string> = {
   "42": "42",
   discord: "Discord",
+  guest: "ضيف",
 };
 
 export function GameLeaderboard({

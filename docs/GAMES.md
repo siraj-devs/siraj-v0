@@ -111,7 +111,7 @@ It mirrors the real contract:
   has finished.
 - The mock host page has an **End game & send fake results** button. It
   delivers a signed results payload to `/api/play/results`, using up to three
-  real members (to show member linking) plus some bots.
+  real members (to show member linking), some bots, and one guest.
 
 > **TODO:** delete `src/app/api/dev/mock-play` and
 > `src/lib/play-app/mock-store.ts` (and this section) once every environment
@@ -228,9 +228,9 @@ looks like this:
   "questionCount": 10,
   "players": [
     {
-      "provider": "42",                // "42" | "discord"
-      "providerUserId": "12345",       // 42 user id / Discord user id
-      "displayName": "…",
+      "provider": "42",                // "42" | "discord" | "guest"
+      "providerUserId": "12345",       // 42 id / Discord id / guest: random UUID (not an identity)
+      "displayName": "…",              // for guests: the approved nickname
       "rank": 1,                       // ties share a rank
       "score": 8200,
       "correctCount": 9,
@@ -239,6 +239,11 @@ looks like this:
   ]
 }
 ```
+
+Guest join is a built-in play-app feature of every game. It is **not** a
+template setting: do not add it to `default_settings`, the editor, or the
+snapshot. Guest `providerUserId` values are random UUIDs — do not log them or
+treat them as durable identities.
 
 Processing order: read the raw body (max 1 MB), verify the timestamp
 (±5 min) and signature in constant time, parse with zod, then run one
@@ -261,14 +266,18 @@ payload), `player_count`, and `winner_name`.
 - `/dashboard/games/history`: every session, newest first, 20 per page, with a
   status filter (`?status=`) and an optional `?template=<id>` filter. Columns
   are template (or "قالب محذوف"), host, status, date, players, winner, plus
-  Rejoin and details.
+  Rejoin and details. Player count includes approved guests (they are the only
+  guests present in the results payload).
 - `/dashboard/games/history/{sessionId}`: session facts, the launch error for
   failed sessions, and the full leaderboard (rank, name, provider, score,
-  correct answers, total answer time).
+  correct answers, total answer time). Guests appear with a "ضيف" badge and
+  their nickname, with no member link. Winner and leaderboard scoring treat
+  guests the same as other players.
 - Each template page ends with its 5 most recent games and links to the
   filtered history.
 
-**Member linking:** a player whose `provider` + `providerUserId` match a
-member (`42` → `members.ft_connection`, `discord` → `members.dc_connection`)
-is shown with the member's name. That name links to `/dashboard/members/{id}`
-when the viewer can open the members page.
+**Member linking:** a player whose `provider` is `"42"` or `"discord"` and
+whose `providerUserId` matches a member (`42` → `members.ft_connection`,
+`discord` → `members.dc_connection`) is shown with the member's name. That
+name links to `/dashboard/members/{id}` when the viewer can open the members
+page. Guests are never matched to members.

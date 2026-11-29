@@ -5,7 +5,7 @@ import type {
 import { z } from "zod";
 
 const playerSchema = z.object({
-  provider: z.enum(["42", "discord"]),
+  provider: z.enum(["42", "discord", "guest"]),
   providerUserId: z.string().min(1).max(100),
   displayName: z.string().max(200),
   rank: z.number().int().min(1),
