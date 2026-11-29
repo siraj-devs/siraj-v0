@@ -47,6 +47,7 @@ export async function gateGamesPage(permission: GamesPermission) {
   return {
     session,
     member,
+    permissions,
     canManage: canManageGames(member, permissions, "games.manage"),
   };
 }

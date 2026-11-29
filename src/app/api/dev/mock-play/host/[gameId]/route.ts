@@ -40,6 +40,13 @@ export async function GET(
   <p>PIN: <strong style="font-size:2rem; letter-spacing:.2em">${escapeHtml(response.pin)}</strong></p>
   <p>Host: ${escapeHtml(snapshot.host.displayName)} · template v${snapshot.source.templateVersion} · session ${escapeHtml(snapshot.source.sessionId)}</p>
   <ol>${questions}</ol>
+  ${
+    game.finishedAt === null
+      ? `<form method="post" action="/api/dev/mock-play/host/${encodeURIComponent(gameId)}/finish">
+    <button type="submit" style="font-size:1rem; padding:.5rem 1rem">End game &amp; send fake results</button>
+  </form>`
+      : `<p><strong>Game finished.</strong> Results were sent to /api/play/results.</p>`
+  }
   <details><summary>Snapshot JSON</summary><pre dir="ltr" style="white-space:pre-wrap">${escapeHtml(JSON.stringify(snapshot, null, 2))}</pre></details>
 </body>
 </html>`;

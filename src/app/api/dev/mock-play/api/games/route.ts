@@ -12,7 +12,8 @@ import { NextResponse } from "next/server";
 /**
  * DEV ONLY: fake play app endpoint (`${PLAY_APP_URL}/api/games` with
  * PLAY_APP_URL=http://localhost:3000/api/dev/mock-play). Verifies the HMAC
- * signature like the real play app will. Delete once the play app exists.
+ * signature like the real play app (`siraj-play`). TODO: delete together with
+ * the rest of the mock once the real play app is the only target (docs/GAMES.md).
  */
 export async function POST(request: Request) {
   if (env.NODE_ENV === "production") {
@@ -77,7 +78,13 @@ export async function POST(request: Request) {
     pin: String(randomInt(100000, 1000000)),
     hostUrl: `${new URL(request.url).origin}/api/dev/mock-play/host/${gameId}`,
   };
-  const game = { response, bodyHash, snapshot, createdAt: Date.now() };
+  const game = {
+    response,
+    bodyHash,
+    snapshot,
+    createdAt: Date.now(),
+    finishedAt: null,
+  };
   store.byIdempotencyKey.set(idempotencyKey, game);
   store.byGameId.set(gameId, game);
 

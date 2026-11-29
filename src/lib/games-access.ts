@@ -19,6 +19,21 @@ export const GAMES_PATH = "/dashboard/games" as const;
 
 export type GamesPermission = "games.view" | "games.manage";
 
+/**
+ * "Rejoin as host": needs `games.manage`, and only the member who launched
+ * the session (or an owner) may take over its host screen.
+ */
+export function canRejoinGameSession(
+  member: { id: number; role: MemberRole | null } | null | undefined,
+  permissions: readonly PageGrant[],
+  session: { host_id: number | null },
+): boolean {
+  if (!member || !canManageGames(member, permissions, "games.manage")) {
+    return false;
+  }
+  return member.role === "owner" || session.host_id === member.id;
+}
+
 export function canManageGames(
   member: { role: MemberRole | null } | null | undefined,
   permissions: readonly PageGrant[],

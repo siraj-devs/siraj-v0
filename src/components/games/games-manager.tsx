@@ -25,6 +25,7 @@ import {
   Copy,
   Eye,
   Gamepad2,
+  History,
   Loader2,
   Pencil,
   PencilLine,
@@ -167,14 +168,22 @@ export function GamesManager({
         title="قوالب الألعاب"
         description="أنشئ مسابقات بأسئلة واختيارات، ثم ابدأ لعبة مباشرة يدخلها اللاعبون برمز."
         action={
-          canManage ? (
-            <Button asChild className="gap-2">
-              <Link href={`${GAMES_PATH}/new`}>
-                <Plus className="size-4" />
-                قالب جديد
+          <div className="flex flex-wrap gap-2">
+            <Button asChild variant="outline" className="gap-2">
+              <Link href={`${GAMES_PATH}/history`}>
+                <History className="size-4" />
+                سجل الألعاب
               </Link>
             </Button>
-          ) : undefined
+            {canManage && (
+              <Button asChild className="gap-2">
+                <Link href={`${GAMES_PATH}/new`}>
+                  <Plus className="size-4" />
+                  قالب جديد
+                </Link>
+              </Button>
+            )}
+          </div>
         }
         stats={[
           { key: "all", label: "القوالب", value: templates.length },

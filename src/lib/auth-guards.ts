@@ -11,6 +11,7 @@ import {
   hasPageEdit,
   hasPagePermission,
   type DashboardPagePath,
+  type PageGrant,
 } from "@/lib/page-permissions";
 import { getSession } from "@/lib/session";
 
@@ -82,13 +83,13 @@ export async function requirePageAccess(
 /** Game templates: see `canManageGames` for the rule. */
 export async function requireGamesPermission(
   permission: GamesPermission,
-): Promise<OwnerGuardContext> {
+): Promise<OwnerGuardContext & { permissions: PageGrant[] }> {
   const ctx = await requireSessionMember();
   const permissions = await getMemberPagePermissions(ctx.member.id);
   if (!canManageGames(ctx.member, permissions, permission)) {
     throw new Error("غير مصرح");
   }
-  return ctx;
+  return { ...ctx, permissions };
 }
 
 /** Owner, or a member granted edit (not view-only) on this page. */

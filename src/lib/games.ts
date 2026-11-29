@@ -11,7 +11,41 @@ export type GameQuestionType = GameSnapshotQuestionType;
 export type GamePointsMode = GameSnapshotPointsMode;
 export type GameSettings = GameSnapshotSettings;
 export type GameTemplateStatus = "draft" | "ready";
-export type GameSessionStatus = "launching" | "launched" | "failed" | "finished";
+export type GameSessionStatus =
+  | "launching"
+  | "launched"
+  | "failed"
+  | "finished"
+  | "expired";
+
+export const GAME_SESSION_STATUSES = [
+  "launching",
+  "launched",
+  "failed",
+  "finished",
+  "expired",
+] as const satisfies readonly GameSessionStatus[];
+
+export const GAME_SESSION_STATUS_LABELS: Record<GameSessionStatus, string> = {
+  launching: "قيد التشغيل",
+  launched: "جارية",
+  failed: "فشلت",
+  finished: "انتهت",
+  expired: "منتهية الصلاحية",
+};
+
+/** `launched` sessions older than this are treated as abandoned (`expired`). */
+export const GAME_SESSION_TTL_MS = 12 * 60 * 60 * 1000;
+
+export function isSessionRejoinable(
+  session: { status: GameSessionStatus; created_at: string },
+  now = Date.now(),
+) {
+  return (
+    session.status === "launched" &&
+    now - new Date(session.created_at).getTime() < GAME_SESSION_TTL_MS
+  );
+}
 
 export const GAME_QUESTION_TYPES = [
   "single_choice",
@@ -379,9 +413,10 @@ export type GameTemplateIssue = {
   message: string;
 };
 
+/** Same tolerance as the play app's `isOnStep` (`siraj-play/src/lib/snapshot/slider.ts`). */
 function isOnStep(value: number, slider: GameSliderConfig) {
   const steps = (value - slider.min) / slider.step;
-  return Math.abs(steps - Math.round(steps)) < 1e-6;
+  return Math.abs(steps - Math.round(steps)) < 1e-9 * Math.max(1, Math.abs(steps));
 }
 
 export function collectSliderIssues(slider: GameSliderConfig | null): string[] {
@@ -439,7 +474,7 @@ function collectQuestionIssues(question: GameQuestionDraft): string[] {
       );
     }
     if (emptyText) issues.push("لا يمكن ترك عنصر فارغاً");
-    const texts = question.options.map((option) => option.text.trim());
+    const texts = question.options.map((option) => option.text.trim().toLowerCase());
     if (!emptyText && new Set(texts).size !== texts.length) {
       issues.push("العناصر يجب أن تكون مختلفة");
     }

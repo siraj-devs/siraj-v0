@@ -1,9 +1,9 @@
 {
-  "name": "supa-next",
-  "version": "0.1.0",
+  "name": "siraj",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
-    "dev": "next dev --turbopack",
+    "dev": "next dev --turbopack --port 3000",
     "build": "next build --turbopack",
     "start": "next start",
     "db:start": "supabase start",
@@ -11,7 +11,9 @@
     "db:status": "supabase status",
     "db:deploy": "supabase db push",
     "db:migrate": "supabase migration up",
-    "lint": "eslint"
+    "lint": "eslint",
+    "typecheck": "tsc --noEmit -p .",
+    "test": "bun test src"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
@@ -39,6 +41,7 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3.3.3",
     "@tailwindcss/postcss": "^4.1.17",
+    "@types/bun": "^1.4.5",
     "@types/node": "^20.19.25",
     "@types/nodemailer": "^7.0.4",
     "@types/react": "^19.2.7",

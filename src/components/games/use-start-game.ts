@@ -7,9 +7,11 @@ import { toast } from "sonner";
 /**
  * Client side of "Start game". One attempt key per start intent:
  * - while a request is pending, further clicks are ignored;
- * - if the request itself is lost (network error), the retry reuses the key,
- *   so the server returns the already-launched game instead of a new one;
- * - after a definite failure, the retry starts a fresh attempt (new key).
+ * - if our request or the play app's response may have been lost (network
+ *   error here, or timeout / 5xx reported as `reuseKey`), the retry reuses
+ *   the key so the play app replays the game it may already have created;
+ * - after a definite failure (401, 422, rejected snapshot), the retry starts
+ *   a fresh attempt with a new key.
  */
 export function useStartGame() {
   const [pendingId, setPendingId] = useState<string | null>(null);
@@ -35,7 +37,7 @@ export function useStartGame() {
         window.location.assign(result.hostUrl);
         return;
       }
-      attemptRef.current = null;
+      if (!result.reuseKey) attemptRef.current = null;
       toast.error(result.error, result.retryable ? { action: retry } : undefined);
     } catch {
       toast.error("انقطع الاتصال أثناء تشغيل اللعبة.", { action: retry });

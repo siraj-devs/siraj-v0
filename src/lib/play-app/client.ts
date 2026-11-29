@@ -1,4 +1,5 @@
 import env from "@/env";
+import { PlayAppError } from "@/lib/play-app/errors";
 import { signPlayAppRequest } from "@/lib/play-app/sign";
 import {
   PLAY_APP_HEADERS,
@@ -7,38 +8,30 @@ import {
 } from "@/types/game-snapshot";
 import { z } from "zod";
 
-export type PlayAppErrorKind =
-  | "config"
-  | "timeout"
-  | "network"
-  | "http"
-  | "invalid_response";
+export { PlayAppError } from "@/lib/play-app/errors";
 
-export class PlayAppError extends Error {
-  constructor(
-    message: string,
-    readonly kind: PlayAppErrorKind,
-    readonly status?: number,
-  ) {
-    super(message);
-    this.name = "PlayAppError";
-  }
-}
+const httpUrl = z
+  .url()
+  .refine((value) => /^https?:\/\//i.test(value), "must be http(s)");
 
-const responseSchema = z.object({
+const createGameSchema = z.object({
   gameId: z.string().min(1).max(200),
   pin: z.string().min(1).max(32),
-  hostUrl: z
-    .url()
-    .refine((value) => /^https?:\/\//i.test(value), "hostUrl must be http(s)"),
+  hostUrl: httpUrl,
 });
 
-/** POST a signed snapshot to `${PLAY_APP_URL}/api/games`. Server-only. */
-export async function createPlayGame(
-  snapshot: GameSnapshot,
-  idempotencyKey: string,
-  { timeoutMs = 10_000 }: { timeoutMs?: number } = {},
-): Promise<CreateGameResponse> {
+const hostLinkSchema = z.object({ hostUrl: httpUrl });
+
+/** Signed POST to the play app. Server-only. */
+async function signedPost<T>(
+  path: string,
+  body: unknown,
+  schema: z.ZodType<T>,
+  {
+    headers = {},
+    timeoutMs = 10_000,
+  }: { headers?: Record<string, string>; timeoutMs?: number } = {},
+): Promise<T> {
   const baseUrl = env.PLAY_APP_URL;
   const secret = env.PLAY_APP_SHARED_SECRET;
   if (!baseUrl || !secret) {
@@ -48,9 +41,9 @@ export async function createPlayGame(
     );
   }
 
-  const rawBody = JSON.stringify(snapshot);
+  const rawBody = JSON.stringify(body);
   const timestamp = String(Date.now());
-  const url = `${baseUrl.replace(/\/+$/, "")}/api/games`;
+  const url = `${baseUrl.replace(/\/+$/, "")}${path}`;
 
   let response: Response;
   try {
@@ -64,7 +57,7 @@ export async function createPlayGame(
           timestamp,
           rawBody,
         ),
-        [PLAY_APP_HEADERS.idempotencyKey]: idempotencyKey,
+        ...headers,
       },
       body: rawBody,
       cache: "no-store",
@@ -84,16 +77,37 @@ export async function createPlayGame(
   if (!response.ok) {
     const detail = (await response.text().catch(() => "")).slice(0, 500);
     throw new PlayAppError(
-      `Play app responded ${response.status}: ${detail}`,
+      `Play app responded ${response.status} to ${path}: ${detail}`,
       "http",
       response.status,
     );
   }
 
-  const body: unknown = await response.json().catch(() => null);
-  const parsed = responseSchema.safeParse(body);
+  const parsed = schema.safeParse(await response.json().catch(() => null));
   if (!parsed.success) {
-    throw new PlayAppError("Play app returned an invalid body", "invalid_response");
+    throw new PlayAppError(
+      `Play app returned an invalid body for ${path}`,
+      "invalid_response",
+    );
   }
   return parsed.data;
+}
+
+/** `POST /api/games`: 201 created, 200 replay, 422 key reused with another body. */
+export function createPlayGame(
+  snapshot: GameSnapshot,
+  idempotencyKey: string,
+): Promise<CreateGameResponse> {
+  return signedPost("/api/games", snapshot, createGameSchema, {
+    headers: { [PLAY_APP_HEADERS.idempotencyKey]: idempotencyKey },
+  });
+}
+
+/** `POST /api/games/{id}/host-link` (empty JSON body): 404 when the game is over. */
+export function requestHostLink(playGameId: string): Promise<{ hostUrl: string }> {
+  return signedPost(
+    `/api/games/${encodeURIComponent(playGameId)}/host-link`,
+    {},
+    hostLinkSchema,
+  );
 }

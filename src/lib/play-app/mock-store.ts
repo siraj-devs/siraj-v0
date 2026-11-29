@@ -6,6 +6,8 @@ type MockGame = {
   bodyHash: string;
   snapshot: GameSnapshot;
   createdAt: number;
+  /** Set once the fake results were sent; host-link then answers 404. */
+  finishedAt: number | null;
 };
 
 type MockStore = {
