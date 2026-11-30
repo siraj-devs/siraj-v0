@@ -7,6 +7,9 @@ import "./globals.css";
 export const metadata: Metadata = {
   title: "سراج",
   description: "نادي سراج هو نادي طلابي يهدف إلى تطوير الطلبة في مناح كثيرة",
+  appleWebApp: {
+    title: "سراج",
+  }
 };
 
 export default function RootLayout({
