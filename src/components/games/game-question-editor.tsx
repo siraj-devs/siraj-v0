@@ -496,7 +496,7 @@ export function GameQuestionEditor({
           </div>
         </div>
 
-        <div className="lg:sticky lg:top-56 lg:self-start">
+        <div className="lg:sticky lg:top-24 lg:self-start">
           <GameQuestionPreview
             question={question}
             index={index}

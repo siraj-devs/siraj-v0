@@ -162,7 +162,7 @@ export function GamesManager({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-8 pb-16 md:gap-10">
       <DashboardHeader
         eyebrow="الألعاب التفاعلية"
         title="قوالب الألعاب"

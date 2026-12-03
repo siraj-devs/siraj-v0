@@ -1,12 +1,25 @@
 "use client";
 
+import { StatusBadge, type BadgeTone } from "@/components/dashboard/status-badge";
 import type { ReactNode } from "react";
 
 export type DashboardStat<TKey extends string> = {
   key: TKey;
   label: string;
   value: number;
+  /** When set, the label is the same status chip used across the app. */
+  tone?: BadgeTone;
+  icon?: ReactNode;
 };
+
+function StatLabel<TKey extends string>({ stat }: { stat: DashboardStat<TKey> }) {
+  if (stat.tone) {
+    return (
+      <StatusBadge tone={stat.tone} icon={stat.icon} label={stat.label} size="sm" />
+    );
+  }
+  return <p className="text-xs text-muted-foreground">{stat.label}</p>;
+}
 
 /**
  * Shared hero header used by every `/dashboard/*` manager: eyebrow + title +
@@ -78,7 +91,7 @@ export function DashboardHeader<TKey extends string>({
                 onClick={() => onStatClick(stat.key)}
                 className={className}
               >
-                <p className="text-xs text-muted-foreground">{stat.label}</p>
+                <StatLabel stat={stat} />
                 <p className="mt-1 font-kufam text-2xl text-foreground">
                   {stat.value}
                 </p>
@@ -88,7 +101,7 @@ export function DashboardHeader<TKey extends string>({
 
           return (
             <div key={stat.key} className={className}>
-              <p className="text-xs text-muted-foreground">{stat.label}</p>
+              <StatLabel stat={stat} />
               <p className="mt-1 font-kufam text-2xl text-foreground">
                 {stat.value}
               </p>

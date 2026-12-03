@@ -26,10 +26,10 @@ export default async function GameTemplatePage({
   });
 
   return (
-    <div className="py-6 md:py-10">
+    <div className="min-w-0 py-6 md:py-10">
       <GameTemplateEditor key={template.id} template={template} canManage={canManage} />
 
-      <section className="mx-auto w-full max-w-6xl space-y-4 pb-16">
+      <section className="mx-auto w-full min-w-0 max-w-6xl space-y-4 pb-16">
         <div className="flex items-center justify-between gap-4">
           <h2 className="text-lg font-bold text-slate-900">آخر الألعاب</h2>
           {recent.total > RECENT_SESSIONS && (

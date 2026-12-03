@@ -33,8 +33,8 @@ export default async function GameSessionPage({
   );
 
   return (
-    <div className="py-6 md:py-10">
-      <div className="mx-auto flex w-full max-w-5xl flex-col gap-8 pb-16">
+    <div className="min-w-0 py-6 md:py-10">
+      <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-8 pb-16">
         <Link
           href={GAME_HISTORY_PATH}
           className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-violet-700"

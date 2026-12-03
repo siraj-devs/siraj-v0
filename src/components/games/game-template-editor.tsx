@@ -221,9 +221,10 @@ export function GameTemplateEditor({
         : undefined;
 
   return (
-    <form onSubmit={onSave} className="mx-auto flex w-full max-w-6xl flex-col gap-6 pb-16">
-      <header className="sticky top-[73px] z-20 flex flex-col gap-3 border-b border-border/70 bg-background/90 py-3 backdrop-blur sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0 space-y-1">
+    <form onSubmit={onSave} className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 pb-16">
+      <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
+          <div className="min-w-0 space-y-3">
           <Link
             href={GAMES_PATH}
             className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
@@ -231,22 +232,22 @@ export function GameTemplateEditor({
             <ArrowRight className="size-4" />
             قوالب الألعاب
           </Link>
-          <div className="flex items-center gap-2">
-            <h1 className="truncate font-kufam text-2xl text-foreground">
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
               {draft.title.trim() || (templateId ? "قالب بدون عنوان" : "قالب جديد")}
             </h1>
             {savedStatus && <GameStatusBadge status={savedStatus} />}
           </div>
           {version !== null && (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-sm text-foreground/65">
               الإصدار {version}
               {dirty && " · تغييرات غير محفوظة"}
             </p>
           )}
-        </div>
+          </div>
 
-        {canManage && (
-          <div className="flex flex-wrap items-center gap-2">
+          {canManage && (
+          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-auto">
             {templateId && (
               <Button
                 type="button"
@@ -277,6 +278,7 @@ export function GameTemplateEditor({
             </Button>
           </div>
         )}
+        </div>
       </header>
 
       {!canManage && (
@@ -285,7 +287,7 @@ export function GameTemplateEditor({
         </p>
       )}
 
-      <fieldset disabled={!canManage} className="flex min-w-0 flex-col gap-6">
+      <fieldset disabled={!canManage} className="flex w-full min-w-0 flex-col gap-6">
         {templateIssues.length > 0 && (
           <ul
             role="alert"

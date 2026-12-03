@@ -1,6 +1,11 @@
 "use client";
 
 import { rejoinGameSession } from "@/app/actions/games";
+import {
+  closeHostTab,
+  navigateHostTab,
+  reserveHostTab,
+} from "@/components/games/open-host-tab";
 import { Button } from "@/components/ui/button";
 import { Loader2, MonitorPlay } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -20,16 +25,20 @@ export function RejoinGameButton({
 
   async function rejoin() {
     if (pending) return;
+    const tab = reserveHostTab();
     setPending(true);
     try {
       const result = await rejoinGameSession(sessionId);
       if (result.success) {
-        window.location.assign(result.hostUrl);
+        navigateHostTab(tab, result.hostUrl);
+        setPending(false);
         return;
       }
+      closeHostTab(tab);
       toast.error(result.error);
       if (result.ended) router.refresh();
     } catch {
+      closeHostTab(tab);
       toast.error("انقطع الاتصال. أعد المحاولة.");
     }
     setPending(false);

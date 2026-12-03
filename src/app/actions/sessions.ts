@@ -300,20 +300,16 @@ export async function getPublishedSessionById(
   return session ?? null;
 }
 
-/** Dashboard: all sessions including unpublished. */
+/** Dashboard: every session, including hidden ones, for anyone who can open the page. */
 export async function getSessionsForDashboard(): Promise<ClubSession[]> {
   await requirePageAccess("/dashboard/sessions");
-  const includeDrafts = await canEditSessions();
 
   const supabase = await createClient();
-  let query = supabase
+  const { data, error } = await supabase
     .from("sessions")
     .select(SESSION_SELECT)
     .order("due_date", { ascending: false })
     .order("created_at", { ascending: false });
-  if (!includeDrafts) query = query.eq("is_published", true);
-
-  const { data, error } = await query;
 
   if (error) {
     console.error("Error fetching sessions for dashboard:", error);
@@ -323,18 +319,19 @@ export async function getSessionsForDashboard(): Promise<ClubSession[]> {
   return mapSessionsWithPeople(supabase, (data ?? []) as SessionRow[]);
 }
 
-/** Dashboard detail: one session including unpublished. */
+/** Dashboard detail: one session, including hidden ones. */
 export async function getSessionForDashboard(
   id: string,
 ): Promise<ClubSession | null> {
   await requirePageAccess("/dashboard/sessions");
   if (!id) return null;
-  const includeDrafts = await canEditSessions();
 
   const supabase = await createClient();
-  let query = supabase.from("sessions").select(SESSION_SELECT).eq("id", id);
-  if (!includeDrafts) query = query.eq("is_published", true);
-  const { data, error } = await query.maybeSingle();
+  const { data, error } = await supabase
+    .from("sessions")
+    .select(SESSION_SELECT)
+    .eq("id", id)
+    .maybeSingle();
 
   if (error) {
     // Invalid UUIDs surface as query errors; treat them as not found.
@@ -351,18 +348,9 @@ export async function getSessionForDashboard(
   return session ?? null;
 }
 
-async function canEditSessions(): Promise<boolean> {
-  try {
-    await requirePageEdit("/dashboard/sessions");
-    return true;
-  } catch {
-    return false;
-  }
-}
-
 /**
  * Sessions dated within [startKey, endKeyExclusive) for the calendar.
- * Drafts are only included for members who can edit sessions.
+ * Hidden sessions are included for anyone who can open the calendar.
  */
 export async function listSessionsForRange(
   startKey: string,
@@ -373,18 +361,14 @@ export async function listSessionsForRange(
   } catch {
     return [];
   }
-  const includeDrafts = await canEditSessions();
 
   const supabase = await createClient();
-  let query = supabase
+  const { data, error } = await supabase
     .from("sessions")
     .select(SESSION_SELECT)
     .gte("due_date", startKey)
     .lt("due_date", endKeyExclusive)
     .order("due_date", { ascending: true });
-  if (!includeDrafts) query = query.eq("is_published", true);
-
-  const { data, error } = await query;
   if (error) {
     console.error("Error fetching sessions for calendar:", error);
     return [];

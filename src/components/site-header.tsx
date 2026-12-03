@@ -70,15 +70,15 @@ export function SiteHeader({
   }, [mobileOpen]);
 
   return (
-    <header className="fixed top-0 right-0 left-0 z-50 border-b border-border bg-background/80 backdrop-blur-sm">
-      <div className="mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-4 lg:grid lg:grid-cols-3">
-        <div className="flex items-center">
+    <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/80 backdrop-blur-sm">
+      <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-4">
+        <div className="shrink-0">
           <Link href="/" onClick={() => setMobileMenu(false)}>
             <Logo className="size-10" />
           </Link>
         </div>
 
-        <nav className="hidden justify-center gap-8 text-base lg:flex">
+        <nav className="hidden min-w-0 flex-1 items-center justify-center gap-8 text-base lg:flex">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -90,7 +90,7 @@ export function SiteHeader({
           ))}
         </nav>
 
-        <div className="flex items-center justify-end gap-2">
+        <div className="ms-auto flex shrink-0 items-center gap-2">
           {isLoggedIn ? (
             <UserMenu
               user={user}

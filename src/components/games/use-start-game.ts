@@ -1,6 +1,12 @@
 "use client";
 
 import { startGame } from "@/app/actions/games";
+import {
+  closeHostTab,
+  navigateHostTab,
+  reserveHostTab,
+} from "@/components/games/open-host-tab";
+import { useRouter } from "next/navigation";
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -14,12 +20,14 @@ import { toast } from "sonner";
  *   a fresh attempt with a new key.
  */
 export function useStartGame() {
+  const router = useRouter();
   const [pendingId, setPendingId] = useState<string | null>(null);
   const pendingRef = useRef(false);
   const attemptRef = useRef<{ templateId: string; key: string } | null>(null);
 
   const start = useCallback(async function run(templateId: string) {
     if (pendingRef.current) return;
+    const tab = reserveHostTab();
     pendingRef.current = true;
     setPendingId(templateId);
 
@@ -34,18 +42,23 @@ export function useStartGame() {
       if (result.success) {
         attemptRef.current = null;
         toast.success(`تم تشغيل اللعبة — الرمز ${result.pin}`);
-        window.location.assign(result.hostUrl);
+        navigateHostTab(tab, result.hostUrl);
+        router.refresh();
+        pendingRef.current = false;
+        setPendingId(null);
         return;
       }
+      closeHostTab(tab);
       if (!result.reuseKey) attemptRef.current = null;
       toast.error(result.error, result.retryable ? { action: retry } : undefined);
     } catch {
+      closeHostTab(tab);
       toast.error("انقطع الاتصال أثناء تشغيل اللعبة.", { action: retry });
     }
 
     pendingRef.current = false;
     setPendingId(null);
-  }, []);
+  }, [router]);
 
   return { start, pendingId };
 }

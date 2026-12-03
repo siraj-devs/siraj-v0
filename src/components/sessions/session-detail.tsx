@@ -1,5 +1,5 @@
 import type { ClubSession, SessionPerson } from "@/app/actions/sessions";
-import { PublishBadge } from "@/components/dashboard/status-badge";
+import { PublishBadge, StatusBadge } from "@/components/dashboard/status-badge";
 import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
 import { formatSessionDueDate } from "@/lib/session-date";
@@ -164,6 +164,16 @@ export function SessionDetail({ session }: { session: ClubSession }) {
 
           <div className="min-w-0 flex-1 space-y-3">
             <BackLink className="hidden pt-1 sm:inline-flex" />
+            <div className="flex flex-wrap items-center gap-2">
+              <PublishBadge published={session.is_published} />
+              {session.series && (
+                <StatusBadge
+                  tone="violet"
+                  icon={<Clapperboard className="size-3.5" />}
+                  label={session.series.name}
+                />
+              )}
+            </div>
             <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
               {session.title}
             </h1>
@@ -171,15 +181,6 @@ export function SessionDetail({ session }: { session: ClubSession }) {
               <CalendarDays className="size-4" />
               {formatSessionDueDate(session.due_date)}
             </p>
-            <div className="flex flex-wrap items-center gap-2">
-              <PublishBadge published={session.is_published} />
-              {session.series && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-800 ring-1 ring-inset ring-violet-200">
-                  <Clapperboard className="size-3.5" />
-                  {session.series.name}
-                </span>
-              )}
-            </div>
 
             <div className="flex flex-wrap items-center gap-2 pt-2">
               {session.is_published && (

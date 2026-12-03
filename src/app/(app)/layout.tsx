@@ -11,7 +11,7 @@ export default function Layout({
   return (
     <>
       <Header />
-      <main className="mx-auto mt-[73px] flex min-h-[90vh] w-full max-w-7xl flex-col justify-center px-4 sm:px-6 lg:px-8">
+      <main className="mx-auto mt-[73px] flex min-h-[90vh] w-full min-w-0 max-w-7xl flex-col px-4 sm:px-6 lg:px-8">
         {children}
       </main>
       <Footer />

@@ -7,7 +7,7 @@ export default async function DashboardGamesPage() {
   const templates = await listGameTemplates();
 
   return (
-    <div className="py-6 md:py-10">
+    <div className="min-w-0 py-6 md:py-10">
       <GamesManager templates={templates} canManage={canManage} />
     </div>
   );

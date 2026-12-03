@@ -69,8 +69,8 @@ export default async function GameHistoryPage({
   ];
 
   return (
-    <div className="py-6 md:py-10">
-      <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16">
+    <div className="min-w-0 py-6 md:py-10">
+      <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-8 pb-16">
         <DashboardHeader
           eyebrow="الألعاب التفاعلية"
           title="سجل الألعاب"

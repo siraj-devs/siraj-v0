@@ -89,7 +89,7 @@ export function GameSessionsTable({
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full min-w-[720px] text-sm">
         <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
           <tr>
@@ -178,7 +178,7 @@ export function GameLeaderboard({
   }
 
   return (
-    <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
       <table className="w-full min-w-[640px] text-sm">
         <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
           <tr>

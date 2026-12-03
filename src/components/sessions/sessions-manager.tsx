@@ -283,8 +283,20 @@ export function SessionsManager({
         }
         stats={[
           { key: "all", label: "الإجمالي", value: counts.all },
-          { key: "published", label: "منشور", value: counts.published },
-          { key: "draft", label: "مخفي", value: counts.draft },
+          {
+            key: "published",
+            label: "منشور",
+            value: counts.published,
+            tone: "emerald",
+            icon: <Eye className="size-3" />,
+          },
+          {
+            key: "draft",
+            label: "مخفي",
+            value: counts.draft,
+            tone: "amber",
+            icon: <EyeOff className="size-3" />,
+          },
         ]}
       />
 
