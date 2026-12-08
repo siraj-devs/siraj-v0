@@ -13,7 +13,9 @@ export default async function MembersPage() {
     "/dashboard/members",
   );
 
-  const members = (await getClubMembers()).map((member) => ({
+  const members = (
+    await getClubMembers({ sameGender: current?.role !== "owner" })
+  ).map((member) => ({
     ...member,
     role: roleVisibleTo(current?.role, member.role),
   }));

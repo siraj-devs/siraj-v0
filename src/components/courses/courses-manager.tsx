@@ -13,7 +13,7 @@ import { matchesSelection } from "@/components/dashboard/search-filter-bar";
 import { Button } from "@/components/ui/button";
 import type { CourseAclMemberOption, CourseWithMeta } from "@/lib/course-types";
 import type { MemberRole } from "@/lib/member-role";
-import { Eye, EyeOff, Lock, LockOpen, Plus } from "lucide-react";
+import { Eye, EyeOff, GraduationCap, Lock, LockOpen, Plus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import {
   FormEvent,
@@ -287,10 +287,10 @@ export function CoursesManager({
         }
         statsClassName="grid-cols-2 sm:grid-cols-4"
         stats={[
-          { key: "all", label: "الإجمالي", value: counts.all },
-          { key: "published", label: "منشور", value: counts.published },
-          { key: "hidden", label: "مخفي", value: counts.hidden },
-          { key: "private", label: "خاص", value: counts.private },
+          { key: "all", label: "الإجمالي", value: counts.all, icon: <GraduationCap /> },
+          { key: "published", label: "منشور", value: counts.published, icon: <Eye /> },
+          { key: "hidden", label: "مخفي", value: counts.hidden, icon: <EyeOff /> },
+          { key: "private", label: "خاص", value: counts.private, icon: <Lock /> },
         ]}
       />
 

@@ -3,8 +3,10 @@ import type { MemberRole } from "@/lib/member-role";
 import {
   composeMemberName,
   isArabicNamePart,
+  isMemberGender,
   isValidPhone,
   splitMemberName,
+  type MemberGender,
 } from "@/lib/profile-fields";
 
 export type { MemberRole } from "@/lib/member-role";
@@ -24,6 +26,7 @@ export type AppMember = {
   email: string | null;
   phone: string | null;
   phone_verified_at: string | null;
+  gender: MemberGender | null;
   ft_connection: number | null;
   dc_connection: string | null;
   google_connection: string | null;
@@ -31,7 +34,7 @@ export type AppMember = {
 };
 
 const MEMBER_COLUMNS =
-  "id, first_name, last_name, name, email, phone, phone_verified_at, ft_connection, dc_connection, google_connection, role";
+  "id, first_name, last_name, name, email, phone, phone_verified_at, gender, ft_connection, dc_connection, google_connection, role";
 
 /** Normalize a DB row into AppMember (fills first/last from name when needed). */
 export function mapAppMember(row: Record<string, unknown> | null): AppMember | null {
@@ -52,6 +55,9 @@ export function mapAppMember(row: Record<string, unknown> | null): AppMember | n
     email: (row.email as string | null) ?? null,
     phone: (row.phone as string | null) ?? null,
     phone_verified_at: (row.phone_verified_at as string | null) ?? null,
+    gender: isMemberGender(row.gender as string | null)
+      ? (row.gender as MemberGender)
+      : null,
     ft_connection: (row.ft_connection as number | null) ?? null,
     dc_connection: (row.dc_connection as string | null) ?? null,
     google_connection: (row.google_connection as string | null) ?? null,

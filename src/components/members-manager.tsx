@@ -32,6 +32,11 @@ import {
   type MemberRole,
 } from "@/lib/member-role";
 import {
+  MEMBER_GENDER_LABELS,
+  isMemberGender,
+  type MemberGender,
+} from "@/lib/profile-fields";
+import {
   GRANTABLE_DASHBOARD_PAGES,
   type DashboardPagePath,
 } from "@/lib/page-permissions";
@@ -46,6 +51,7 @@ import {
   Link2,
   Gamepad2,
   ListChecks,
+  Mars,
   Medal,
   Network,
   Pencil,
@@ -56,6 +62,7 @@ import {
   Trash2,
   UserRound,
   Users,
+  Venus,
   Wallet,
   type LucideIcon,
 } from "lucide-react";
@@ -154,6 +161,7 @@ export function MembersManager({
   const [form, setForm] = useState<MemberFormState>(emptyForm);
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<RoleFilter[]>([]);
+  const [genderFilter, setGenderFilter] = useState<MemberGender[]>([]);
   const [layout, setLayout] = useState<ViewLayout>("grid");
   const [deleting, setDeleting] = useState<MemberProfile | null>(null);
 
@@ -192,6 +200,12 @@ export function MembersManager({
     const q = query.trim().toLowerCase();
     return members.filter((m) => {
       if (!matchesSelection(roleFilter, m.role)) return false;
+      if (
+        viewerRole === "owner" &&
+        !matchesSelection(genderFilter, m.gender ?? "")
+      ) {
+        return false;
+      }
       if (!q) return true;
       return (
         m.name.toLowerCase().includes(q) ||
@@ -203,7 +217,7 @@ export function MembersManager({
         (m.google_email?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [members, query, roleFilter]);
+  }, [members, query, roleFilter, genderFilter, viewerRole]);
 
   const editingMember = members.find((m) => m.id === editingId) ?? null;
 
@@ -279,6 +293,7 @@ export function MembersManager({
         member.name.trim().split(/\s+/).slice(1).join(" ") ||
         "",
       phone: member.phone ?? "",
+      gender: member.gender ?? "",
       role: member.role,
       ft_connection: member.ft_connection ? String(member.ft_connection) : "",
       dc_connection: member.dc_connection ?? "",
@@ -300,10 +315,16 @@ export function MembersManager({
     event.preventDefault();
     if (!canManage) return;
 
+    if (!isMemberGender(form.gender)) {
+      toast.error("اختر الجنس");
+      return;
+    }
+
     const payload = {
       first_name: form.first_name,
       last_name: form.last_name,
       phone: form.phone.trim() || null,
+      gender: form.gender,
       role: form.role,
       ft_connection: form.ft_connection ? Number(form.ft_connection) : null,
       dc_connection: form.dc_connection || null,
@@ -429,7 +450,10 @@ export function MembersManager({
         onQueryChange={setQuery}
         searchPlaceholder="ابحث بالاسم أو 42 أو ديسكورد…"
         menuTitle="تصفية الأعضاء"
-        onReset={() => setRoleFilter([])}
+        onReset={() => {
+          setRoleFilter([]);
+          setGenderFilter([]);
+        }}
         layout={layout}
         onLayoutChange={setLayout}
         groups={[
@@ -439,6 +463,30 @@ export function MembersManager({
             onChange: (next) => setRoleFilter(next as RoleFilter[]),
             options: roleOptions,
           },
+          ...(isOwnerViewer
+            ? [
+                {
+                  title: "الجنس",
+                  selected: genderFilter,
+                  onChange: (next: string[]) =>
+                    setGenderFilter(next as MemberGender[]),
+                  options: [
+                    {
+                      key: "male",
+                      label: MEMBER_GENDER_LABELS.male,
+                      tone: "sky" as const,
+                      icon: <Mars />,
+                    },
+                    {
+                      key: "female",
+                      label: MEMBER_GENDER_LABELS.female,
+                      tone: "rose" as const,
+                      icon: <Venus />,
+                    },
+                  ],
+                },
+              ]
+            : []),
         ]}
       />
 

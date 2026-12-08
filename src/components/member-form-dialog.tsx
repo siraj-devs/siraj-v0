@@ -17,6 +17,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { MEMBER_ROLE_LABELS, type MemberRole } from "@/lib/member-role";
 import {
+  MEMBER_GENDER_LABELS,
+  type MemberGender,
+} from "@/lib/profile-fields";
+import {
   GRANTABLE_DASHBOARD_PAGES,
   type DashboardPagePath,
   type PageAccessLevel,
@@ -40,6 +44,7 @@ export type MemberFormState = {
   first_name: string;
   last_name: string;
   phone: string;
+  gender: MemberGender | "";
   role: MemberRole;
   ft_connection: string;
   dc_connection: string;
@@ -51,6 +56,7 @@ export const emptyMemberForm: MemberFormState = {
   first_name: "",
   last_name: "",
   phone: "",
+  gender: "",
   role: "newcomer",
   ft_connection: "",
   dc_connection: "",
@@ -191,7 +197,7 @@ export function MemberFormDialog({
       <FormSection
         icon={<UserRound />}
         title="البيانات الأساسية"
-        hint="الاسم بالعربية ورقم الهاتف."
+        hint="الاسم بالعربية، الجنس، ورقم الهاتف."
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
@@ -220,6 +226,35 @@ export function MemberFormDialog({
               }
               placeholder="مثال: العلوي"
             />
+          </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label>
+            الجنس
+            <span className="font-medium text-red-500 mr-1 text-sm">*</span>
+          </Label>
+          <div role="radiogroup" aria-label="الجنس" className="grid grid-cols-2 gap-2">
+            {(Object.keys(MEMBER_GENDER_LABELS) as MemberGender[]).map((gender) => {
+              const selected = form.gender === gender;
+              return (
+                <button
+                  key={gender}
+                  type="button"
+                  role="radio"
+                  aria-checked={selected}
+                  onClick={() => setForm((prev) => ({ ...prev, gender }))}
+                  className={cn(
+                    "rounded-xl border px-3 py-2.5 text-sm transition-all",
+                    selected
+                      ? "border-primary/50 bg-primary/8 font-medium text-foreground shadow-[0_6px_20px_-14px_color-mix(in_oklch,var(--primary)_60%,transparent)]"
+                      : "border-border/80 bg-background/70 text-muted-foreground hover:border-primary/30 hover:bg-background hover:text-foreground",
+                  )}
+                >
+                  {MEMBER_GENDER_LABELS[gender]}
+                </button>
+              );
+            })}
           </div>
         </div>
 

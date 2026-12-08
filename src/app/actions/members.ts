@@ -15,7 +15,9 @@ import {
 } from "@/lib/members";
 import {
   isArabicNamePart,
+  isMemberGender,
   isValidPhone,
+  type MemberGender,
 } from "@/lib/profile-fields";
 import { hasPageEdit, type PageGrant } from "@/lib/page-permissions";
 import { createClient } from "@/lib/supabase/server";
@@ -68,7 +70,7 @@ function revalidateMembers() {
 }
 
 const MEMBER_PROFILE_SELECT =
-  "id, first_name, last_name, name, email, phone, phone_verified_at, role, ft_connection, dc_connection, google_connection, ft_connections(login, avatar), dc_connections(username, avatar), google_connections(email, avatar)";
+  "id, first_name, last_name, name, email, phone, phone_verified_at, gender, role, ft_connection, dc_connection, google_connection, ft_connections(login, avatar), dc_connections(username, avatar), google_connections(email, avatar)";
 
 function mapMemberProfileRow(
   row: Record<string, unknown>,
@@ -104,6 +106,9 @@ function mapMemberProfileRow(
     email: (row.email as string | null) ?? null,
     phone: (row.phone as string | null) ?? null,
     phone_verified_at: (row.phone_verified_at as string | null) ?? null,
+    gender: isMemberGender(row.gender as string | null)
+      ? (row.gender as MemberGender)
+      : null,
     role: row.role as MemberRole,
     ft_connection: (row.ft_connection as number | null) ?? null,
     dc_connection: (row.dc_connection as string | null) ?? null,
@@ -139,7 +144,10 @@ function isPrivilegedRole(role: MemberRole | null | undefined) {
   return role === "owner" || role === "admin";
 }
 
-export async function getClubMembers(): Promise<MemberProfile[]> {
+export async function getClubMembers(options?: {
+  /** Non-owners only receive members of their own gender. Owners always see everyone. */
+  sameGender?: boolean;
+}): Promise<MemberProfile[]> {
   let member;
   try {
     ({ member } = await requirePageAccess(MEMBERS_PATH));
@@ -174,6 +182,12 @@ export async function getClubMembers(): Promise<MemberProfile[]> {
       );
       return includePhones ? profile : withoutPhone(profile);
     })
+    .filter(
+      (profile) =>
+        !options?.sameGender ||
+        member.role === "owner" ||
+        profile.gender === member.gender,
+    )
     .sort((a, b) => {
       const byRole = memberRoleRank(a.role) - memberRoleRank(b.role);
       if (byRole !== 0) return byRole;
@@ -213,6 +227,7 @@ export async function getClubMemberById(
     data as Record<string, unknown>,
     permissions,
   );
+  if (member.role !== "owner" && profile.gender !== member.gender) return null;
   return includePhones ? profile : withoutPhone(profile);
 }
 
@@ -350,6 +365,7 @@ export async function createMember(input: {
   first_name: string;
   last_name: string;
   phone?: string | null;
+  gender: MemberGender;
   role: MemberRole;
   ft_connection?: number | null;
   dc_connection?: string | null;
@@ -362,6 +378,7 @@ export async function createMember(input: {
     const first_name = input.first_name?.trim() ?? "";
     const last_name = input.last_name?.trim() ?? "";
     const phone = input.phone?.trim() || null;
+    const gender = input.gender;
     const name = composeMemberName(first_name, last_name);
     const role = input.role;
     const ft_connection = input.ft_connection ?? null;
@@ -374,6 +391,8 @@ export async function createMember(input: {
       return { success: false, error: "اسم العائلة يجب أن يكون بالعربية" };
     if (phone && !isValidPhone(phone))
       return { success: false, error: "رقم الهاتف غير صالح" };
+    if (!isMemberGender(gender))
+      return { success: false, error: "اختر الجنس" };
     if (!ROLE_VALUES.includes(role))
       return { success: false, error: "الدور غير صالح" };
     if (isPrivilegedRole(role) && !canManageMembers(current.role))
@@ -387,6 +406,7 @@ export async function createMember(input: {
         last_name,
         name,
         phone,
+        gender,
         role,
         ft_connection,
         dc_connection,
@@ -422,6 +442,7 @@ export async function updateMember(input: {
   first_name: string;
   last_name: string;
   phone?: string | null;
+  gender: MemberGender;
   role: MemberRole;
   ft_connection?: number | null;
   dc_connection?: string | null;
@@ -435,6 +456,7 @@ export async function updateMember(input: {
     const first_name = input.first_name?.trim() ?? "";
     const last_name = input.last_name?.trim() ?? "";
     const phone = input.phone?.trim() || null;
+    const gender = input.gender;
     const name = composeMemberName(first_name, last_name);
     const role = input.role;
     const ft_connection = input.ft_connection ?? null;
@@ -449,6 +471,8 @@ export async function updateMember(input: {
       return { success: false, error: "اسم العائلة يجب أن يكون بالعربية" };
     if (phone && !isValidPhone(phone))
       return { success: false, error: "رقم الهاتف غير صالح" };
+    if (!isMemberGender(gender))
+      return { success: false, error: "اختر الجنس" };
     if (!ROLE_VALUES.includes(role))
       return { success: false, error: "الدور غير صالح" };
 
@@ -492,6 +516,7 @@ export async function updateMember(input: {
         name,
         phone: nextPhone,
         ...(phoneChanged ? { phone_verified_at: null } : {}),
+        gender,
         role: nextRole,
         ft_connection,
         dc_connection,

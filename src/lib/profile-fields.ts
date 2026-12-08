@@ -12,6 +12,21 @@ export function isArabicName(name: string): boolean {
   return ARABIC_NAME_RE.test(trimmed);
 }
 
+export const MEMBER_GENDERS = ["male", "female"] as const;
+
+export type MemberGender = (typeof MEMBER_GENDERS)[number];
+
+export const MEMBER_GENDER_LABELS: Record<MemberGender, string> = {
+  male: "ذكر",
+  female: "أنثى",
+};
+
+export function isMemberGender(
+  value: string | null | undefined,
+): value is MemberGender {
+  return value === "male" || value === "female";
+}
+
 /** Single name part (first or last): Arabic letters, at least 2 chars. */
 export function isArabicNamePart(value: string): boolean {
   return isArabicName(value);

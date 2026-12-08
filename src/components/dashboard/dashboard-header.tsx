@@ -1,25 +1,13 @@
 "use client";
 
-import { StatusBadge, type BadgeTone } from "@/components/dashboard/status-badge";
 import type { ReactNode } from "react";
 
 export type DashboardStat<TKey extends string> = {
   key: TKey;
   label: string;
   value: number;
-  /** When set, the label is the same status chip used across the app. */
-  tone?: BadgeTone;
   icon?: ReactNode;
 };
-
-function StatLabel<TKey extends string>({ stat }: { stat: DashboardStat<TKey> }) {
-  if (stat.tone) {
-    return (
-      <StatusBadge tone={stat.tone} icon={stat.icon} label={stat.label} size="sm" />
-    );
-  }
-  return <p className="text-xs text-muted-foreground">{stat.label}</p>;
-}
 
 /**
  * Shared hero header used by every `/dashboard/*` manager: eyebrow + title +
@@ -35,7 +23,7 @@ export function DashboardHeader<TKey extends string>({
   activeStat,
   activeStats,
   onStatClick,
-  statsClassName = "grid-cols-1 sm:grid-cols-3",
+  statsClassName = "grid-cols-2 sm:grid-cols-3",
 }: {
   eyebrow: string;
   title: string;
@@ -75,13 +63,11 @@ export function DashboardHeader<TKey extends string>({
               ? activeStats.includes(stat.key)
               : activeStat === stat.key
             : false;
-          const className = `rounded-2xl border px-4 py-3 text-start transition-all ${
+          const className = `rounded-2xl border bg-background/70 px-4 py-3 text-start ${
             isActive
-              ? "border-primary/40 bg-background shadow-sm"
-              : interactive
-                ? "border-transparent bg-background/50 hover:border-border"
-                : "border-transparent bg-background/50"
-          }`;
+              ? "border-primary/40 shadow-sm"
+              : "border-primary/25"
+          }${interactive ? " transition-all hover:border-primary/40" : ""}`;
 
           if (interactive) {
             return (
@@ -92,7 +78,7 @@ export function DashboardHeader<TKey extends string>({
                 className={className}
               >
                 <StatLabel stat={stat} />
-                <p className="mt-1 font-kufam text-2xl text-foreground">
+                <p className="mt-1 font-kufam text-lg text-foreground">
                   {stat.value}
                 </p>
               </button>
@@ -102,7 +88,7 @@ export function DashboardHeader<TKey extends string>({
           return (
             <div key={stat.key} className={className}>
               <StatLabel stat={stat} />
-              <p className="mt-1 font-kufam text-2xl text-foreground">
+              <p className="mt-1 font-kufam text-lg text-foreground">
                 {stat.value}
               </p>
             </div>
@@ -111,5 +97,14 @@ export function DashboardHeader<TKey extends string>({
       </div>
       )}
     </header>
+  );
+}
+
+function StatLabel<TKey extends string>({ stat }: { stat: DashboardStat<TKey> }) {
+  return (
+    <p className="flex items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5">
+      {stat.icon}
+      {stat.label}
+    </p>
   );
 }
