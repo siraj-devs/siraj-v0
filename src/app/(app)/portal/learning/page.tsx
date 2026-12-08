@@ -34,6 +34,14 @@ export default async function PortalLearningPage() {
         eyebrow="بوابة الأعضاء"
         title="تعلّمي"
         description="كل بطاقة التحاق واحد. افتحها لتكمل دروس الفترة التي انضممت إليها."
+        action={
+          <Link
+            href="/portal/tasks"
+            className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground"
+          >
+            مهام اليوم
+          </Link>
+        }
       />
 
       {items.length > 0 ? (

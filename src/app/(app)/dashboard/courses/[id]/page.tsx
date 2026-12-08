@@ -11,6 +11,7 @@ import {
 } from "@/lib/courses";
 import type { ExamQuestion } from "@/lib/course-types";
 import { gateDashboardPage } from "@/lib/dashboard-gate";
+import { getCourseTaskBoard } from "@/lib/tasks/queries";
 import { notFound, redirect } from "next/navigation";
 
 export default async function DashboardCourseDetailPage({
@@ -35,6 +36,7 @@ export default async function DashboardCourseDetailPage({
     classes,
     members,
     completedByEnrollment,
+    taskBoard,
   ] = await Promise.all([
     getCourseContents(id),
     getCourseEnrollments(id),
@@ -42,6 +44,7 @@ export default async function DashboardCourseDetailPage({
     getCourseClasses(id),
     getClubMembers(),
     getCompletedContentIdsByEnrollment(id),
+    getCourseTaskBoard(id),
   ]);
 
   const questionsByContent: Record<number, ExamQuestion[]> = {};
@@ -64,6 +67,7 @@ export default async function DashboardCourseDetailPage({
         classes={classes}
         members={members}
         completedByEnrollment={completedByEnrollment}
+        taskBoard={taskBoard}
       />
     </div>
   );

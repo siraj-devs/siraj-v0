@@ -13,6 +13,7 @@ import {
 import type { MemberProfile } from "@/app/actions/members";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { AudioViewer } from "@/components/courses/audio-viewer";
+import { ClassTasksPanel } from "@/components/courses/class-tasks-panel";
 import { CourseClassesPanel } from "@/components/courses/course-classes-panel";
 import { ExamQuestionsDialog } from "@/components/courses/exam-questions-dialog";
 import { FormDialog } from "@/components/dashboard/form-dialog";
@@ -68,6 +69,7 @@ import {
   isTextQuestionType,
 } from "@/lib/course-types";
 import { MEMBER_ROLE_LABELS } from "@/lib/member-role";
+import type { ClassTask, TaskCompletion } from "@/lib/tasks/types";
 import {
   Book,
   BookOpen,
@@ -114,6 +116,7 @@ export function CourseContentManager({
   classes = [],
   members = [],
   completedByEnrollment = {},
+  taskBoard,
 }: {
   course: CourseWithMeta;
   contents: CourseContent[];
@@ -124,6 +127,13 @@ export function CourseContentManager({
   members?: MemberProfile[];
   /** Completed content ids keyed by enrollment id. */
   completedByEnrollment?: Record<number, number[]>;
+  taskBoard: {
+    today: string;
+    tasks: ClassTask[];
+    recentCompletions: TaskCompletion[];
+    tasksWithCompletions: string[];
+    unavailable: boolean;
+  };
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -1051,6 +1061,25 @@ export function CourseContentManager({
         )}
       </section>
 
+      <ClassTasksPanel
+        courseId={course.id}
+        classId={selectedClassId}
+        today={taskBoard.today}
+        lessons={classContents.map((content) => ({
+          id: content.id,
+          title: content.title,
+        }))}
+        students={classEnrollments
+          .filter((item) => item.status !== "dropped")
+          .map((item) => ({
+            id: item.member.id,
+            name: item.member.name,
+          }))}
+        tasks={taskBoard.tasks}
+        recentCompletions={taskBoard.recentCompletions}
+        tasksWithCompletions={taskBoard.tasksWithCompletions}
+        unavailable={taskBoard.unavailable}
+      />
 
       <section className="space-y-4">
         <div className="flex flex-wrap items-start justify-between gap-3">

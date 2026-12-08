@@ -2,9 +2,9 @@
 
 import { MetaChip, StarRating } from "@/components/courses/course-ui";
 import { Rosette } from "@/components/islamic-motif";
-import type { MemberEnrollmentBrief } from "@/lib/courses";
 import { hasLearningStarted } from "@/lib/course-schedule";
 import type { CourseWithMeta } from "@/lib/course-types";
+import type { MemberEnrollmentBrief } from "@/lib/courses";
 import { BookOpen, HelpCircle, Lock, Shield } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -24,7 +24,9 @@ export function CoursesCatalog({
     return (
       <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
         <Rosette className="mb-4 size-10 text-primary/25" />
-        <p className="font-kufam text-lg text-foreground">لا دورات منشورة بعد</p>
+        <p className="font-kufam text-lg text-foreground">
+          لا دورات منشورة بعد
+        </p>
         <p className="mt-1 max-w-sm text-sm text-muted-foreground">
           ستظهر الدورات هنا عند نشرها من لوحة التحكم.
         </p>
@@ -40,7 +42,7 @@ export function CoursesCatalog({
         const isEnrolled = Boolean(enrollment);
         const learningStarted = Boolean(
           enrollment?.learningStartsAt &&
-            hasLearningStarted(enrollment.learningStartsAt),
+          hasLearningStarted(enrollment.learningStartsAt),
         );
         return (
           <li key={course.id}>
@@ -65,14 +67,14 @@ export function CoursesCatalog({
                   </div>
                 )}
                 {closed && (
-                  <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-800 ring-1 ring-inset ring-rose-200 backdrop-blur">
+                  <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-800 ring-1 ring-rose-200 backdrop-blur ring-inset">
                     <Lock className="size-3" />
-                   مغلق
+                    مغلق
                   </span>
                 )}
                 {course.visibility === "private" && (
                   <span
-                    className={`absolute top-3 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-800 ring-1 ring-inset ring-violet-200 backdrop-blur ${
+                    className={`absolute top-3 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-800 ring-1 ring-violet-200 backdrop-blur ring-inset ${
                       closed ? "start-3" : "end-3"
                     }`}
                   >
@@ -82,21 +84,21 @@ export function CoursesCatalog({
                 )}
               </div>
 
-              <div className="pointer-events-none relative z-10 flex flex-1 flex-col gap-3 px-2 pb-2 pt-4">
-                <h3 className="font-kufam text-xl font-medium leading-8 text-foreground">
+              <div className="pointer-events-none relative z-10 flex flex-1 flex-col gap-3 px-2 pt-4 pb-2">
+                <h3 className="font-kufam text-xl leading-8 font-medium text-foreground">
                   {course.title}
                 </h3>
-
-                <StarRating
-                  value={course.rating_avg}
-                  count={course.rating_count}
-                />
 
                 {course.description && (
                   <p className="line-clamp-2 text-sm leading-7 text-foreground/65">
                     {course.description}
                   </p>
                 )}
+
+                <StarRating
+                  value={course.rating_avg}
+                  count={course.rating_count}
+                />
 
                 <div className="mt-auto space-y-2 pt-1">
                   {(course.lesson_count > 0 || course.exam_count > 0) && (
