@@ -10,9 +10,21 @@
   --card-foreground: oklch(0.145 0 0);
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.145 0 0);
-  /* Gold/Yellow color for buttons matching Figma */
-  --primary: oklch(81.068% 0.16411 83.757);
-  --primary-foreground: oklch(22.831% 0.04336 87.813);
+  /* Primary yellow scale */
+  --gold-50: oklch(0.9939 0.0082 91.48);
+  --gold-100: oklch(0.9877 0.0135 92.98);
+  --gold-200: oklch(0.9652 0.0357 89.44);
+  --gold-300: oklch(0.9400 0.0638 89.56);
+  --gold-400: oklch(0.9098 0.0952 89.77);
+  --gold-500: oklch(0.8705 0.1335 89.54);
+  --gold-600: oklch(0.8107 0.1642 83.76);
+  --gold-700: oklch(0.7235 0.1467 83.75);
+  --gold-800: oklch(0.5361 0.1079 83.87);
+  --gold-900: oklch(0.5060 0.1018 84.26);
+  --gold-1000: oklch(0.4674 0.0934 84.90);
+  --gold-1100: oklch(0.2283 0.0434 87.81);
+  --primary: var(--gold-600);
+  --primary-foreground: var(--gold-1100);
   --secondary-container: #D7E1FD;
   --secondary-on-container: #04184D;
   /* Blue color for badges */
@@ -26,7 +38,7 @@
   --destructive-foreground: oklch(0.985 0 0);
   --border: oklch(0.922 0 0);
   --input: oklch(0.922 0 0);
-  --ring: oklch(0.72 0.12 75);
+  --ring: var(--gold-700);
   --chart-1: oklch(0.646 0.222 41.116);
   --chart-2: oklch(0.6 0.118 184.704);
   --chart-3: oklch(0.398 0.07 227.392);
@@ -35,8 +47,8 @@
   --radius: 0.625rem;
   --sidebar: oklch(0.985 0 0);
   --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.72 0.12 75);
-  --sidebar-primary-foreground: oklch(0.145 0 0);
+  --sidebar-primary: var(--gold-700);
+  --sidebar-primary-foreground: var(--gold-50);
   --sidebar-accent: oklch(0.97 0 0);
   --sidebar-accent-foreground: oklch(0.205 0 0);
   --sidebar-border: oklch(0.922 0 0);
@@ -93,6 +105,18 @@
   --color-card-foreground: var(--card-foreground);
   --color-popover: var(--popover);
   --color-popover-foreground: var(--popover-foreground);
+  --color-gold-50: var(--gold-50);
+  --color-gold-100: var(--gold-100);
+  --color-gold-200: var(--gold-200);
+  --color-gold-300: var(--gold-300);
+  --color-gold-400: var(--gold-400);
+  --color-gold-500: var(--gold-500);
+  --color-gold-600: var(--gold-600);
+  --color-gold-700: var(--gold-700);
+  --color-gold-800: var(--gold-800);
+  --color-gold-900: var(--gold-900);
+  --color-gold-1000: var(--gold-1000);
+  --color-gold-1100: var(--gold-1100);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
   --color-secondary-container: var(--secondary-container);

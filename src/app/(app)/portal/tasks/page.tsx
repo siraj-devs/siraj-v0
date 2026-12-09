@@ -23,7 +23,7 @@ export default async function PortalTasksPage() {
     <div className="mx-auto flex w-full min-w-0 max-w-3xl flex-col gap-8 py-10 pb-16">
       <DashboardHeader
         eyebrow="بوابة الأعضاء"
-        title="مهام اليوم"
+        title="مهامي"
         description="مهام دفعاتك المستحقة اليوم، وما فات خلال اليومين الماضيين."
       />
       <StudentTasks board={board} />

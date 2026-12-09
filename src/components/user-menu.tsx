@@ -1,11 +1,9 @@
 "use client";
 
 import { logout } from "@/app/actions";
-import {
-  MEMBER_ROLE_LABELS,
-  type MemberRole,
-} from "@/lib/member-role";
+import { RemoteAvatar } from "@/components/remote-avatar";
 import { canManageGames, GAMES_PATH } from "@/lib/games-access";
+import { MEMBER_ROLE_LABELS, type MemberRole } from "@/lib/member-role";
 import type { PageGrant } from "@/lib/page-permissions";
 import {
   CalendarDays,
@@ -25,7 +23,6 @@ import {
   Users,
   Wallet,
 } from "lucide-react";
-import { RemoteAvatar } from "@/components/remote-avatar";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -37,7 +34,12 @@ const DASHBOARD_LINKS: {
   /** Overrides the default owner / viewer / page-grant visibility rule. */
   canSee?: (role: MemberRole | null, permissions: PageGrant[]) => boolean;
 }[] = [
-  { href: "/dashboard/members", label: "الأعضاء", icon: Users, viewerDefault: true },
+  {
+    href: "/dashboard/members",
+    label: "الأعضاء",
+    icon: Users,
+    viewerDefault: true,
+  },
   {
     href: "/dashboard/calendar",
     label: "الجدول",
@@ -155,22 +157,6 @@ export function UserMenu({
                 </p>
               )}
             </div>
-            <Link
-              href="/portal/learning"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
-              onClick={() => setIsOpen(false)}
-            >
-              <GraduationCap className="size-4 shrink-0 text-muted-foreground" />
-              تعلّمي
-            </Link>
-            <Link
-              href="/portal/tasks"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
-              onClick={() => setIsOpen(false)}
-            >
-              <ListTodo className="size-4 shrink-0 text-muted-foreground" />
-              مهام اليوم
-            </Link>
             {dashboardLinks.length > 0 && (
               <>
                 <hr className="border-border" />
@@ -185,10 +171,25 @@ export function UserMenu({
                     {link.label}
                   </Link>
                 ))}
+                <hr className="border-border" />
               </>
             )}
-            <hr className="border-border" />
-
+            <Link
+              href="/portal/learning"
+              className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
+              onClick={() => setIsOpen(false)}
+            >
+              <GraduationCap className="size-4 shrink-0 text-muted-foreground" />
+              تعلّمي
+            </Link>
+            <Link
+              href="/portal/tasks"
+              className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
+              onClick={() => setIsOpen(false)}
+            >
+              <ListTodo className="size-4 shrink-0 text-muted-foreground" />
+              مهامي
+            </Link>
             <Link
               href="/profile"
               className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"

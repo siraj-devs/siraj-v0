@@ -120,7 +120,7 @@ function StudentTasksBody({ board }: { board: StudentTaskBoard }) {
   }
 
   return (
-    <div className="flex min-w-0 flex-col gap-8">
+    <div className="flex min-w-0 flex-col gap-10">
       {board.unavailable && (
         <p
           role="alert"
@@ -145,14 +145,14 @@ function StudentTasksBody({ board }: { board: StudentTaskBoard }) {
             اليوم
           </h2>
           {todayRows.length > 0 && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm tabular-nums text-gold-900">
               {doneToday} من {todayRows.length}
             </p>
           )}
         </div>
         {todayRows.length > 0 && (
           <div
-            className="h-1.5 overflow-hidden rounded-full bg-muted"
+            className="h-1.5 overflow-hidden rounded-full bg-gold-200"
             role="progressbar"
             aria-valuenow={doneToday}
             aria-valuemin={0}
@@ -160,7 +160,7 @@ function StudentTasksBody({ board }: { board: StudentTaskBoard }) {
             aria-label="مهام اليوم"
           >
             <div
-              className="h-full rounded-full bg-primary transition-[width]"
+              className="h-full rounded-full bg-gold-600 transition-[width] duration-300"
               style={{
                 width: `${Math.round((doneToday / todayRows.length) * 100)}%`,
               }}
@@ -177,7 +177,7 @@ function StudentTasksBody({ board }: { board: StudentTaskBoard }) {
             onToggle={toggle}
           />
         ) : (
-          <div className="rounded-3xl border border-dashed border-border px-6 py-14 text-center">
+          <div className="rounded-3xl border border-dashed border-gold-300 bg-gold-50 px-6 py-14 text-center">
             <p className="font-kufam text-lg text-foreground">
               لا توجد مهام لهذا اليوم
             </p>
@@ -241,10 +241,10 @@ function GroupedRows({
     <div className="space-y-6">
       {groups.map((section) => (
         <div key={section.group.classId} className="min-w-0 space-y-3">
-          <h3 className="text-sm font-medium text-muted-foreground">
+          <h3 className="font-kufam text-sm font-medium text-gold-900">
             {heading(section.group)}
           </h3>
-          <ul className="overflow-hidden rounded-3xl border border-border/80 bg-background/70">
+          <ul className="overflow-hidden rounded-3xl border border-gold-200 bg-gold-50">
             {section.rows.map((row, index) => {
               const key = occurrenceKey(row.task.id, row.date);
               return (
@@ -252,7 +252,7 @@ function GroupedRows({
                   key={key}
                   className={cn(
                     "min-w-0 px-4 py-3",
-                    index > 0 && "border-t border-border/80",
+                    index > 0 && "border-t border-gold-200",
                   )}
                 >
                   <TaskRow
@@ -299,10 +299,10 @@ function TaskRow({
           disabled={pending}
           onClick={onToggle}
           className={cn(
-            "mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            "mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-xl border transition duration-150 active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gold-700",
             done
-              ? "border-primary bg-primary text-primary-foreground"
-              : "border-border bg-background text-muted-foreground/40 hover:border-primary/40 hover:text-primary",
+              ? "border-gold-600 bg-gold-600 text-gold-1100"
+              : "border-gold-300 bg-background text-gold-700 hover:border-gold-600 hover:bg-gold-100",
           )}
           aria-label={done ? `تراجع عن إنجاز ${task.title}` : `إنجاز ${task.title}`}
         >
@@ -319,12 +319,12 @@ function TaskRow({
             )}
             <span
               className={cn(
-                "rounded-full px-2 py-0.5 text-xs",
+                "rounded-full px-2.5 py-0.5 text-xs font-medium",
                 done
-                  ? "bg-primary/15 text-foreground"
+                  ? "bg-gold-200 text-gold-1100"
                   : dateLabel
-                    ? "bg-amber-500/10 text-amber-800 dark:text-amber-200"
-                    : "bg-muted text-muted-foreground",
+                    ? "bg-gold-600 text-gold-1100"
+                    : "bg-gold-100 text-gold-900",
               )}
             >
               {done ? "منجزة" : dateLabel ? "فاتت" : "اليوم"}
@@ -338,7 +338,7 @@ function TaskRow({
           >
             {task.title}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="mt-0.5 text-sm text-gold-800">
             {describeRecurrence(task)}
             {time ? ` · ${time}` : ""}
           </p>
@@ -379,7 +379,7 @@ function WeekStrip({
       <h2 className="mb-3 font-kufam text-xl font-semibold text-foreground">
         هذا الأسبوع
       </h2>
-      <ol className="grid min-w-0 grid-cols-7 gap-1.5">
+      <ol className="grid min-w-0 grid-cols-7 gap-1.5 rounded-3xl border border-gold-200 bg-gold-50 p-2 sm:gap-2 sm:p-3">
         {days.map((date) => {
           const weekday = weekdayIndex(date) ?? 0;
           const due = getDueTasksForDate(tasks, date);
@@ -388,24 +388,43 @@ function WeekStrip({
           ).length;
           const isToday = date === today;
           const upcoming = date > today;
+          const dayNumber = Number(date.slice(8, 10));
           return (
             <li
               key={date}
               className={cn(
-                "min-w-0 rounded-2xl border px-1 py-2.5 text-center",
+                "flex min-w-0 flex-col items-center rounded-2xl px-0.5 py-2.5 text-center sm:py-3",
                 isToday
-                  ? "border-primary/50 bg-primary/10"
-                  : "border-border/80 bg-background/70",
+                  ? "bg-gold-600 text-gold-1100"
+                  : "bg-background text-foreground",
               )}
-              aria-label={`${WEEKDAYS[weekday].label}: ${done} من ${due.length}`}
+              aria-label={`${WEEKDAYS[weekday].label} ${dayNumber}: ${done} من ${due.length}`}
             >
-              <p className="truncate text-xs text-muted-foreground">
+              <p
+                className={cn(
+                  "truncate text-xs",
+                  isToday ? "text-gold-1100/80" : "text-gold-800",
+                )}
+              >
                 {WEEKDAYS[weekday].short}
               </p>
-              <p className="mt-1 text-sm font-medium text-foreground">
+              <p className="mt-1 font-kufam text-lg leading-none sm:text-xl">
+                {dayNumber}
+              </p>
+              <p
+                className={cn(
+                  "mt-1.5 text-xs tabular-nums",
+                  isToday ? "text-gold-1100" : "text-gold-900",
+                )}
+              >
                 {due.length === 0 ? "—" : `${done}/${due.length}`}
               </p>
-              <p className="text-[11px] leading-tight text-muted-foreground">
+              <p
+                className={cn(
+                  "mt-0.5 text-xs",
+                  isToday ? "text-gold-1100" : "text-gold-800",
+                )}
+              >
                 {isToday ? "اليوم" : upcoming && due.length > 0 ? "قادم" : "\u00a0"}
               </p>
             </li>

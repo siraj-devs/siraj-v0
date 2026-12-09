@@ -39,7 +39,7 @@ export default async function PortalLearningPage() {
             href="/portal/tasks"
             className="inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground"
           >
-            مهام اليوم
+             مهامي
           </Link>
         }
       />
