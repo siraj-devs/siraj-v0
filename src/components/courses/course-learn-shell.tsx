@@ -26,12 +26,16 @@ import {
   hasLessonStarted,
   isLessonLocked,
 } from "@/lib/course-schedule";
+import { formatTaskTime } from "@/lib/tasks/dates";
+import { describeRecurrence } from "@/lib/tasks/recurrence";
+import type { ClassTask } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
 import {
   ArrowRight,
   Check,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Lock,
   MoreHorizontal,
   Trash2,
@@ -47,6 +51,7 @@ export function CourseLearnShell({
   course,
   enrollment,
   contents,
+  tasks = [],
   completedIds,
   activeContentId,
   myRating = null,
@@ -61,6 +66,7 @@ export function CourseLearnShell({
   course: CourseWithMeta;
   enrollment: Enrollment;
   contents: CourseContent[];
+  tasks?: ClassTask[];
   completedIds: number[];
   activeContentId: number | null;
   myRating?: number | null;
@@ -217,8 +223,72 @@ export function CourseLearnShell({
               )}
             </li>
           );
-        })}
+          })}
       </ol>
+      {tasks.length > 0 && (
+        <>
+          <div className="flex items-center justify-between border-y border-border/60 bg-primary/5 px-4 py-3">
+            <span className="font-kufam text-sm text-foreground">المهام</span>
+            <span className="text-xs text-muted-foreground">{tasks.length}</span>
+          </div>
+          <ol>
+            {tasks.map((task, index) => {
+              const lessonIndex =
+                task.lesson_id == null
+                  ? -1
+                  : contents.findIndex((item) => item.id === task.lesson_id);
+              const locked = lessonIndex >= 0 && isLocked(lessonIndex);
+              const time = formatTaskTime(task.due_time);
+              const row = (
+                <>
+                  <span className="w-5 shrink-0 text-center font-kufam text-xs text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <ClipboardList
+                    className={`size-4 shrink-0 ${
+                      locked ? "text-muted-foreground" : "text-primary"
+                    }`}
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-medium">{task.title}</span>
+                    <span className="block truncate text-xs text-muted-foreground">
+                      {describeRecurrence(task)}
+                      {time ? ` · ${time}` : ""}
+                    </span>
+                  </span>
+                  {locked ? (
+                    <Lock className="size-4 shrink-0 text-muted-foreground/70" />
+                  ) : (
+                    <span className="size-5 shrink-0 rounded-full border border-border" />
+                  )}
+                </>
+              );
+              return (
+                <li
+                  key={task.id}
+                  className="border-b border-border/50 last:border-b-0"
+                >
+                  {locked ? (
+                    <div
+                      title="أكمل الدرس المرتبط أولاً"
+                      className="flex cursor-not-allowed items-center gap-3 px-3 py-3 text-sm text-foreground/40"
+                    >
+                      {row}
+                    </div>
+                  ) : (
+                    <Link
+                      href="/portal/tasks"
+                      className="flex items-center gap-3 px-3 py-3 text-sm text-foreground/80 transition-colors hover:bg-primary/4"
+                    >
+                      {row}
+                    </Link>
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </>
+      )}
     </nav>
   );
 
@@ -453,7 +523,7 @@ export function CourseLearnShell({
             </div>
           )}
 
-          {contents.length > 0 && (
+          {(contents.length > 0 || tasks.length > 0) && (
             <div className="lg:hidden">{lessonPanel}</div>
           )}
           {showMiniLeaderboard && (
@@ -470,7 +540,7 @@ export function CourseLearnShell({
         </div>
 
         <aside className="hidden w-full shrink-0 space-y-4 lg:block lg:w-80">
-          {contents.length > 0 && lessonPanel}
+          {(contents.length > 0 || tasks.length > 0) && lessonPanel}
           {showMiniLeaderboard && (
             <ClassLeaderboard
               entries={leaderboard}

@@ -19,6 +19,7 @@ import {
   isMemberProfileComplete,
 } from "@/lib/members";
 import { getSession } from "@/lib/session";
+import { getActiveClassTasks } from "@/lib/tasks/queries";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -45,13 +46,14 @@ export default async function PortalCoursePage({
   const enrollment = await getEnrollment(member.id, id);
   if (!enrollment) redirect(`/courses/${id}`);
 
-  const [contents, completed, myRating, classes, leaderboard] =
+  const [contents, completed, myRating, classes, leaderboard, tasks] =
     await Promise.all([
       getCourseContents(id, enrollment.class_id),
       getCompletedContentIds(enrollment.id),
       getMyCourseRating(member.id, id),
       getCourseClasses(id),
       getClassLeaderboard(id, enrollment.class_id),
+      getActiveClassTasks(enrollment.class_id),
     ]);
   const courseClass =
     classes.find((item) => item.id === enrollment.class_id) ?? null;
@@ -66,6 +68,7 @@ export default async function PortalCoursePage({
         course={course}
         enrollment={enrollment}
         contents={contents}
+        tasks={tasks}
         completedIds={[...completed]}
         activeContentId={null}
         myRating={myRating}

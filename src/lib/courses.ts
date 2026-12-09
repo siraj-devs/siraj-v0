@@ -20,6 +20,7 @@ import {
   hasLearningStarted,
   isClassOpen,
   pickOpenClass,
+  todayDateOnly,
   type CourseClass,
 } from "@/lib/course-schedule";
 import type { MemberRole } from "@/lib/member-role";
@@ -334,10 +335,13 @@ export async function getPublishedCourses(
   });
 
   const withMeta = await attachCourseMeta(visible);
-  const openIds = await getCourseIdsWithClasses(withMeta.map((course) => course.id));
+  const classFlags = await getCourseRegistrationFlags(
+    withMeta.map((course) => course.id),
+  );
   return withMeta.map((course) => ({
     ...course,
-    registration_open: openIds.has(course.id),
+    registration_open: classFlags.openIds.has(course.id),
+    registration_opens_on: classFlags.nextOpensOn.get(course.id) ?? null,
   }));
 }
 
@@ -400,11 +404,13 @@ export async function getCourseClasses(courseId: number): Promise<CourseClass[]>
   return (data ?? []) as CourseClass[];
 }
 
-export async function getCourseIdsWithClasses(
-  courseIds: number[],
-): Promise<Set<number>> {
-  const open = new Set<number>();
-  if (courseIds.length === 0) return open;
+async function getCourseRegistrationFlags(courseIds: number[]): Promise<{
+  openIds: Set<number>;
+  nextOpensOn: Map<number, string>;
+}> {
+  const openIds = new Set<number>();
+  const nextOpensOn = new Map<number, string>();
+  if (courseIds.length === 0) return { openIds, nextOpensOn };
 
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -416,9 +422,10 @@ export async function getCourseIdsWithClasses(
 
   if (error) {
     console.error("Error fetching course classes:", error);
-    return open;
+    return { openIds, nextOpensOn };
   }
 
+  const today = todayDateOnly();
   for (const row of data ?? []) {
     const courseClass = row as Pick<
       CourseClass,
@@ -427,20 +434,31 @@ export async function getCourseIdsWithClasses(
       | "learning_starts_at"
     > & { course_id: number };
     if (
-      isClassOpen({
-        id: 0,
-        course_id: courseClass.course_id,
-        created_at: "",
-        registration_opens_on: courseClass.registration_opens_on,
-        registration_closes_on: courseClass.registration_closes_on,
-        learning_starts_at: courseClass.learning_starts_at,
-      })
+      isClassOpen(
+        {
+          id: 0,
+          course_id: courseClass.course_id,
+          created_at: "",
+          registration_opens_on: courseClass.registration_opens_on,
+          registration_closes_on: courseClass.registration_closes_on,
+          learning_starts_at: courseClass.learning_starts_at,
+        },
+        today,
+      )
     ) {
-      open.add(courseClass.course_id);
+      openIds.add(courseClass.course_id);
+      continue;
+    }
+
+    const opens = courseClass.registration_opens_on.slice(0, 10);
+    if (opens <= today) continue;
+    const current = nextOpensOn.get(courseClass.course_id);
+    if (!current || opens < current) {
+      nextOpensOn.set(courseClass.course_id, opens);
     }
   }
 
-  return open;
+  return { openIds, nextOpensOn };
 }
 
 export async function getCourseContents(

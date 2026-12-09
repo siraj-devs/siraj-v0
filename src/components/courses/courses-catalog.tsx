@@ -2,10 +2,13 @@
 
 import { MetaChip, StarRating } from "@/components/courses/course-ui";
 import { Rosette } from "@/components/islamic-motif";
-import { hasLearningStarted } from "@/lib/course-schedule";
+import {
+  hasLearningStarted,
+  isRegistrationOpeningSoon,
+} from "@/lib/course-schedule";
 import type { CourseWithMeta } from "@/lib/course-types";
 import type { MemberEnrollmentBrief } from "@/lib/courses";
-import { BookOpen, HelpCircle, Lock, Shield } from "lucide-react";
+import { BookOpen, CalendarClock, HelpCircle, Lock, Shield } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -38,6 +41,9 @@ export function CoursesCatalog({
     <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
       {courses.map((course) => {
         const closed = !course.registration_open;
+        const opensOn = course.registration_opens_on ?? null;
+        const opensSoon =
+          closed && opensOn != null && isRegistrationOpeningSoon(opensOn);
         const enrollment = enrollmentByCourse.get(course.id);
         const isEnrolled = Boolean(enrollment);
         const learningStarted = Boolean(
@@ -66,12 +72,17 @@ export function CoursesCatalog({
                     <Rosette className="size-16" />
                   </div>
                 )}
-                {closed && (
+                {opensSoon ? (
+                  <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full bg-sky-50 px-2.5 py-1 text-[11px] font-medium text-sky-800 ring-1 ring-sky-200 backdrop-blur ring-inset">
+                    <CalendarClock className="size-3" />
+                    التسجيل يفتح قريباً
+                  </span>
+                ) : closed ? (
                   <span className="absolute end-3 top-3 inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-1 text-[11px] font-medium text-rose-800 ring-1 ring-rose-200 backdrop-blur ring-inset">
                     <Lock className="size-3" />
                     مغلق
                   </span>
-                )}
+                ) : null}
                 {course.visibility === "private" && (
                   <span
                     className={`absolute top-3 inline-flex items-center gap-1 rounded-full bg-violet-50 px-2.5 py-1 text-[11px] font-medium text-violet-800 ring-1 ring-violet-200 backdrop-blur ring-inset ${

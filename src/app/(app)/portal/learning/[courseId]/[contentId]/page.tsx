@@ -26,6 +26,7 @@ import {
   isMemberProfileComplete,
 } from "@/lib/members";
 import { getSession } from "@/lib/session";
+import { getActiveClassTasks } from "@/lib/tasks/queries";
 import { notFound, redirect } from "next/navigation";
 
 export default async function PortalLessonPage({
@@ -70,11 +71,12 @@ export default async function PortalLessonPage({
     notFound();
   }
 
-  const [contents, completed, myRating, leaderboard] = await Promise.all([
+  const [contents, completed, myRating, leaderboard, tasks] = await Promise.all([
     getCourseContents(courseId, enrollment.class_id),
     getCompletedContentIds(enrollment.id),
     getMyCourseRating(member.id, courseId),
     getClassLeaderboard(courseId, enrollment.class_id),
+    getActiveClassTasks(enrollment.class_id),
   ]);
 
   const activeIndex = contents.findIndex((item) => item.id === contentId);
@@ -128,6 +130,7 @@ export default async function PortalLessonPage({
         course={course}
         enrollment={enrollment}
         contents={contents}
+        tasks={tasks}
         completedIds={[...completed]}
         activeContentId={contentId}
         myRating={myRating}

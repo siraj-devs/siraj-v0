@@ -18,6 +18,7 @@ import {
   isMemberProfileComplete,
 } from "@/lib/members";
 import { getSession } from "@/lib/session";
+import { getActiveClassTasks } from "@/lib/tasks/queries";
 import { notFound } from "next/navigation";
 
 export default async function CourseDetailPage({
@@ -86,7 +87,10 @@ export default async function CourseDetailPage({
             ? "closed"
             : "none";
 
-  const contents = await getCourseContents(id, previewClass?.id ?? null);
+  const [contents, tasks] = await Promise.all([
+    getCourseContents(id, previewClass?.id ?? null),
+    getActiveClassTasks(previewClass?.id ?? null),
+  ]);
   const learningStarted = enrolledClass
     ? hasLearningStarted(enrolledClass.learning_starts_at)
     : false;
@@ -106,6 +110,7 @@ export default async function CourseDetailPage({
       <CourseDetail
         course={course}
         contents={contents}
+        tasks={tasks}
         enrollment={learningEnrollment}
         unenrollEnrollment={unenrollEnrollment}
         joinClass={openClass}

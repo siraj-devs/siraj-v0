@@ -5,6 +5,7 @@ import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { EnrollProfileModal } from "@/components/courses/enroll-profile-modal";
 import {
   CONTENT_TYPE_ICON,
+  LessonChip,
   LessonMetaChips,
   MetaChip,
   StarRating,
@@ -19,9 +20,16 @@ import {
   hasLearningStarted,
   type CourseClass,
 } from "@/lib/course-schedule";
+import { formatTaskTime } from "@/lib/tasks/dates";
+import { describeRecurrence } from "@/lib/tasks/recurrence";
+import type { ClassTask } from "@/lib/tasks/types";
 import { isArabicNamePart, type MemberGender } from "@/lib/profile-fields";
 import {
   BookOpen,
+  CalendarCheck,
+  CalendarPlus,
+  ClipboardList,
+  Clock,
   HelpCircle,
   Lock,
   LockOpen,
@@ -38,6 +46,7 @@ import { toast } from "sonner";
 export function CourseDetail({
   course,
   contents,
+  tasks = [],
   enrollment,
   unenrollEnrollment = null,
   joinClass,
@@ -55,6 +64,7 @@ export function CourseDetail({
 }: {
   course: CourseWithMeta;
   contents: CourseContent[];
+  tasks?: ClassTask[];
   enrollment: Enrollment | null;
   /** Enrollment that can still be cancelled (open class before learning starts). */
   unenrollEnrollment?: Enrollment | null;
@@ -404,6 +414,80 @@ export function CourseDetail({
           </div>
         )}
       </section>
+
+      {tasks.length > 0 && (
+        <section className="space-y-5">
+          <div className="flex items-baseline justify-between gap-3">
+            <h2 className="font-kufam text-2xl font-semibold text-foreground">
+              المهام
+            </h2>
+            <span className="text-sm text-muted-foreground">
+              {tasks.length} مهمة
+            </span>
+          </div>
+          <ol className="overflow-hidden rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
+            {tasks.map((task, index) => {
+              const time = formatTaskTime(task.due_time);
+              const row = (
+                <div className="flex items-start gap-4 px-4 py-4 transition-colors sm:px-6">
+                  <span className="mt-2 w-6 shrink-0 text-center font-kufam text-sm text-muted-foreground">
+                    {index + 1}
+                  </span>
+                  <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/8 text-primary">
+                    <ClipboardList className="size-4" />
+                  </span>
+                  <span className="min-w-0 flex-1 space-y-2">
+                    <span className="block break-words text-lg leading-snug text-foreground">
+                      {task.title}
+                    </span>
+                    <span className="flex flex-wrap items-center gap-1.5">
+                      <LessonChip icon={ClipboardList}>
+                        {describeRecurrence(task)}
+                      </LessonChip>
+                      {time ? (
+                        <LessonChip icon={Clock} label="الوقت">
+                          {time}
+                        </LessonChip>
+                      ) : null}
+                      {task.start_date ? (
+                        <LessonChip icon={CalendarPlus} label="من">
+                          {formatClassDate(task.start_date)}
+                        </LessonChip>
+                      ) : null}
+                      {task.end_date ? (
+                        <LessonChip icon={CalendarCheck} label="إلى">
+                          {formatClassDate(task.end_date)}
+                        </LessonChip>
+                      ) : null}
+                    </span>
+                  </span>
+                  {!(enrollment && learningStarted) && (
+                    <Lock className="size-4 shrink-0 text-muted-foreground/60" />
+                  )}
+                </div>
+              );
+
+              return (
+                <li
+                  key={task.id}
+                  className="border-b border-border/60 last:border-b-0"
+                >
+                  {enrollment && learningStarted ? (
+                    <Link
+                      href="/portal/tasks"
+                      className="block hover:bg-primary/4"
+                    >
+                      {row}
+                    </Link>
+                  ) : (
+                    row
+                  )}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      )}
 
       <EnrollProfileModal
         key={`${profileModalOpen}-${profileFirstName}-${profileLastName}-${profilePhone}-${profileGender}`}

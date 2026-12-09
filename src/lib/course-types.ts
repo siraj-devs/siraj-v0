@@ -61,6 +61,8 @@ export type CourseWithMeta = Course & {
   exam_count: number;
   enrollment_count: number;
   registration_open?: boolean;
+  /** Next registration open date, when registration is not open yet. */
+  registration_opens_on?: string | null;
   allowed_roles?: import("@/lib/member-role").MemberRole[];
   allowed_member_ids?: number[];
 };

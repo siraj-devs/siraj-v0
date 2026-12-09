@@ -61,6 +61,30 @@ function one<T>(value: T | T[] | null | undefined): T | null {
   return Array.isArray(value) ? (value[0] ?? null) : value;
 }
 
+/** Active tasks for one class, in display order. Safe to show on the public course page. */
+export async function getActiveClassTasks(
+  classId: number | null,
+): Promise<ClassTask[]> {
+  if (classId == null) return [];
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("class_tasks")
+    .select(
+      "id, class_id, lesson_id, title, description, recurrence, weekdays, due_date, start_date, end_date, due_time, is_active, position",
+    )
+    .eq("class_id", classId)
+    .eq("is_active", true)
+    .order("position", { ascending: true })
+    .order("created_at", { ascending: true });
+
+  if (error) {
+    console.error("Error fetching class tasks:", error);
+    return [];
+  }
+
+  return (data ?? []).map((row) => mapTask(row as Record<string, unknown>));
+}
+
 export async function getCourseTaskBoard(
   courseId: number,
 ): Promise<CourseTaskBoard> {

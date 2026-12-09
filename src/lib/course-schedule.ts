@@ -43,6 +43,24 @@ export function pickOpenClass(
   )[0];
 }
 
+export function addDays(dateOnly: string, days: number) {
+  const [year, month, day] = dateOnly.slice(0, 10).split("-").map(Number);
+  if (!year || !month || !day) return dateOnly;
+  const date = new Date(Date.UTC(year, month - 1, day));
+  date.setUTCDate(date.getUTCDate() + days);
+  return date.toISOString().slice(0, 10);
+}
+
+/** Registration opens after today and no later than `withinDays` from today. */
+export function isRegistrationOpeningSoon(
+  opensOn: string,
+  withinDays = 15,
+  today = todayDateOnly(),
+) {
+  const opens = opensOn.slice(0, 10);
+  return opens > today && opens <= addDays(today, withinDays);
+}
+
 /** The next class whose registration has not opened yet. */
 export function pickUpcomingClass(
   classes: readonly CourseClass[],
