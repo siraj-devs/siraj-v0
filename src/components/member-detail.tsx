@@ -11,6 +11,7 @@ import { MemberRoleBadge } from "@/components/member-role-badge";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import type { MemberLearningItem } from "@/lib/courses";
 import type { MemberRole } from "@/lib/member-role";
+import { MEMBER_GENDER_LABELS } from "@/lib/profile-fields";
 import { formatSessionDueDate } from "@/lib/session-date";
 import { cn } from "@/lib/utils";
 import {
@@ -19,8 +20,10 @@ import {
   CheckCircle2,
   Clapperboard,
   Mail,
+  Mars,
   Mic,
   Phone,
+  Venus,
   Users,
 } from "lucide-react";
 import Image from "next/image";
@@ -176,6 +179,14 @@ export function MemberDetail({
             </h1>
 
             <div className="flex flex-col items-center gap-2 sm:items-start">
+              <p className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+                {member.gender === "female" ? (
+                  <Venus className="size-3.5 shrink-0" />
+                ) : (
+                  <Mars className="size-3.5 shrink-0" />
+                )}
+                {member.gender ? MEMBER_GENDER_LABELS[member.gender] : "غير محدد"}
+              </p>
               {member.phone && (
                 <p className="inline-flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground sm:justify-start">
                   <Phone className="size-3.5 shrink-0" />

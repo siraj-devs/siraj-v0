@@ -119,6 +119,7 @@ export default async function CourseDetailPage({
         profileFirstName={member?.first_name ?? ""}
         profileLastName={member?.last_name ?? ""}
         profilePhone={member?.phone ?? ""}
+        profileGender={member?.gender ?? ""}
       />
     </div>
   );

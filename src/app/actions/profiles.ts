@@ -8,7 +8,9 @@ import {
 import {
   composeMemberName,
   isArabicNamePart,
+  isMemberGender,
   isValidPhone,
+  type MemberGender,
 } from "@/lib/profile-fields";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -103,6 +105,7 @@ export async function saveMyProfile(input: {
   first_name: string;
   last_name: string;
   phone: string;
+  gender: MemberGender;
 }): Promise<{ success: true } | { success: false; error: string }> {
   try {
     const session = await getSession();
@@ -112,6 +115,7 @@ export async function saveMyProfile(input: {
     const last_name = input.last_name.trim();
     const name = composeMemberName(first_name, last_name);
     const phone = input.phone.trim();
+    const gender = input.gender;
 
     if (!isArabicNamePart(first_name)) {
       return { success: false, error: "الاسم الأول يجب أن يكون بالعربية" };
@@ -122,6 +126,9 @@ export async function saveMyProfile(input: {
     if (!isValidPhone(phone)) {
       return { success: false, error: "رقم الهاتف غير صالح" };
     }
+    if (!isMemberGender(gender)) {
+      return { success: false, error: "اختر الجنس" };
+    }
 
     const member = await getMemberForSession(session);
     const supabase = await createClient();
@@ -130,7 +137,8 @@ export async function saveMyProfile(input: {
       const sameAsCurrent =
         first_name === member.first_name.trim() &&
         last_name === member.last_name.trim() &&
-        phone === (member.phone ?? "").trim();
+        phone === (member.phone ?? "").trim() &&
+        gender === member.gender;
 
       if (sameAsCurrent) {
         return { success: true };
@@ -144,6 +152,7 @@ export async function saveMyProfile(input: {
           last_name,
           name,
           phone,
+          gender,
           ...(phoneChanged ? { phone_verified_at: null } : {}),
         })
         .eq("id", member.id);
@@ -174,6 +183,7 @@ export async function saveMyProfile(input: {
       last_name,
       name,
       phone,
+      gender,
       role: "newcomer",
       ft_connection: ftConnectionId,
       dc_connection: isDiscord ? session.user.id : null,

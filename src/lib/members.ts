@@ -66,13 +66,14 @@ export function mapAppMember(row: Record<string, unknown> | null): AppMember | n
 }
 
 export function isMemberProfileComplete(
-  member: Pick<AppMember, "first_name" | "last_name" | "phone"> | null | undefined,
+  member: Pick<AppMember, "first_name" | "last_name" | "phone" | "gender"> | null | undefined,
 ): boolean {
   if (!member) return false;
   return (
     isArabicNamePart(member.first_name) &&
     isArabicNamePart(member.last_name) &&
-    Boolean(member.phone && isValidPhone(member.phone))
+    Boolean(member.phone && isValidPhone(member.phone)) &&
+    isMemberGender(member.gender)
   );
 }
 

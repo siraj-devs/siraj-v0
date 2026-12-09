@@ -7,11 +7,17 @@ import {
   saveMyProfile,
   unlinkMyConnection,
 } from "@/app/actions/profiles";
+import { MemberGenderField } from "@/components/member-gender-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AppMember } from "@/lib/members";
-import { isArabicNamePart, isValidPhone } from "@/lib/profile-fields";
+import {
+  isArabicNamePart,
+  isMemberGender,
+  isValidPhone,
+  type MemberGender,
+} from "@/lib/profile-fields";
 import { encodeOAuthState } from "@/lib/oauth-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { useRouter } from "next/navigation";
@@ -132,6 +138,7 @@ export function ProfileForm({
   const [firstName, setFirstName] = useState(member?.first_name ?? "");
   const [lastName, setLastName] = useState(member?.last_name ?? "");
   const [phone, setPhone] = useState(member?.phone ?? "");
+  const [gender, setGender] = useState<MemberGender | "">(member?.gender ?? "");
 
   useEffect(() => {
     if (linkedProvider) {
@@ -159,7 +166,8 @@ export function ProfileForm({
     if (
       !isArabicNamePart(trimmedFirst) ||
       !isArabicNamePart(trimmedLast) ||
-      !isValidPhone(trimmedPhone)
+      !isValidPhone(trimmedPhone) ||
+      !isMemberGender(gender)
     ) {
       return false;
     }
@@ -168,22 +176,25 @@ export function ProfileForm({
       const sameAsCurrent =
         trimmedFirst === member.first_name.trim() &&
         trimmedLast === member.last_name.trim() &&
-        trimmedPhone === (member.phone ?? "").trim();
+        trimmedPhone === (member.phone ?? "").trim() &&
+        gender === member.gender;
       if (sameAsCurrent) return false;
     }
 
     return true;
-  }, [firstName, lastName, phone, member]);
+  }, [firstName, lastName, phone, gender, member]);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
     if (!canSubmit) return;
 
     startTransition(async () => {
+      if (!isMemberGender(gender)) return;
       const result = await saveMyProfile({
         first_name: firstName,
         last_name: lastName,
         phone,
+        gender,
       });
       if (!result.success) {
         toast.error(result.error);
@@ -235,7 +246,7 @@ export function ProfileForm({
             الملف الشخصي
           </h1>
           <p className="max-w-lg text-foreground/65">
-            الاسم بالعربية ورقم الهاتف كافيان لاستخدام الدورات. توثيق الهاتف عبر
+            الاسم بالعربية والجنس ورقم الهاتف كافية لاستخدام الدورات. توثيق الهاتف عبر
             واتساب سيأتي لاحقاً.
           </p>
         </div>
@@ -429,6 +440,8 @@ export function ProfileForm({
             ) : null}
           </div>
         </div>
+
+        <MemberGenderField value={gender} onChange={setGender} disabled={pending} />
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center gap-2">

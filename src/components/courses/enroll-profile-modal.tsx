@@ -3,9 +3,15 @@
 import { enrollInCourse } from "@/app/actions/courses";
 import { saveMyProfile } from "@/app/actions/profiles";
 import { FormDialog } from "@/components/dashboard/form-dialog";
+import { MemberGenderField } from "@/components/member-gender-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { isArabicNamePart, isValidPhone } from "@/lib/profile-fields";
+import {
+  isArabicNamePart,
+  isMemberGender,
+  isValidPhone,
+  type MemberGender,
+} from "@/lib/profile-fields";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -16,6 +22,7 @@ export function EnrollProfileModal({
   initialFirstName = "",
   initialLastName = "",
   initialPhone = "",
+  initialGender = "",
   learningStarted,
   onClose,
 }: {
@@ -24,6 +31,7 @@ export function EnrollProfileModal({
   initialFirstName?: string;
   initialLastName?: string;
   initialPhone?: string;
+  initialGender?: MemberGender | "";
   learningStarted: boolean;
   onClose: () => void;
 }) {
@@ -32,6 +40,7 @@ export function EnrollProfileModal({
   const [firstName, setFirstName] = useState(initialFirstName);
   const [lastName, setLastName] = useState(initialLastName);
   const [phone, setPhone] = useState(initialPhone);
+  const [gender, setGender] = useState<MemberGender | "">(initialGender);
 
   if (!open) return null;
 
@@ -50,12 +59,17 @@ export function EnrollProfileModal({
       toast.error("رقم الهاتف غير صالح");
       return;
     }
+    if (!isMemberGender(gender)) {
+      toast.error("اختر الجنس");
+      return;
+    }
 
     startTransition(async () => {
       const saved = await saveMyProfile({
         first_name: firstName,
         last_name: lastName,
         phone,
+        gender,
       });
       if (!saved.success) {
         toast.error(saved.error);
@@ -84,7 +98,7 @@ export function EnrollProfileModal({
   return (
     <FormDialog
       title="أكمل ملفك ثم التحق"
-      description="أدخل اسمك بالعربية ورقم هاتفك للالتحاق بالدورة مباشرة."
+      description="أدخل اسمك بالعربية وجنسك ورقم هاتفك للالتحاق بالدورة مباشرة."
       onClose={onClose}
       onSubmit={onSubmit}
       pending={pending}
@@ -128,6 +142,7 @@ export function EnrollProfileModal({
           />
         </div>
       </div>
+      <MemberGenderField value={gender} onChange={setGender} disabled={pending} />
       <div className="space-y-2">
         <Label htmlFor="enroll-profile-phone">
           رقم الهاتف{" "}

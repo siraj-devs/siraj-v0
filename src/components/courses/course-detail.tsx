@@ -19,7 +19,7 @@ import {
   hasLearningStarted,
   type CourseClass,
 } from "@/lib/course-schedule";
-import { isArabicNamePart } from "@/lib/profile-fields";
+import { isArabicNamePart, type MemberGender } from "@/lib/profile-fields";
 import {
   BookOpen,
   HelpCircle,
@@ -51,6 +51,7 @@ export function CourseDetail({
   profileFirstName = "",
   profileLastName = "",
   profilePhone = "",
+  profileGender = "",
 }: {
   course: CourseWithMeta;
   contents: CourseContent[];
@@ -69,6 +70,7 @@ export function CourseDetail({
   profileFirstName?: string;
   profileLastName?: string;
   profilePhone?: string;
+  profileGender?: MemberGender | "";
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -404,7 +406,7 @@ export function CourseDetail({
       </section>
 
       <EnrollProfileModal
-        key={`${profileModalOpen}-${profileFirstName}-${profileLastName}-${profilePhone}`}
+        key={`${profileModalOpen}-${profileFirstName}-${profileLastName}-${profilePhone}-${profileGender}`}
         open={profileModalOpen}
         courseId={course.id}
         initialFirstName={
@@ -414,6 +416,7 @@ export function CourseDetail({
           isArabicNamePart(profileLastName) ? profileLastName : ""
         }
         initialPhone={profilePhone}
+        initialGender={profileGender}
         learningStarted={
           Boolean(joinClass && hasLearningStarted(joinClass.learning_starts_at))
         }

@@ -23,6 +23,9 @@ import {
   type CourseClass,
 } from "@/lib/course-schedule";
 import type { MemberRole } from "@/lib/member-role";
+import { getMemberForSession } from "@/lib/members";
+import { isMemberGender } from "@/lib/profile-fields";
+import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 
 function mapContent(row: {
@@ -730,7 +733,7 @@ export async function getCourseEnrollments(
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, member_id, course_id, class_id, progress_percentage, status, class_role, created_at, updated_at, members ( id, name, email, phone, role, ft_connections ( login, avatar ), dc_connections ( username, avatar ), google_connections ( email, avatar ) )",
+      "id, member_id, course_id, class_id, progress_percentage, status, class_role, created_at, updated_at, members ( id, name, email, phone, role, gender, ft_connections ( login, avatar ), dc_connections ( username, avatar ), google_connections ( email, avatar ) )",
     )
     .eq("course_id", courseId)
     .order("created_at", { ascending: false });
@@ -774,6 +777,11 @@ export async function getCourseEnrollments(
           avatar:
             ftRow?.avatar ?? dcRow?.avatar ?? googleRow?.avatar ?? null,
           login: ftRow?.login ?? null,
+          gender: isMemberGender(
+            (member as { gender?: string | null }).gender,
+          )
+            ? ((member as { gender: "male" | "female" }).gender)
+            : null,
         },
       },
     ];
@@ -835,15 +843,18 @@ export async function getClassLeaderboard(
 ): Promise<ClassLeaderboardEntry[]> {
   if (classId == null) return [];
 
-  const [contents, enrollments, examCompletions] = await Promise.all([
+  const [contents, enrollments, examCompletions, session] = await Promise.all([
     getCourseContents(courseId, classId),
     getCourseEnrollments(courseId),
     getCourseExamCompletions(courseId),
+    getSession(),
   ]);
+  const viewer = session ? await getMemberForSession(session) : null;
+  const viewerGender = viewer?.gender ?? null;
 
   const classExams = contents.filter((item) => item.type === "exam");
   const classEnrollments = enrollments.filter(
-    (item) => item.class_id === classId,
+    (item) => item.class_id === classId && item.member.gender === viewerGender,
   );
 
   const questionsByContent: Record<number, ExamQuestion[]> = {};

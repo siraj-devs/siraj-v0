@@ -210,6 +210,7 @@ export type CourseEnrollmentWithMember = Enrollment & {
     role: import("@/lib/member-role").MemberRole;
     avatar: string | null;
     login: string | null;
+    gender: import("@/lib/profile-fields").MemberGender | null;
   };
 };
 
