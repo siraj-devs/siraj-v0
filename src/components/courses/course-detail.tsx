@@ -266,6 +266,7 @@ export function CourseDetail({
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
               <MetaChip icon={BookOpen}>الدروس: {lessonCount}</MetaChip>
               <MetaChip icon={HelpCircle}>التقويمات: {examCount}</MetaChip>
+              <MetaChip icon={ClipboardList}>المهام: {tasks.length}</MetaChip>
             </div>
             {previewClass && previewKind === "open" && (
               <p className="text-sm text-muted-foreground">
@@ -355,10 +356,10 @@ export function CourseDetail({
       <section className="space-y-5">
         <div className="flex items-baseline justify-between gap-3">
           <h2 className="font-kufam text-2xl font-semibold text-foreground">
-            محتوى الدورة
+            الدروس
           </h2>
           <span className="text-sm text-muted-foreground">
-            {contents.length} عنصر
+            {contents.length} درس
           </span>
         </div>
 

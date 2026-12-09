@@ -59,6 +59,7 @@ export type CourseAcl = {
 export type CourseWithMeta = Course & {
   lesson_count: number;
   exam_count: number;
+  task_count: number;
   enrollment_count: number;
   registration_open?: boolean;
   /** Next registration open date, when registration is not open yet. */

@@ -53,7 +53,7 @@ export default async function Page({
   const hook = loginHook(safeNext);
 
   return (
-    <div className="mx-auto flex w-full max-w-xl flex-col items-center gap-6 p-6">
+    <div className="m-auto flex w-full max-w-xl self-center flex-col items-center gap-6 p-6">
       <div className="text-center">
         <h1 className="mb-6 font-kufam text-3xl font-bold text-foreground md:text-4xl lg:text-5xl">
           {hook.title}
@@ -66,7 +66,7 @@ export default async function Page({
       <div className="flex w-full max-w-sm flex-col gap-3">
         <LoginButton provider="42" next={safeNext} />
         <LoginButton provider="discord" next={safeNext} />
-        {/* <LoginButton provider="google" next={safeNext} /> */}
+        <LoginButton provider="google" next={safeNext} />
       </div>
     </div>
   );

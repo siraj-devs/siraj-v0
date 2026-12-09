@@ -255,13 +255,15 @@ async function attachCourseMeta(
   const supabase = await createClient();
   const ids = courses.map((c) => c.id);
 
-  const [{ data: contents }, { data: enrollments }, acls] = await Promise.all([
-    supabase.from("course_contents").select("course_id, type").in("course_id", ids),
-    supabase.from("enrollments").select("course_id").in("course_id", ids),
-    options?.includeAcl
-      ? getCourseAclsForIds(ids)
-      : Promise.resolve(null as Map<number, CourseAcl> | null),
-  ]);
+  const [{ data: contents }, { data: enrollments }, { data: classes }, acls] =
+    await Promise.all([
+      supabase.from("course_contents").select("course_id, type").in("course_id", ids),
+      supabase.from("enrollments").select("course_id").in("course_id", ids),
+      supabase.from("course_classes").select("id, course_id").in("course_id", ids),
+      options?.includeAcl
+        ? getCourseAclsForIds(ids)
+        : Promise.resolve(null as Map<number, CourseAcl> | null),
+    ]);
 
   const lessonCounts = new Map<number, number>();
   const examCounts = new Map<number, number>();
@@ -284,6 +286,29 @@ async function attachCourseMeta(
     );
   }
 
+  const classCourse = new Map<number, number>();
+  for (const row of classes ?? []) {
+    classCourse.set(row.id as number, row.course_id as number);
+  }
+  const taskCounts = new Map<number, number>();
+  const classIds = [...classCourse.keys()];
+  if (classIds.length > 0) {
+    const { data: tasks, error: taskError } = await supabase
+      .from("class_tasks")
+      .select("class_id")
+      .in("class_id", classIds)
+      .eq("is_active", true);
+    if (taskError) {
+      console.error("Error counting class tasks:", taskError);
+    } else {
+      for (const row of tasks ?? []) {
+        const courseId = classCourse.get(row.class_id as number);
+        if (courseId == null) continue;
+        taskCounts.set(courseId, (taskCounts.get(courseId) ?? 0) + 1);
+      }
+    }
+  }
+
   return courses.map((course) => {
     const acl = acls?.get(course.id);
     return {
@@ -292,6 +317,7 @@ async function attachCourseMeta(
       rating_count: Number(course.rating_count) || 0,
       lesson_count: lessonCounts.get(course.id) ?? 0,
       exam_count: examCounts.get(course.id) ?? 0,
+      task_count: taskCounts.get(course.id) ?? 0,
       enrollment_count: enrollmentCounts.get(course.id) ?? 0,
       ...(acl
         ? {

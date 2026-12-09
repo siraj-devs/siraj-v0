@@ -9,7 +9,14 @@ import {
 import type { CourseWithMeta } from "@/lib/course-types";
 import type { MemberEnrollmentBrief } from "@/lib/courses";
 import { classLearningPath } from "@/lib/learning-paths";
-import { BookOpen, CalendarClock, HelpCircle, Lock, Shield } from "lucide-react";
+import {
+  BookOpen,
+  CalendarClock,
+  ClipboardList,
+  HelpCircle,
+  Lock,
+  Shield,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -123,7 +130,9 @@ export function CoursesCatalog({
                 />
 
                 <div className="mt-auto space-y-2 pt-1">
-                  {(course.lesson_count > 0 || course.exam_count > 0) && (
+                  {(course.lesson_count > 0 ||
+                    course.exam_count > 0 ||
+                    course.task_count > 0) && (
                     <div className="flex flex-wrap gap-2">
                       {course.lesson_count > 0 && (
                         <MetaChip icon={BookOpen}>
@@ -133,6 +142,11 @@ export function CoursesCatalog({
                       {course.exam_count > 0 && (
                         <MetaChip icon={HelpCircle}>
                           التقويمات: {course.exam_count}
+                        </MetaChip>
+                      )}
+                      {course.task_count > 0 && (
+                        <MetaChip icon={ClipboardList}>
+                          المهام: {course.task_count}
                         </MetaChip>
                       )}
                     </div>

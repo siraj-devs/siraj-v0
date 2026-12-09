@@ -15,6 +15,7 @@ import { cn } from "@/lib/utils";
 import {
   BookOpen,
   CircleHelp,
+  ClipboardList,
   Eye,
   GripVertical,
   Pencil,
@@ -70,6 +71,10 @@ function CourseCardMeta({
       <span className="inline-flex items-center gap-1">
         <CircleHelp className="size-3.5" />
         {course.exam_count}
+      </span>
+      <span className="inline-flex items-center gap-1">
+        <ClipboardList className="size-3.5" />
+        {course.task_count}
       </span>
       <span className="inline-flex items-center gap-1">
         <Users className="size-3.5" />
