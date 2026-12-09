@@ -29,6 +29,11 @@ import {
 import { formatTaskTime } from "@/lib/tasks/dates";
 import { describeRecurrence } from "@/lib/tasks/recurrence";
 import type { ClassTask } from "@/lib/tasks/types";
+import {
+  classLeaderboardPath,
+  classLearningPath,
+  lessonLearningPath,
+} from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
 import {
   ArrowRight,
@@ -49,6 +54,7 @@ import { toast } from "sonner";
 
 export function CourseLearnShell({
   course,
+  classId,
   enrollment,
   contents,
   tasks = [],
@@ -64,6 +70,7 @@ export function CourseLearnShell({
   children,
 }: {
   course: CourseWithMeta;
+  classId: number;
   enrollment: Enrollment;
   contents: CourseContent[];
   tasks?: ClassTask[];
@@ -130,7 +137,7 @@ export function CourseLearnShell({
 
   function onUnenroll() {
     startTransition(async () => {
-      const result = await unenrollFromCourse(course.id);
+      const result = await unenrollFromCourse(course.id, classId);
       if (!result.success) {
         toast.error(result.error);
         return;
@@ -211,7 +218,7 @@ export function CourseLearnShell({
                 </div>
               ) : (
                 <Link
-                  href={`/portal/learning/${course.id}/${item.id}`}
+                  href={lessonLearningPath(course.id, classId, item.id)}
                   className={`flex items-center gap-3 px-3 py-3 text-sm transition-colors ${
                     active
                       ? "bg-primary/8 text-foreground"
@@ -310,7 +317,7 @@ export function CourseLearnShell({
     100,
     Math.max(0, enrollment.progress_percentage || 0),
   );
-  const leaderboardHref = `/portal/learning/${course.id}/leaderboard`;
+  const leaderboardHref = classLeaderboardPath(course.id, classId);
 
   const fullHeader = (
     <header className="rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent p-5 md:p-7">
@@ -400,7 +407,7 @@ export function CourseLearnShell({
     <header className="rounded-2xl border border-border/70 bg-background/90 px-3 py-3 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)] sm:px-4">
       <div className="flex items-center gap-2.5 sm:gap-3">
         <Link
-          href={`/portal/learning/${course.id}`}
+          href={classLearningPath(course.id, classId)}
           aria-label="العودة للتعلّم"
           className={buttonVariants({ variant: "outline", size: "icon" })}
         >
@@ -477,7 +484,7 @@ export function CourseLearnShell({
                 <NavArrow
                   href={
                     previous
-                      ? `/portal/learning/${course.id}/${previous.id}`
+                      ? lessonLearningPath(course.id, classId, previous.id)
                       : null
                   }
                   label="الدرس السابق"
@@ -486,7 +493,7 @@ export function CourseLearnShell({
                 <NavArrow
                   href={
                     next && nextUnlocked
-                      ? `/portal/learning/${course.id}/${next.id}`
+                      ? lessonLearningPath(course.id, classId, next.id)
                       : null
                   }
                   label="الدرس التالي"
@@ -532,6 +539,7 @@ export function CourseLearnShell({
                 entries={leaderboard}
                 currentMemberId={currentMemberId}
                 courseId={course.id}
+                classId={classId}
                 compact
               />
             </div>
@@ -546,6 +554,7 @@ export function CourseLearnShell({
               entries={leaderboard}
               currentMemberId={currentMemberId}
               courseId={course.id}
+              classId={classId}
               compact
             />
           )}

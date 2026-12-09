@@ -1,25 +1,19 @@
-import { CourseLearnShell } from "@/components/courses/course-learn-shell";
 import {
-  getClassLeaderboard,
-  getCompletedContentIds,
   getCourseById,
   getCourseClasses,
-  getCourseContents,
-  getEnrollment,
-  getMyCourseRating,
+  getMemberCourseEnrollments,
 } from "@/lib/courses";
 import {
   formatClassDate,
   formatRegistrationWindow,
   hasLearningStarted,
-  nextOpenLesson,
 } from "@/lib/course-schedule";
+import { classLearningPath } from "@/lib/learning-paths";
 import {
   getMemberForSession,
   isMemberProfileComplete,
 } from "@/lib/members";
 import { getSession } from "@/lib/session";
-import { getActiveClassTasks } from "@/lib/tasks/queries";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -43,61 +37,57 @@ export default async function PortalCoursePage({
   const course = await getCourseById(id);
   if (!course || !course.is_published) notFound();
 
-  const enrollment = await getEnrollment(member.id, id);
-  if (!enrollment) redirect(`/courses/${id}`);
+  const [enrollments, classes] = await Promise.all([
+    getMemberCourseEnrollments(member.id, id),
+    getCourseClasses(id),
+  ]);
+  const started = enrollments.filter((enrollment) => {
+    const courseClass = classes.find((item) => item.id === enrollment.class_id);
+    return courseClass != null && hasLearningStarted(courseClass.learning_starts_at);
+  });
 
-  const [contents, completed, myRating, classes, leaderboard, tasks] =
-    await Promise.all([
-      getCourseContents(id, enrollment.class_id),
-      getCompletedContentIds(enrollment.id),
-      getMyCourseRating(member.id, id),
-      getCourseClasses(id),
-      getClassLeaderboard(id, enrollment.class_id),
-      getActiveClassTasks(enrollment.class_id),
-    ]);
-  const courseClass =
-    classes.find((item) => item.id === enrollment.class_id) ?? null;
-  if (courseClass && !hasLearningStarted(courseClass.learning_starts_at)) {
-    redirect(`/courses/${id}`);
+  if (started.length === 1 && started[0]?.class_id != null) {
+    redirect(classLearningPath(id, started[0].class_id));
   }
-  const resumeTarget = nextOpenLesson(contents, completed);
+  if (started.length === 0) redirect(`/courses/${id}`);
 
   return (
-    <div className="py-10 pb-16 md:py-14">
-      <CourseLearnShell
-        course={course}
-        enrollment={enrollment}
-        contents={contents}
-        tasks={tasks}
-        completedIds={[...completed]}
-        activeContentId={null}
-        myRating={myRating}
-        leaderboard={leaderboard}
-        currentMemberId={member.id}
-        showNavArrows={false}
-      >
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/80 px-6 py-16 text-center">
-          <p className="font-kufam text-xl text-foreground">اختر درساً للبدء</p>
-          {courseClass && (
-            <p className="mt-2 text-sm text-muted-foreground">
-              التسجيل {formatRegistrationWindow(courseClass)}
-              {" · بداية التعلم "}
-              {formatClassDate(courseClass.learning_starts_at)}
-            </p>
-          )}
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            هذه دروس الفترة التي التحقت بها.
-          </p>
-          {resumeTarget && (
-            <Link
-              href={`/portal/learning/${id}/${resumeTarget.id}`}
-              className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:brightness-110"
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-10 pb-16">
+      <div className="space-y-2">
+        <p className="text-sm text-primary">تعلّمي</p>
+        <h1 className="font-kufam text-3xl font-semibold text-foreground">
+          {course.title}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          أنت ملتحق بأكثر من دفعة. اختر الدفعة التي تريد متابعة التعلم فيها.
+        </p>
+      </div>
+      <ul className="overflow-hidden rounded-3xl border border-border/70 bg-background/70">
+        {started.map((enrollment) => {
+          const courseClass = classes.find((item) => item.id === enrollment.class_id);
+          if (!courseClass || enrollment.class_id == null) return null;
+          return (
+            <li
+              key={enrollment.id}
+              className="border-b border-border/60 last:border-b-0"
             >
-              متابعة التعلم
-            </Link>
-          )}
-        </div>
-      </CourseLearnShell>
+              <Link
+                href={classLearningPath(id, enrollment.class_id)}
+                className="flex flex-col gap-1 px-5 py-4 transition hover:bg-primary/4"
+              >
+                <span className="font-kufam text-lg text-foreground">
+                  بداية التعلم {formatClassDate(courseClass.learning_starts_at)}
+                </span>
+                <span className="text-sm text-muted-foreground">
+                  التسجيل {formatRegistrationWindow(courseClass)}
+                  {" · "}
+                  {Math.round(enrollment.progress_percentage)}%
+                </span>
+              </Link>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

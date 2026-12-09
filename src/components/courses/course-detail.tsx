@@ -23,6 +23,7 @@ import {
 import { formatTaskTime } from "@/lib/tasks/dates";
 import { describeRecurrence } from "@/lib/tasks/recurrence";
 import type { ClassTask } from "@/lib/tasks/types";
+import { classLearningPath, lessonLearningPath } from "@/lib/learning-paths";
 import { isArabicNamePart, type MemberGender } from "@/lib/profile-fields";
 import {
   BookOpen,
@@ -94,7 +95,10 @@ export function CourseDetail({
 
   function onUnenroll() {
     startTransition(async () => {
-      const result = await unenrollFromCourse(course.id);
+      const result = await unenrollFromCourse(
+        course.id,
+        unenrollEnrollment?.class_id,
+      );
       if (!result.success) {
         toast.error(result.error);
         return;
@@ -142,7 +146,11 @@ export function CourseDetail({
         joinClass &&
         hasLearningStarted(joinClass.learning_starts_at)
       ) {
-        router.push(`/portal/learning/${course.id}`);
+        router.push(
+          result.enrollment.class_id
+            ? classLearningPath(course.id, result.enrollment.class_id)
+            : `/portal/learning/${course.id}`,
+        );
       }
       router.refresh();
     });
@@ -308,7 +316,15 @@ export function CourseDetail({
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2 lg:justify-start">
               {enrollment && learningStarted && (
                 <Button asChild>
-                  <Link href={`/portal/learning/${course.id}`}>متابعة التعلم</Link>
+                  <Link
+                    href={
+                      enrollment.class_id
+                        ? classLearningPath(course.id, enrollment.class_id)
+                        : `/portal/learning/${course.id}`
+                    }
+                  >
+                    متابعة التعلم
+                  </Link>
                 </Button>
               )}
               {canEnrollInOpenClass && (
@@ -383,7 +399,15 @@ export function CourseDetail({
                 >
                   {enrollment && learningStarted ? (
                     <Link
-                      href={`/portal/learning/${course.id}/${item.id}`}
+                      href={
+                        enrollment?.class_id
+                          ? lessonLearningPath(
+                              course.id,
+                              enrollment.class_id,
+                              item.id,
+                            )
+                          : `/portal/learning/${course.id}/${item.id}`
+                      }
                       className="block hover:bg-primary/4"
                     >
                       {row}

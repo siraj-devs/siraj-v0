@@ -2,6 +2,7 @@
 
 import { RemoteAvatar } from "@/components/remote-avatar";
 import type { ClassLeaderboardEntry } from "@/lib/course-types";
+import { classLeaderboardPath } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, Crown, Medal, Trophy } from "lucide-react";
 import Link from "next/link";
@@ -234,11 +235,13 @@ export function ClassLeaderboard({
   entries,
   currentMemberId,
   courseId,
+  classId,
   compact = false,
 }: {
   entries: ClassLeaderboardEntry[];
   currentMemberId?: number | null;
   courseId?: number;
+  classId?: number;
   /** Compact list for the learn-shell sidebar. */
   compact?: boolean;
 }) {
@@ -249,7 +252,9 @@ export function ClassLeaderboard({
       ? entries.find((entry) => entry.member.id === currentMemberId)
       : null;
   const boardHref =
-    courseId != null ? `/portal/learning/${courseId}/leaderboard` : null;
+    courseId != null && classId != null
+      ? classLeaderboardPath(courseId, classId)
+      : null;
 
   if (compact) {
     const preview = entries.slice(0, 5);

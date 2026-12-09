@@ -11,6 +11,7 @@ import {
   getMemberForSession,
   isMemberProfileComplete,
 } from "@/lib/members";
+import { classLearningPath } from "@/lib/learning-paths";
 import { getSession } from "@/lib/session";
 import { BookOpen } from "lucide-react";
 import Image from "next/image";
@@ -94,9 +95,12 @@ export default async function PortalLearningPage() {
                     <p className="text-sm text-muted-foreground">غير مرتبطة بفترة</p>
                   )}
                   <div className="pointer-events-auto relative z-10 mt-auto flex gap-2">
-                    {learningStarted && (
+                    {learningStarted && item.enrollment.class_id != null && (
                       <Link
-                        href={`/portal/learning/${item.course.id}`}
+                        href={classLearningPath(
+                          item.course.id,
+                          item.enrollment.class_id,
+                        )}
                         className="inline-flex h-10 flex-1 items-center justify-center gap-1 rounded-xl bg-primary text-sm font-medium text-primary-foreground"
                       >
                         <BookOpen className="size-3.5" />

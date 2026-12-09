@@ -17,7 +17,7 @@ export default async function CoursesPage() {
       <DecorativeLines
         eyebrow="الدورات"
         title="إبدأ رحلتك التعلمية مع سراج"
-        description="تصفّح الدورات المنشورة واطّلع على تفاصيلها. الالتحاق يتطلب تسجيل الدخول وملفاً شخصياً مكتملاً."
+        description="تصفّح الدورات المنشورة، واكتشف تفاصيلها ومحتواها، واختر ما يناسب اهتماماتك وتطلعاتك."
       />
       <CoursesCatalog courses={courses} enrollments={enrollments} />
     </div>

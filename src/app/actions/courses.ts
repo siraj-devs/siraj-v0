@@ -919,6 +919,7 @@ export async function enrollInCourse(
 
 export async function unenrollFromCourse(
   courseId: number,
+  classId?: number | null,
 ): Promise<{ success: true } | { success: false; error: string }> {
   try {
     const session = await getSession();
@@ -927,9 +928,12 @@ export async function unenrollFromCourse(
     const member = await getMemberForSession(session);
     if (!member) return { success: false, error: "يجب أن تكون عضواً في النادي" };
 
-    const enrollment = await getEnrollment(member.id, courseId);
-    if (!enrollment) {
-      return { success: false, error: "لست ملتحقاً بهذه الدورة" };
+    const enrollment =
+      classId != null
+        ? await getEnrollmentForClass(member.id, classId)
+        : await getEnrollment(member.id, courseId);
+    if (!enrollment || enrollment.course_id !== courseId) {
+      return { success: false, error: "لست ملتحقاً بهذه الدفعة" };
     }
 
     if (enrollment.class_id) {
@@ -1002,13 +1006,13 @@ export async function markContentComplete(
     const member = await getMemberForSession(session);
     if (!member) return { success: false, error: "يجب أن تكون عضواً في النادي" };
 
-    const enrollment = await getEnrollment(member.id, courseId);
-    if (!enrollment) return { success: false, error: "لست ملتحقاً بهذه الدورة" };
-
     const content = await getCourseContentById(contentId);
-    if (!content || content.class_id !== enrollment.class_id) {
+    if (!content || content.course_id !== courseId || content.class_id == null) {
       return { success: false, error: "هذا الدرس لا ينتمي إلى دفعتك" };
     }
+
+    const enrollment = await getEnrollmentForClass(member.id, content.class_id);
+    if (!enrollment) return { success: false, error: "لست ملتحقاً بهذه الدفعة" };
     if (content.type === "exam") {
       return {
         success: false,
@@ -1065,13 +1069,13 @@ export async function submitExam(
     const member = await getMemberForSession(session);
     if (!member) return { success: false, error: "يجب أن تكون عضواً في النادي" };
 
-    const enrollment = await getEnrollment(member.id, courseId);
-    if (!enrollment) return { success: false, error: "لست ملتحقاً بهذه الدورة" };
-
     const content = await getCourseContentById(contentId);
-    if (!content || content.class_id !== enrollment.class_id) {
+    if (!content || content.course_id !== courseId || content.class_id == null) {
       return { success: false, error: "هذا التقويم لا ينتمي إلى دفعتك" };
     }
+
+    const enrollment = await getEnrollmentForClass(member.id, content.class_id);
+    if (!enrollment) return { success: false, error: "لست ملتحقاً بهذه الدفعة" };
 
     const previous = await getExamSubmissions(contentId, enrollment.id);
     if (previous.length > 0) {

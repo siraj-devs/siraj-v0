@@ -146,11 +146,6 @@ export function UserMenu({
               <p className="truncate text-sm font-medium text-foreground">
                 {user?.name ?? user?.login}
               </p>
-              {user?.login && (
-                <p className="truncate text-xs text-muted-foreground">
-                  @{user.login}
-                </p>
-              )}
               {user?.role && (
                 <p className="mt-1 text-xs text-primary">
                   {MEMBER_ROLE_LABELS[user.role]}
@@ -159,7 +154,6 @@ export function UserMenu({
             </div>
             {dashboardLinks.length > 0 && (
               <>
-                <hr className="border-border" />
                 {dashboardLinks.map((link) => (
                   <Link
                     key={link.href}

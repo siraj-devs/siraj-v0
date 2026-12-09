@@ -10,7 +10,7 @@ import {
   getCourseClasses,
   getCourseContentById,
   getCourseContents,
-  getEnrollment,
+  getEnrollmentForClass,
   getExamQuestions,
   getExamQuestionsForLearner,
   getExamSubmissions,
@@ -25,6 +25,7 @@ import {
   getMemberForSession,
   isMemberProfileComplete,
 } from "@/lib/members";
+import { classLearningPath, lessonLearningPath } from "@/lib/learning-paths";
 import { getSession } from "@/lib/session";
 import { getActiveClassTasks } from "@/lib/tasks/queries";
 import { notFound, redirect } from "next/navigation";
@@ -52,23 +53,23 @@ export default async function PortalLessonPage({
   const course = await getCourseById(courseId);
   if (!course || !course.is_published) notFound();
 
-  const enrollment = await getEnrollment(member.id, courseId);
-  if (!enrollment) redirect(`/courses/${courseId}`);
-
-  const classes = await getCourseClasses(courseId);
-  const courseClass =
-    classes.find((item) => item.id === enrollment.class_id) ?? null;
-  if (courseClass && !hasLearningStarted(courseClass.learning_starts_at)) {
-    redirect(`/courses/${courseId}`);
-  }
-
   const content = await getCourseContentById(contentId);
   if (
     !content ||
     content.course_id !== courseId ||
-    content.class_id !== enrollment.class_id
+    content.class_id == null
   ) {
     notFound();
+  }
+
+  const enrollment = await getEnrollmentForClass(member.id, content.class_id);
+  if (!enrollment) redirect(`/courses/${courseId}`);
+
+  const classes = await getCourseClasses(courseId);
+  const courseClass =
+    classes.find((item) => item.id === content.class_id) ?? null;
+  if (!courseClass || !hasLearningStarted(courseClass.learning_starts_at)) {
+    redirect(`/courses/${courseId}`);
   }
 
   const [contents, completed, myRating, leaderboard, tasks] = await Promise.all([
@@ -88,8 +89,8 @@ export default async function PortalLessonPage({
     const resumeTarget = nextOpenLesson(contents, completed);
     redirect(
       resumeTarget && resumeTarget.id !== contentId
-        ? `/portal/learning/${courseId}/${resumeTarget.id}`
-        : `/portal/learning/${courseId}`,
+        ? lessonLearningPath(courseId, content.class_id, resumeTarget.id)
+        : classLearningPath(courseId, content.class_id),
     );
   }
 
@@ -128,6 +129,7 @@ export default async function PortalLessonPage({
     <div className="py-10 pb-16 md:py-14">
       <CourseLearnShell
         course={course}
+        classId={content.class_id}
         enrollment={enrollment}
         contents={contents}
         tasks={tasks}

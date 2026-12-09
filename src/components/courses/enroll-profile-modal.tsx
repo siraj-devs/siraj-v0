@@ -6,6 +6,7 @@ import { FormDialog } from "@/components/dashboard/form-dialog";
 import { MemberGenderField } from "@/components/member-gender-field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { classLearningPath } from "@/lib/learning-paths";
 import {
   isArabicNamePart,
   isMemberGender,
@@ -87,8 +88,8 @@ export function EnrollProfileModal({
 
       toast.success("تم حفظ الملف والالتحاق بالدورة");
       onClose();
-      if (learningStarted) {
-        router.push(`/portal/learning/${courseId}`);
+      if (learningStarted && enrolled.enrollment.class_id) {
+        router.push(classLearningPath(courseId, enrolled.enrollment.class_id));
         return;
       }
       router.refresh();

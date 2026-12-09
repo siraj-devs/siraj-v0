@@ -1,23 +1,13 @@
-import { ClassLeaderboard } from "@/components/courses/class-leaderboard";
-import { CourseLearnShell } from "@/components/courses/course-learn-shell";
-import {
-  getClassLeaderboard,
-  getCompletedContentIds,
-  getCourseById,
-  getCourseClasses,
-  getCourseContents,
-  getEnrollment,
-  getMyCourseRating,
-} from "@/lib/courses";
-import { hasLearningStarted } from "@/lib/course-schedule";
+import { getEnrollment, getMemberCourseEnrollments } from "@/lib/courses";
+import { classLeaderboardPath } from "@/lib/learning-paths";
 import {
   getMemberForSession,
   isMemberProfileComplete,
 } from "@/lib/members";
 import { getSession } from "@/lib/session";
-import { getActiveClassTasks } from "@/lib/tasks/queries";
 import { notFound, redirect } from "next/navigation";
 
+/** Old course-level leaderboard. Sends the learner to one class board. */
 export default async function PortalCourseLeaderboardPage({
   params,
 }: {
@@ -25,9 +15,7 @@ export default async function PortalCourseLeaderboardPage({
 }) {
   const session = await getSession();
   const { courseId: raw } = await params;
-  if (!session) {
-    redirect(`/login?next=/portal/learning/${raw}/leaderboard`);
-  }
+  if (!session) redirect(`/login?next=/portal/learning/${raw}/leaderboard`);
 
   const id = Number(raw);
   if (!Number.isFinite(id)) notFound();
@@ -37,52 +25,10 @@ export default async function PortalCourseLeaderboardPage({
     redirect(`/profile?next=/portal/learning/${id}/leaderboard`);
   }
 
-  const course = await getCourseById(id);
-  if (!course || !course.is_published) notFound();
+  const enrollments = await getMemberCourseEnrollments(member.id, id);
+  if (enrollments.length !== 1) redirect(`/portal/learning/${id}`);
 
-  const enrollment = await getEnrollment(member.id, id);
-  if (!enrollment) redirect(`/courses/${id}`);
-
-  const [contents, completed, myRating, classes, leaderboard, tasks] =
-    await Promise.all([
-      getCourseContents(id, enrollment.class_id),
-      getCompletedContentIds(enrollment.id),
-      getMyCourseRating(member.id, id),
-      getCourseClasses(id),
-      getClassLeaderboard(id, enrollment.class_id),
-      getActiveClassTasks(enrollment.class_id),
-    ]);
-
-  const courseClass =
-    classes.find((item) => item.id === enrollment.class_id) ?? null;
-  if (courseClass && !hasLearningStarted(courseClass.learning_starts_at)) {
-    redirect(`/courses/${id}`);
-  }
-
-  return (
-    <div className="py-10 pb-16 md:py-14">
-      <CourseLearnShell
-        course={course}
-        enrollment={enrollment}
-        contents={contents}
-        tasks={tasks}
-        completedIds={[...completed]}
-        activeContentId={null}
-        myRating={myRating}
-        leaderboard={leaderboard}
-        currentMemberId={member.id}
-        showMiniLeaderboard={false}
-        showNavArrows={false}
-        headerVariant="compact"
-      >
-        <div className="space-y-6">
-          <ClassLeaderboard
-            entries={leaderboard}
-            currentMemberId={member.id}
-            courseId={id}
-          />
-        </div>
-      </CourseLearnShell>
-    </div>
-  );
+  const enrollment = enrollments[0] ?? (await getEnrollment(member.id, id));
+  if (!enrollment?.class_id) redirect(`/courses/${id}`);
+  redirect(classLeaderboardPath(id, enrollment.class_id));
 }

@@ -8,6 +8,7 @@ import {
 } from "@/lib/course-schedule";
 import type { CourseWithMeta } from "@/lib/course-types";
 import type { MemberEnrollmentBrief } from "@/lib/courses";
+import { classLearningPath } from "@/lib/learning-paths";
 import { BookOpen, CalendarClock, HelpCircle, Lock, Shield } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,9 +20,12 @@ export function CoursesCatalog({
   courses: CourseWithMeta[];
   enrollments?: MemberEnrollmentBrief[];
 }) {
-  const enrollmentByCourse = new Map(
-    enrollments.map((item) => [item.courseId, item]),
-  );
+  const enrollmentsByCourse = new Map<number, MemberEnrollmentBrief[]>();
+  for (const item of enrollments) {
+    const list = enrollmentsByCourse.get(item.courseId) ?? [];
+    list.push(item);
+    enrollmentsByCourse.set(item.courseId, list);
+  }
 
   if (courses.length === 0) {
     return (
@@ -44,12 +48,19 @@ export function CoursesCatalog({
         const opensOn = course.registration_opens_on ?? null;
         const opensSoon =
           closed && opensOn != null && isRegistrationOpeningSoon(opensOn);
-        const enrollment = enrollmentByCourse.get(course.id);
-        const isEnrolled = Boolean(enrollment);
-        const learningStarted = Boolean(
-          enrollment?.learningStartsAt &&
-          hasLearningStarted(enrollment.learningStartsAt),
+        const courseEnrollments = enrollmentsByCourse.get(course.id) ?? [];
+        const startedEnrollments = courseEnrollments.filter(
+          (item) =>
+            item.classId != null &&
+            item.learningStartsAt &&
+            hasLearningStarted(item.learningStartsAt),
         );
+        const isEnrolled = courseEnrollments.length > 0;
+        const learningStarted = startedEnrollments.length > 0;
+        const learnHref =
+          startedEnrollments.length === 1 && startedEnrollments[0]?.classId
+            ? classLearningPath(course.id, startedEnrollments[0].classId)
+            : `/portal/learning/${course.id}`;
         return (
           <li key={course.id}>
             <article className="group relative flex h-full flex-col overflow-hidden rounded-3xl border border-border/70 bg-background/80 p-3 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:-translate-y-1 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)]">
@@ -131,7 +142,7 @@ export function CoursesCatalog({
                     <div className="pointer-events-auto relative z-10 flex gap-2">
                       {learningStarted && (
                         <Link
-                          href={`/portal/learning/${course.id}`}
+                          href={learnHref}
                           className="inline-flex h-11 flex-1 items-center justify-center rounded-xl bg-primary text-sm font-medium text-primary-foreground transition hover:brightness-110"
                         >
                           متابعة التعلم

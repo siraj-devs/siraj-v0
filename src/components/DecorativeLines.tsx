@@ -12,7 +12,7 @@ export default function DecorativeLines({
   description?: string;
 }) {
   return (
-    <div className="flex flex-col items-center gap-4 text-center">
+    <div className="flex flex-col items-center gap-1.5 text-center">
       {(eyebrow || index !== undefined) && (
         <span className="font-kufam text-sm text-primary/70">
           {index !== undefined && `${index} — `}
@@ -24,11 +24,11 @@ export default function DecorativeLines({
         <Rosette className="size-4 text-primary/50" />
         <span className="h-px w-10 bg-primary/30 md:w-16" />
       </div>
-      <h2 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+      <h2 className="mt-3 font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
         {title}
       </h2>
       {description && (
-        <p className="mx-auto max-w-2xl text-center text-base leading-8 text-foreground/65 md:text-lg">
+        <p className="mx-auto max-w-3xl text-center text-base leading-8 text-foreground/65 md:text-lg">
           {description}
         </p>
       )}

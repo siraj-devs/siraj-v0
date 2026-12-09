@@ -635,6 +635,7 @@ export async function getEnrollment(
 
 export type MemberEnrollmentBrief = {
   courseId: number;
+  classId: number | null;
   learningStartsAt: string | null;
 };
 
@@ -644,7 +645,7 @@ export async function getMemberEnrollmentBriefs(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("enrollments")
-    .select("course_id, course_classes ( learning_starts_at )")
+    .select("course_id, class_id, course_classes ( learning_starts_at )")
     .eq("member_id", memberId);
 
   if (error) {
@@ -658,6 +659,7 @@ export async function getMemberEnrollmentBriefs(
       : row.course_classes;
     return {
       courseId: row.course_id as number,
+      classId: (row.class_id as number | null) ?? null,
       learningStartsAt:
         (classRaw?.learning_starts_at as string | undefined) ?? null,
     };
