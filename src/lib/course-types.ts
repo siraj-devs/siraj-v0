@@ -235,7 +235,8 @@ export type ExamCompletionScore = {
 };
 
 export type ClassLeaderboardEntry = {
-  rank: number;
+  /** Null until the participant earns their first point (listed after ranked rows). */
+  rank: number | null;
   enrollmentId: number;
   member: {
     id: number;
@@ -319,11 +320,13 @@ export function buildClassLeaderboard(
       return a.member.name.localeCompare(b.member.name, "ar");
     });
 
-  // Dense ranking: equal totals share a rank (1,2,2,3…).
-  let denseRank = 1;
+  // Dense ranking: equal totals share a rank (1,2,2,3…). Zero totals stay
+  // unranked so a fresh class doesn't put everyone in first place.
+  let denseRank = 0;
   return ranked.map((entry, index) => {
+    if (entry.totalPoints <= 0) return { ...entry, rank: null };
     if (
-      index > 0 &&
+      index === 0 ||
       ranked[index - 1]!.totalPoints !== entry.totalPoints
     ) {
       denseRank += 1;

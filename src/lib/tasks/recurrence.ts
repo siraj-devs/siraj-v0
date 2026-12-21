@@ -1,3 +1,4 @@
+import { normalizeTaskAttachment } from "@/lib/tasks/attachments";
 import {
   addCalendarDays,
   formatArabicDayMonth,
@@ -12,9 +13,10 @@ import type {
 
 /**
  * Students may complete today's occurrence and the previous this-many local days.
- * The completion trigger in `20261208120000_class_tasks.sql` hard-codes the same value.
+ * The completion trigger in `20261221090000_task_completion_yesterday_only.sql`
+ * hard-codes the same value.
  */
-export const LATE_COMPLETION_DAYS = 2;
+export const LATE_COMPLETION_DAYS = 1;
 
 /** 0 = Saturday … 6 = Friday. Shared by the UI and the due-date checks. */
 export const WEEKDAYS = [
@@ -162,6 +164,7 @@ export function completionBlockReason(
   task: TaskSchedule,
   occurrenceDate: string,
   today: string,
+  learningStartsAt: string | null = null,
 ): string | null {
   const day = parseDateOnly(occurrenceDate);
   const current = parseDateOnly(today);
@@ -170,6 +173,8 @@ export function completionBlockReason(
   if (!isActionableOccurrence(day, current)) {
     return "انتهت مهلة الإنجاز لهذه المهمة";
   }
+  const start = parseDateOnly(learningStartsAt);
+  if (start && day < start) return "يبدأ تتبع المهام من تاريخ انطلاق الدراسة";
   if (!task.is_active) return "هذه المهمة متوقفة";
   if (!isTaskDueOn(task, day)) return "هذه المهمة غير مطلوبة في هذا التاريخ";
   return null;
@@ -185,6 +190,8 @@ export type ClassTaskInput = {
   startDate: string;
   endDate: string;
   dueTime: string;
+  attachmentUrl?: string;
+  attachmentName?: string;
   allowedLessonIds?: readonly number[];
 };
 
@@ -215,6 +222,12 @@ export function validateClassTaskInput(
   const dueTime = parseDueTime(input.dueTime);
   if (dueTime === "invalid") return { ok: false, error: "الوقت غير صالح" };
 
+  const attachment = normalizeTaskAttachment(
+    input.attachmentUrl,
+    input.attachmentName,
+  );
+  if (!attachment.ok) return attachment;
+
   if (input.recurrence === "once") {
     const due = parseDateOnly(input.dueDate);
     if (!input.dueDate.trim()) {
@@ -233,6 +246,7 @@ export function validateClassTaskInput(
         start_date: null,
         end_date: null,
         due_time: dueTime,
+        ...attachment.value,
       },
     };
   }
@@ -270,6 +284,7 @@ export function validateClassTaskInput(
       start_date: start,
       end_date: end,
       due_time: dueTime,
+      ...attachment.value,
     },
   };
 }

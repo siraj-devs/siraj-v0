@@ -12,6 +12,7 @@ import {
 } from "@/app/actions/courses";
 import type { MemberProfile } from "@/app/actions/members";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { AttachmentLink } from "@/components/courses/attachment-link";
 import { AudioViewer } from "@/components/courses/audio-viewer";
 import { ClassTasksPanel } from "@/components/courses/class-tasks-panel";
 import { CourseClassesPanel } from "@/components/courses/course-classes-panel";
@@ -856,15 +857,10 @@ export function CourseContentManager({
                       durationAmount={content.duration_amount}
                     />
                     {content.content_url && (
-                      <Link
-                        href={content.content_url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="block break-all text-sm transition hover:text-primary hover:underline"
-                        onClick={(event) => event.stopPropagation()}
-                      >
-                        {content.content_url}
-                      </Link>
+                      <AttachmentLink
+                        url={content.content_url}
+                        action="فتح المصدر"
+                      />
                     )}
                   </div>
                 </>
@@ -1552,11 +1548,6 @@ export function CourseContentManager({
           submitLabel="حفظ"
           maxWidthClassName="max-w-lg"
         >
-          <p className="text-xs text-muted-foreground">
-            الحقول المعلَّمة بـ <span className="text-destructive">*</span>{" "}
-            إلزامية
-          </p>
-
           <fieldset className="space-y-2">
             <legend className={cn("text-sm font-medium leading-none", REQUIRED_MARK)}>
               نوع الدرس

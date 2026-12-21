@@ -12,6 +12,10 @@ export type ClassTask = {
   start_date: string | null;
   end_date: string | null;
   due_time: string | null;
+  /** External link or public URL of an uploaded file. */
+  attachment_url: string | null;
+  /** Original file name for uploads; null for links. */
+  attachment_name: string | null;
   is_active: boolean;
   position: number;
 };
@@ -32,6 +36,8 @@ export type ClassTaskWrite = {
   start_date: string | null;
   end_date: string | null;
   due_time: string | null;
+  attachment_url: string | null;
+  attachment_name: string | null;
 };
 
 export type TaskSchedule = Pick<
@@ -65,6 +71,10 @@ export type StudentClassRef = {
 
 export type StudentTaskBoard = {
   today: string;
+  /** Day shown on the board (`?date=`), clamped to [minDate, end of this week]. */
+  selected: string;
+  /** Earliest learning start across the student's classes. */
+  minDate: string;
   classes: StudentClassRef[];
   tasks: ClassTask[];
   completedKeys: string[];

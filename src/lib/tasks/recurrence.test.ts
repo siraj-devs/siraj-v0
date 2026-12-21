@@ -156,12 +156,12 @@ describe("Casablanca local date", () => {
 });
 
 describe("completion window", () => {
-  it("allows today and the previous LATE_COMPLETION_DAYS only", () => {
-    expect(LATE_COMPLETION_DAYS).toBe(2);
+  it("allows today and yesterday only", () => {
+    expect(LATE_COMPLETION_DAYS).toBe(1);
     const task = once("2026-12-08");
     expect(completionBlockReason(task, "2026-12-08", "2026-12-08")).toBeNull();
-    expect(completionBlockReason(once("2026-12-06"), "2026-12-06", "2026-12-08")).toBeNull();
-    expect(completionBlockReason(once("2026-12-05"), "2026-12-05", "2026-12-08")).toBe(
+    expect(completionBlockReason(once("2026-12-07"), "2026-12-07", "2026-12-08")).toBeNull();
+    expect(completionBlockReason(once("2026-12-06"), "2026-12-06", "2026-12-08")).toBe(
       "انتهت مهلة الإنجاز لهذه المهمة",
     );
     expect(completionBlockReason(once("2026-12-09"), "2026-12-09", "2026-12-08")).toBe(
@@ -170,5 +170,14 @@ describe("completion window", () => {
     expect(completionBlockReason(weekly([2]), "2026-12-08", "2026-12-08")).toBe(
       "هذه المهمة غير مطلوبة في هذا التاريخ",
     );
+  });
+
+  it("refuses days before the class learning start", () => {
+    expect(
+      completionBlockReason(once("2026-12-07"), "2026-12-07", "2026-12-08", "2026-12-08"),
+    ).toBe("يبدأ تتبع المهام من تاريخ انطلاق الدراسة");
+    expect(
+      completionBlockReason(once("2026-12-08"), "2026-12-08", "2026-12-08", "2026-12-08"),
+    ).toBeNull();
   });
 });

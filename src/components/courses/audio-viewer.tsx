@@ -1,6 +1,7 @@
 "use client";
 
-import { ExternalLink, Headphones, Pause, Play, Volume2, VolumeX } from "lucide-react";
+import { AttachmentLink } from "@/components/courses/attachment-link";
+import { Headphones, Pause, Play, Volume2, VolumeX } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 
 export function AudioViewer({ title, url }: { title: string; url: string }) {
@@ -48,15 +49,7 @@ export function AudioViewer({ title, url }: { title: string; url: string }) {
           <Headphones className="size-5 shrink-0 text-primary" />
           <h2 className="font-kufam text-xl text-foreground">{title}</h2>
         </div>
-        <a
-          href={url}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 rounded-full border border-border/70 px-3 py-1.5 text-xs text-foreground/70 transition hover:border-primary/40 hover:text-primary"
-        >
-          <ExternalLink className="size-3.5" />
-          فتح المصدر
-        </a>
+        <AttachmentLink url={url} action="فتح المصدر" />
       </div>
       <audio ref={audioRef} src={url} preload="metadata" />
       <div className="space-y-4 rounded-3xl border border-border/70 bg-linear-to-b from-primary/6 to-transparent p-6">
@@ -67,7 +60,11 @@ export function AudioViewer({ title, url }: { title: string; url: string }) {
             className="flex size-12 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-[0_10px_30px_-12px_color-mix(in_oklch,var(--primary)_70%,transparent)] transition hover:brightness-110"
             aria-label={playing ? "إيقاف" : "تشغيل"}
           >
-            {playing ? <Pause className="size-5" /> : <Play className="size-5" />}
+            {playing ? (
+              <Pause className="size-5" />
+            ) : (
+              <Play className="size-5" />
+            )}
           </button>
           <div className="min-w-0 flex-1 space-y-2">
             <input
@@ -84,14 +81,17 @@ export function AudioViewer({ title, url }: { title: string; url: string }) {
               className="w-full accent-primary"
               aria-label="الخط الزمني"
             />
-            <div className="flex justify-between font-mono text-xs text-muted-foreground" dir="ltr">
+            <div
+              className="flex justify-between font-mono text-xs text-muted-foreground"
+              dir="ltr"
+            >
               <span>{formatTime(current)}</span>
               <span>{formatTime(duration)}</span>
             </div>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 justify-between">
+        <div className="flex items-center justify-between gap-2">
           <button
             type="button"
             onClick={() => {

@@ -71,6 +71,7 @@ export function SearchFilterBar({
   onReset,
   layout,
   onLayoutChange,
+  extra,
 }: {
   query: string;
   onQueryChange: (value: string) => void;
@@ -80,6 +81,8 @@ export function SearchFilterBar({
   onReset: () => void;
   layout?: ViewLayout;
   onLayoutChange?: (value: ViewLayout) => void;
+  /** Extra controls placed before the filter button (e.g. a count or sort). */
+  extra?: ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
@@ -127,6 +130,7 @@ export function SearchFilterBar({
         ref={rootRef}
         className="relative flex items-center gap-2 self-end sm:self-auto"
       >
+        {extra}
         {visibleGroups.length > 0 && (
           <Button
             type="button"

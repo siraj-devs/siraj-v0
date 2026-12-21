@@ -1,6 +1,12 @@
 "use server";
 
 import { requirePageEdit } from "@/lib/auth-guards";
+import {
+  TASK_ATTACHMENT_BUCKET,
+  TASK_ATTACHMENT_MAX_BYTES,
+  isAllowedTaskAttachmentType,
+  taskAttachmentPath,
+} from "@/lib/tasks/attachments";
 import { getMemberForSession } from "@/lib/members";
 import { getSession } from "@/lib/session";
 import { casablancaDate, parseDateOnly } from "@/lib/tasks/dates";
@@ -34,6 +40,9 @@ function completionError(error: { message?: string; code?: string } | null) {
   if (message.includes("task_completion_grace")) {
     return "انتهت مهلة الإنجاز لهذه المهمة";
   }
+  if (message.includes("task_completion_before_start")) {
+    return "يبدأ تتبع المهام من تاريخ انطلاق الدراسة";
+  }
   if (message.includes("task_completion_not_due")) {
     return "هذه المهمة غير مطلوبة في هذا التاريخ";
   }
@@ -55,6 +64,100 @@ async function assertClassInCourse(classId: number, courseId: number) {
     return false;
   }
   return Boolean(data && Number(data.course_id) === courseId);
+}
+
+/** Uploaded task files live under `<classId>/` in the class-tasks bucket. */
+function ownedUploadPath(url: string | null | undefined, classId: number) {
+  const path = taskAttachmentPath(url);
+  return path && path.startsWith(`${classId}/`) ? path : null;
+}
+
+async function removeTaskUpload(path: string) {
+  const supabase = await createClient();
+  const { error } = await supabase.storage
+    .from(TASK_ATTACHMENT_BUCKET)
+    .remove([path]);
+  if (error) console.error("Error removing task attachment:", error);
+}
+
+/** Step 1 of saving a task with a file: upload it, then pass the URL to saveClassTask. */
+export async function uploadClassTaskAttachment(
+  formData: FormData,
+): Promise<
+  { success: true; url: string; name: string } | { success: false; error: string }
+> {
+  try {
+    await requirePageEdit("/dashboard/courses");
+    const courseId = Number(formData.get("courseId"));
+    const classId = Number(formData.get("classId"));
+    if (!Number.isInteger(courseId) || !Number.isInteger(classId)) {
+      return { success: false, error: "معرّف غير صالح" };
+    }
+    const file = formData.get("file");
+    if (!(file instanceof File) || file.size === 0) {
+      return { success: false, error: "اختر ملفًا للرفع" };
+    }
+    if (file.size > TASK_ATTACHMENT_MAX_BYTES) {
+      return { success: false, error: "حجم الملف أكبر من 4 ميغابايت" };
+    }
+    if (!isAllowedTaskAttachmentType(file.type)) {
+      return {
+        success: false,
+        error: "نوع الملف غير مدعوم. ارفع PDF أو صورة أو ملف Word أو PowerPoint",
+      };
+    }
+    if (!(await assertClassInCourse(classId, courseId))) {
+      return { success: false, error: "الدفعة غير موجودة" };
+    }
+
+    const ext = file.name.split(".").pop()?.toLowerCase() || "bin";
+    const path = `${classId}/${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;
+    const supabase = await createClient();
+    const { error } = await supabase.storage
+      .from(TASK_ATTACHMENT_BUCKET)
+      .upload(path, Buffer.from(await file.arrayBuffer()), {
+        contentType: file.type,
+        upsert: false,
+      });
+    if (error) {
+      console.error("Error uploading task attachment:", error);
+      return { success: false, error: "تعذر رفع الملف" };
+    }
+    const { data } = supabase.storage
+      .from(TASK_ATTACHMENT_BUCKET)
+      .getPublicUrl(path);
+    return { success: true, url: data.publicUrl, name: file.name };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "غير مصرح",
+    };
+  }
+}
+
+/** Removes a file uploaded for a task that was then never saved. */
+export async function discardClassTaskAttachment(input: {
+  classId: number;
+  url: string;
+}): Promise<ActionResult> {
+  try {
+    await requirePageEdit("/dashboard/courses");
+    const path = ownedUploadPath(input.url, input.classId);
+    if (!path) return { success: false, error: "الملف غير موجود" };
+    const supabase = await createClient();
+    const { count } = await supabase
+      .from("class_tasks")
+      .select("id", { count: "exact", head: true })
+      .eq("attachment_url", input.url);
+    if ((count ?? 0) > 0) return { success: true };
+    await removeTaskUpload(path);
+    return { success: true };
+  } catch (error) {
+    return {
+      success: false,
+      error: error instanceof Error ? error.message : "غير مصرح",
+    };
+  }
 }
 
 export async function saveClassTask(
@@ -79,6 +182,14 @@ export async function saveClassTask(
     const ownsClass = await assertClassInCourse(input.classId, input.courseId);
     if (!ownsClass) return { success: false, error: "الدفعة غير موجودة" };
 
+    // A file name marks an upload; it must be one of this class's files.
+    if (
+      validation.value.attachment_name &&
+      !ownedUploadPath(validation.value.attachment_url, input.classId)
+    ) {
+      return { success: false, error: "الملف المرفق غير صالح" };
+    }
+
     const supabase = await createClient();
     if (validation.value.lesson_id != null) {
       const { data: lesson, error: lessonError } = await supabase
@@ -98,7 +209,7 @@ export async function saveClassTask(
     if (input.taskId) {
       const { data: existing, error: existingError } = await supabase
         .from("class_tasks")
-        .select("id, class_id")
+        .select("id, class_id, attachment_url")
         .eq("id", input.taskId)
         .maybeSingle();
       if (existingError) {
@@ -120,6 +231,17 @@ export async function saveClassTask(
       if (error) {
         console.error("Error updating class task:", error);
         return { success: false, error: "تعذر حفظ المهمة" };
+      }
+
+      const previousUpload = ownedUploadPath(
+        existing.attachment_url as string | null,
+        input.classId,
+      );
+      if (
+        previousUpload &&
+        existing.attachment_url !== validation.value.attachment_url
+      ) {
+        await removeTaskUpload(previousUpload);
       }
     } else {
       const { data: last, error: positionError } = await supabase
@@ -260,19 +382,24 @@ export async function setTaskCompletion(input: {
     }
     if (!enrollment) return { success: false, error: "لست ملتحقاً بهذه الدفعة" };
 
+    const { data: courseClass } = await supabase
+      .from("course_classes")
+      .select("course_id, learning_starts_at")
+      .eq("id", taskRow.class_id)
+      .maybeSingle();
+
     const task = scheduleOf(taskRow as Record<string, unknown>);
     const today = casablancaDate();
-    const blocked = completionBlockReason(task, input.occurrenceDate, today);
+    const blocked = completionBlockReason(
+      task,
+      input.occurrenceDate,
+      today,
+      courseClass?.learning_starts_at ?? null,
+    );
     if (blocked) return { success: false, error: blocked };
 
     const occurrenceDate = parseDateOnly(input.occurrenceDate);
     if (!occurrenceDate) return { success: false, error: "تاريخ غير صالح" };
-
-    const { data: courseClass } = await supabase
-      .from("course_classes")
-      .select("course_id")
-      .eq("id", taskRow.class_id)
-      .maybeSingle();
 
     if (input.completed) {
       const { error } = await supabase.from("task_completions").insert({

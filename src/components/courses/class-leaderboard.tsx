@@ -1,13 +1,15 @@
 "use client";
 
-import { RemoteAvatar } from "@/components/remote-avatar";
+import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import type { ClassLeaderboardEntry } from "@/lib/course-types";
 import { classLeaderboardPath } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
 import { ChevronLeft, Crown, Medal, Trophy } from "lucide-react";
 import Link from "next/link";
+import { Fragment } from "react";
 
-function podiumTone(rank: number): 1 | 2 | 3 {
+function podiumTone(rank: number | null): 1 | 2 | 3 {
+  if (rank == null) return 3;
   if (rank <= 1) return 1;
   if (rank === 2) return 2;
   return 3;
@@ -19,12 +21,26 @@ function RankBadge({
   /** Rank 4+ (and forced plain) show a regular number — no medal/trophy/crown. */
   plain = false,
 }: {
-  rank: number;
+  rank: number | null;
   compact?: boolean;
   plain?: boolean;
 }) {
   const size = compact ? "size-8" : "size-10";
   const icon = compact ? "size-4" : "size-5";
+  if (rank == null) {
+    return (
+      <span
+        aria-label="غير مصنّف بعد"
+        title="غير مصنّف بعد"
+        className={cn(
+          "flex shrink-0 items-center justify-center rounded-2xl border border-dashed border-border text-sm text-muted-foreground",
+          size,
+        )}
+      >
+        —
+      </span>
+    );
+  }
   if (!plain && rank === 1) {
     return (
       <span
@@ -73,32 +89,7 @@ function RankBadge({
   );
 }
 
-function AvatarFallback({
-  name,
-  className,
-}: {
-  name: string;
-  className?: string;
-}) {
-  return (
-    <div
-      className={cn(
-        "flex items-center justify-center rounded-2xl bg-primary/10 font-kufam text-primary",
-        className,
-      )}
-    >
-      {name.trim().charAt(0) || "؟"}
-    </div>
-  );
-}
-
-function PodiumPoints({
-  value,
-  tone,
-}: {
-  value: number;
-  tone: 1 | 2 | 3;
-}) {
+function PodiumPoints({ value, tone }: { value: number; tone: 1 | 2 | 3 }) {
   const styles = {
     1: "border-amber-500/40 bg-amber-500/15 text-amber-950 shadow-[0_8px_24px_-16px_rgba(245,158,11,0.55)]",
     2: "border-slate-400/40 bg-slate-400/15 text-slate-900 shadow-[0_8px_24px_-16px_rgba(100,116,139,0.45)]",
@@ -112,7 +103,7 @@ function PodiumPoints({
         styles[tone],
       )}
     >
-      <span className="font-kufam text-2xl font-semibold leading-none tracking-tight">
+      <span className="font-kufam text-2xl leading-none font-semibold tracking-tight">
         {Math.round(value * 100) / 100}
       </span>
     </div>
@@ -152,19 +143,12 @@ function PodiumCard({
       )}
     >
       <RankBadge rank={entry.rank} />
-      <RemoteAvatar
-        src={entry.member.avatar}
-        alt={entry.member.name}
+      <InitialsAvatar
+        name={entry.member.name}
         className={cn(
-          "rounded-2xl object-cover ring-2 ring-background",
-          layoutPlace === 1 ? "size-16" : "size-14",
+          "ring-2 ring-background",
+          layoutPlace === 1 ? "size-16 text-xl" : "size-14 text-lg",
         )}
-        fallback={
-          <AvatarFallback
-            name={entry.member.name}
-            className={layoutPlace === 1 ? "size-16 text-xl" : "size-14 text-lg"}
-          />
-        }
       />
       <div className="min-w-0 space-y-2">
         <p className="truncate text-base font-medium text-foreground">
@@ -190,11 +174,7 @@ function splitPodium(entries: ClassLeaderboardEntry[]) {
   const rank2 = entries.filter((entry) => entry.rank === 2);
   const rank3 = entries.filter((entry) => entry.rank === 3);
   const includeThird = rank1.length + rank2.length < 3;
-  const podium = [
-    ...rank1,
-    ...rank2,
-    ...(includeThird ? rank3 : []),
-  ];
+  const podium = [...rank1, ...rank2, ...(includeThird ? rank3 : [])];
   const podiumIds = new Set(podium.map((entry) => entry.enrollmentId));
   const rest = entries.filter((entry) => !podiumIds.has(entry.enrollmentId));
   return { podium, rest, rank1, rank2, rank3: includeThird ? rank3 : [] };
@@ -206,11 +186,7 @@ function desktopPodiumOrder(
   rank2: ClassLeaderboardEntry[],
   rank3: ClassLeaderboardEntry[],
 ): { entry: ClassLeaderboardEntry; layoutPlace: 1 | 2 | 3 }[] {
-  if (
-    rank1.length === 1 &&
-    rank2.length === 1 &&
-    rank3.length === 1
-  ) {
+  if (rank1.length === 1 && rank2.length === 1 && rank3.length === 1) {
     return [
       { entry: rank2[0]!, layoutPlace: 2 },
       { entry: rank1[0]!, layoutPlace: 1 },
@@ -227,7 +203,7 @@ function desktopPodiumOrder(
   // Fallback: 1st first, then 2nd, then 3rd — still use rank for height tone.
   return [...rank1, ...rank2, ...rank3].map((entry) => ({
     entry,
-    layoutPlace: Math.min(entry.rank, 3) as 1 | 2 | 3,
+    layoutPlace: Math.min(entry.rank ?? 3, 3) as 1 | 2 | 3,
   }));
 }
 
@@ -303,16 +279,9 @@ export function ClassLeaderboard({
                   )}
                 >
                   <RankBadge rank={entry.rank} compact />
-                  <RemoteAvatar
-                    src={entry.member.avatar}
-                    alt={entry.member.name}
-                    className="size-9 shrink-0 rounded-xl object-cover"
-                    fallback={
-                      <AvatarFallback
-                        name={entry.member.name}
-                        className="size-9 text-sm"
-                      />
-                    }
+                  <InitialsAvatar
+                    name={entry.member.name}
+                    className="size-9 rounded-xl text-sm"
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">
@@ -378,14 +347,20 @@ export function ClassLeaderboard({
             <RankBadge rank={yourEntry.rank} compact />
             <div>
               <p className="text-sm font-medium text-foreground">ترتيبك</p>
-              <p className="font-kufam text-sm text-muted-foreground">
-                {yourEntry.totalPoints}
+              <p className="text-sm text-muted-foreground">
+                {yourEntry.rank == null ? (
+                  "أكمل درسًا أو تقويمًا لتدخل الترتيب."
+                ) : (
+                  <span className="font-kufam">{yourEntry.totalPoints}</span>
+                )}
               </p>
             </div>
           </div>
-          <span className="font-kufam text-lg text-primary">
-            #{yourEntry.rank}
-          </span>
+          {yourEntry.rank != null && (
+            <span className="font-kufam text-lg text-primary">
+              #{yourEntry.rank}
+            </span>
+          )}
         </div>
       )}
 
@@ -406,7 +381,7 @@ export function ClassLeaderboard({
                   <PodiumCard
                     key={entry.enrollmentId}
                     entry={entry}
-                    layoutPlace={Math.min(entry.rank, 3) as 1 | 2 | 3}
+                    layoutPlace={Math.min(entry.rank ?? 3, 3) as 1 | 2 | 3}
                     isYou={entry.member.id === currentMemberId}
                   />
                 ))}
@@ -433,44 +408,51 @@ export function ClassLeaderboard({
             </>
           )}
 
+          {podium.length === 0 && (
+            <p className="rounded-2xl border border-dashed border-border px-4 py-3 text-center text-sm text-muted-foreground">
+              لم يحصل أحد على نقاط بعد. يبدأ الترتيب مع أول درس أو تقويم مكتمل.
+            </p>
+          )}
+
           {rest.length > 0 && (
             <ol className="overflow-hidden rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
               {rest.map((entry) => {
                 const isYou = entry.member.id === currentMemberId;
                 return (
-                  <li
-                    key={entry.enrollmentId}
-                    className={cn(
-                      "flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-3.5 last:border-b-0 sm:gap-4 sm:px-6",
-                      isYou && "bg-primary/6",
-                    )}
-                  >
-                    <RankBadge rank={entry.rank} plain />
-                    <RemoteAvatar
-                      src={entry.member.avatar}
-                      alt={entry.member.name}
-                      className="size-11 shrink-0 rounded-2xl object-cover"
-                      fallback={
-                        <AvatarFallback
-                          name={entry.member.name}
-                          className="size-11 text-sm"
-                        />
-                      }
-                    />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-base font-medium text-foreground">
-                        {entry.member.name}
-                        {isYou ? (
-                          <span className="ms-1 text-xs font-normal text-primary">
-                            أنت
-                          </span>
-                        ) : null}
+                  <Fragment key={entry.enrollmentId}>
+                    <li
+                      className={cn(
+                        "flex flex-wrap items-center gap-3 border-b border-border/60 px-4 py-3.5 last:border-b-0 sm:gap-4 sm:px-6",
+                        isYou && "bg-primary/6",
+                      )}
+                    >
+                      <RankBadge rank={entry.rank} plain />
+                      <InitialsAvatar
+                        name={entry.member.name}
+                        className="size-11 text-sm"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-base font-medium text-foreground">
+                          {entry.member.name}
+                          {isYou ? (
+                            <span className="ms-1 text-xs font-normal text-primary">
+                              أنت
+                            </span>
+                          ) : null}
+                        </p>
+                      </div>
+                      <p
+                        className={cn(
+                          "font-kufam text-lg",
+                          entry.rank == null
+                            ? "text-muted-foreground"
+                            : "text-foreground",
+                        )}
+                      >
+                        {entry.totalPoints}
                       </p>
-                    </div>
-                    <p className="font-kufam text-lg text-foreground">
-                      {entry.totalPoints}
-                    </p>
-                  </li>
+                    </li>
+                  </Fragment>
                 );
               })}
             </ol>

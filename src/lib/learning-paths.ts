@@ -13,3 +13,8 @@ export function lessonLearningPath(
 export function classLeaderboardPath(courseId: number, classId: number) {
   return `/portal/learning/${courseId}/class/${classId}/leaderboard`;
 }
+
+/** Class members and their progress; supervisors only. */
+export function classSupervisorPath(courseId: number, classId: number) {
+  return `/portal/learning/${courseId}/class/${classId}/supervisor`;
+}

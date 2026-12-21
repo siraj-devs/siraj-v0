@@ -14,6 +14,12 @@ import {
 } from "@/components/courses/course-ui";
 import { Rosette } from "@/components/islamic-motif";
 import { Button, buttonVariants } from "@/components/ui/button";
+import {
+  formatLessonDateRange,
+  formatLessonDuration,
+  hasLessonStarted,
+  isLessonLocked,
+} from "@/lib/course-schedule";
 import type {
   ClassLeaderboardEntry,
   CourseContent,
@@ -21,19 +27,13 @@ import type {
   Enrollment,
 } from "@/lib/course-types";
 import {
-  formatLessonDateRange,
-  formatLessonDuration,
-  hasLessonStarted,
-  isLessonLocked,
-} from "@/lib/course-schedule";
-import { formatTaskTime } from "@/lib/tasks/dates";
-import { describeRecurrence } from "@/lib/tasks/recurrence";
-import type { ClassTask } from "@/lib/tasks/types";
-import {
   classLeaderboardPath,
   classLearningPath,
   lessonLearningPath,
 } from "@/lib/learning-paths";
+import { formatTaskTime } from "@/lib/tasks/dates";
+import { describeRecurrence } from "@/lib/tasks/recurrence";
+import type { ClassTask } from "@/lib/tasks/types";
 import { cn } from "@/lib/utils";
 import {
   ArrowRight,
@@ -43,6 +43,7 @@ import {
   ClipboardList,
   Lock,
   MoreHorizontal,
+  Paperclip,
   Trash2,
   Trophy,
 } from "lucide-react";
@@ -101,9 +102,9 @@ export function CourseLearnShell({
   const activeContent = activeIndex >= 0 ? contents[activeIndex] : null;
   const nextUnlocked = Boolean(
     next &&
-      activeContent &&
-      completed.has(activeContent.id) &&
-      hasLessonStarted(next),
+    activeContent &&
+    completed.has(activeContent.id) &&
+    hasLessonStarted(next),
   );
 
   function isLocked(index: number) {
@@ -155,7 +156,7 @@ export function CourseLearnShell({
         <span className="font-kufam text-sm text-foreground">الدروس</span>
         <span className="text-xs text-muted-foreground">{contents.length}</span>
       </div>
-      <ol className="max-h-[60vh] overflow-y-auto">
+      <ol>
         {contents.map((item, index) => {
           const Icon = CONTENT_TYPE_ICON[item.type];
           const active = item.id === activeContentId;
@@ -222,7 +223,7 @@ export function CourseLearnShell({
                   className={`flex items-center gap-3 px-3 py-3 text-sm transition-colors ${
                     active
                       ? "bg-primary/8 text-foreground"
-                      : "hover:bg-primary/4 text-foreground/80"
+                      : "text-foreground/80 hover:bg-primary/4"
                   }`}
                 >
                   {row}
@@ -230,72 +231,92 @@ export function CourseLearnShell({
               )}
             </li>
           );
-          })}
+        })}
       </ol>
-      {tasks.length > 0 && (
-        <>
-          <div className="flex items-center justify-between border-y border-border/60 bg-primary/5 px-4 py-3">
-            <span className="font-kufam text-sm text-foreground">المهام</span>
-            <span className="text-xs text-muted-foreground">{tasks.length}</span>
-          </div>
-          <ol>
-            {tasks.map((task, index) => {
-              const lessonIndex =
-                task.lesson_id == null
-                  ? -1
-                  : contents.findIndex((item) => item.id === task.lesson_id);
-              const locked = lessonIndex >= 0 && isLocked(lessonIndex);
-              const time = formatTaskTime(task.due_time);
-              const row = (
-                <>
-                  <span className="w-5 shrink-0 text-center font-kufam text-xs text-muted-foreground">
-                    {index + 1}
-                  </span>
-                  <ClipboardList
-                    className={`size-4 shrink-0 ${
-                      locked ? "text-muted-foreground" : "text-primary"
-                    }`}
-                  />
-                  <span className="min-w-0 flex-1">
-                    <span className="block truncate font-medium">{task.title}</span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                      {describeRecurrence(task)}
-                      {time ? ` · ${time}` : ""}
-                    </span>
-                  </span>
-                  {locked ? (
-                    <Lock className="size-4 shrink-0 text-muted-foreground/70" />
-                  ) : (
-                    <span className="size-5 shrink-0 rounded-full border border-border" />
+    </nav>
+  );
+
+  const tasksPanel = tasks.length > 0 && (
+    <nav
+      aria-label="مهام الدفعة"
+      className="overflow-hidden rounded-2xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]"
+    >
+      <div className="flex items-center justify-between border-b border-border/60 bg-primary/5 px-4 py-3">
+        <span className="font-kufam text-sm text-foreground">المهام</span>
+        <span className="text-xs text-muted-foreground">{tasks.length}</span>
+      </div>
+      <ol>
+        {tasks.map((task, index) => {
+          const lessonIndex =
+            task.lesson_id == null
+              ? -1
+              : contents.findIndex((item) => item.id === task.lesson_id);
+          const locked = lessonIndex >= 0 && isLocked(lessonIndex);
+          const time = formatTaskTime(task.due_time);
+          const row = (
+            <>
+              <span className="w-5 shrink-0 text-center font-kufam text-xs text-muted-foreground">
+                {index + 1}
+              </span>
+              <ClipboardList
+                className={`size-4 shrink-0 ${
+                  locked ? "text-muted-foreground" : "text-primary"
+                }`}
+              />
+              <span className="min-w-0 flex-1">
+                <span className="flex items-center gap-1">
+                  <span className="truncate font-medium">{task.title}</span>
+                  {task.attachment_url && (
+                    <Paperclip
+                      className="size-3.5 shrink-0 text-muted-foreground"
+                      role="img"
+                          aria-label="فيها مرفق"
+                    />
                   )}
-                </>
-              );
-              return (
-                <li
-                  key={task.id}
-                  className="border-b border-border/50 last:border-b-0"
+                </span>
+                <span className="block truncate text-xs text-muted-foreground">
+                  {describeRecurrence(task)}
+                  {time ? ` · ${time}` : ""}
+                </span>
+              </span>
+              {locked ? (
+                <Lock className="size-4 shrink-0 text-muted-foreground/70" />
+              ) : (
+                <span className="size-5 shrink-0 rounded-full border border-border" />
+              )}
+            </>
+          );
+          return (
+            <li
+              key={task.id}
+              className="border-b border-border/50 last:border-b-0"
+            >
+              {locked ? (
+                <div
+                  title="أكمل الدرس المرتبط أولاً"
+                  className="flex cursor-not-allowed items-center gap-3 px-3 py-3 text-sm text-foreground/40"
                 >
-                  {locked ? (
-                    <div
-                      title="أكمل الدرس المرتبط أولاً"
-                      className="flex cursor-not-allowed items-center gap-3 px-3 py-3 text-sm text-foreground/40"
-                    >
-                      {row}
-                    </div>
-                  ) : (
-                    <Link
-                      href="/portal/tasks"
-                      className="flex items-center gap-3 px-3 py-3 text-sm text-foreground/80 transition-colors hover:bg-primary/4"
-                    >
-                      {row}
-                    </Link>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        </>
-      )}
+                  {row}
+                </div>
+              ) : (
+                <Link
+                  href="/portal/tasks"
+                  className="flex items-center gap-3 px-3 py-3 text-sm text-foreground/80 transition-colors hover:bg-primary/4"
+                >
+                  {row}
+                </Link>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+      <Link
+        href="/portal/tasks"
+        className="flex items-center justify-center gap-1 border-t border-border/60 px-4 py-2.5 text-xs font-medium text-gold-800 transition-colors hover:bg-primary/5"
+      >
+        فتح مهامي
+        <ChevronLeft className="size-3.5" />
+      </Link>
     </nav>
   );
 
@@ -478,7 +499,7 @@ export function CourseLearnShell({
             {children}
           </div>
 
-          {(contents.length > 0 && showNavArrows) && (
+          {contents.length > 0 && showNavArrows && (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-border/70 bg-background/70 px-4 py-3">
               <div className="flex items-center gap-2">
                 <NavArrow
@@ -530,9 +551,8 @@ export function CourseLearnShell({
             </div>
           )}
 
-          {(contents.length > 0 || tasks.length > 0) && (
-            <div className="lg:hidden">{lessonPanel}</div>
-          )}
+          {contents.length > 0 && lessonPanel}
+          {tasksPanel && <div className="lg:hidden">{tasksPanel}</div>}
           {showMiniLeaderboard && (
             <div className="lg:hidden">
               <ClassLeaderboard
@@ -548,7 +568,7 @@ export function CourseLearnShell({
         </div>
 
         <aside className="hidden w-full shrink-0 space-y-4 lg:block lg:w-80">
-          {(contents.length > 0 || tasks.length > 0) && lessonPanel}
+          {tasksPanel}
           {showMiniLeaderboard && (
             <ClassLeaderboard
               entries={leaderboard}

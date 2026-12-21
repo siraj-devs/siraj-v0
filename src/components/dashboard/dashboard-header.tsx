@@ -19,6 +19,7 @@ export function DashboardHeader<TKey extends string>({
   title,
   description,
   action,
+  media,
   stats,
   activeStat,
   activeStats,
@@ -29,6 +30,8 @@ export function DashboardHeader<TKey extends string>({
   title: string;
   description: string;
   action?: ReactNode;
+  /** Optional image or visual shown beside the title (e.g. a course thumbnail). */
+  media?: ReactNode;
   stats?: DashboardStat<TKey>[];
   /** Single active key (ignored when `activeStats` is set). */
   activeStat?: TKey | null;
@@ -43,12 +46,15 @@ export function DashboardHeader<TKey extends string>({
   return (
     <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
       <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <div className="space-y-3">
-          <p className="text-sm text-primary">{eyebrow}</p>
-          <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-            {title}
-          </h1>
-          <p className="max-w-lg text-foreground/65">{description}</p>
+        <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center">
+          {media}
+          <div className="min-w-0 space-y-3">
+            <p className="text-sm text-primary">{eyebrow}</p>
+            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
+              {title}
+            </h1>
+            <p className="max-w-lg text-foreground/65">{description}</p>
+          </div>
         </div>
         {action && (
           <div className="shrink-0 self-start md:self-auto">{action}</div>
