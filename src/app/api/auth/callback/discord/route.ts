@@ -1,4 +1,3 @@
-import env from "@/env";
 import {
   exchangeDiscordCodeForToken,
   getDiscordAvatarUrl,
@@ -8,13 +7,13 @@ import {
 } from "@/lib/discord-oauth";
 import { linkConnectionToSessionMember } from "@/lib/link-connection";
 import {
-  parseOAuthState,
   profileLinkErrorUrl,
   profileLinkedUrl,
 } from "@/lib/oauth-state";
-import { getSession } from "@/lib/session";
+import { withOAuthFlow } from "@/lib/oauth-flow";
+import { getSession, setSessionCookie } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 enum DcError {
   CONNECTION_FAILED = "connection_failed",
@@ -62,13 +61,11 @@ async function dc_connection(data: DiscordUser): Promise<DcError | null> {
   return null;
 }
 
-export async function GET(request: NextRequest) {
+export const GET = withOAuthFlow("discord", async (request, { link, redirect }) => {
   try {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
-    const state = searchParams.get("state");
     const error = searchParams.get("error");
-    const { link, redirect } = parseOAuthState(state);
 
     if (error)
       return NextResponse.redirect(
@@ -83,7 +80,7 @@ export async function GET(request: NextRequest) {
           : new URL("/login?error=no_code", request.url),
       );
 
-    const { access_token, expires_in } =
+    const { access_token } =
       await exchangeDiscordCodeForToken(code);
 
     const userInfo = await getDiscordUserInfo(access_token);
@@ -130,23 +127,15 @@ export async function GET(request: NextRequest) {
         email: userInfo.email ?? undefined,
         image: avatar,
       },
-      accessToken: access_token,
       provider: "discord" as const,
     };
 
     const response = NextResponse.redirect(new URL(redirect, request.url));
-    response.cookies.set("dc-session", JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: expires_in,
-    });
-    response.cookies.delete("42-session");
-    response.cookies.delete("google-session");
+    await setSessionCookie(response, sessionData);
     return response;
   } catch {
     return NextResponse.redirect(
       new URL("/login?error=callback_error", request.url),
     );
   }
-}
+});

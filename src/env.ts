@@ -24,6 +24,9 @@ const env = createEnv({
 
     SUPABASE_SECRET_KEY: z.string().min(1),
 
+    /** Signs the session cookie. `openssl rand -hex 32`. */
+    SESSION_SECRET: z.string().min(32),
+
     PLAY_APP_URL: z.url().optional(),
     PLAY_APP_SHARED_SECRET: z.string().min(32).optional(),
 

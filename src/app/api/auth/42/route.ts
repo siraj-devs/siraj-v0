@@ -1,16 +1,14 @@
-import { NextRequest, NextResponse } from 'next/server'
-import { get42AuthUrl } from '@/lib/oauth'
+import { get42AuthUrl } from "@/lib/oauth";
+import { startOAuth } from "@/lib/oauth-flow";
+import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url)
-    const state = searchParams.get('state')
-    
-    const authUrl = get42AuthUrl(state || undefined)
-    
-    return NextResponse.redirect(authUrl)
+    return startOAuth(request, "42", get42AuthUrl);
   } catch (error) {
-    console.error('OAuth redirect error:', error)
-    return NextResponse.redirect(new URL('/login?error=oauth_error', request.url))
+    console.error("OAuth redirect error:", error);
+    return NextResponse.redirect(
+      new URL("/login?error=oauth_error", request.url),
+    );
   }
 }

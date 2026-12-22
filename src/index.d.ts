@@ -33,8 +33,7 @@ interface SessionData {
     login: string
     image?: string | null
   }
-  accessToken: string
-  provider?: "42" | "discord" | "google"
+  provider: "42" | "discord" | "google"
 }
 
 type MemberRole = "owner" | "admin" | "participant" | "veteran" | "newcomer"

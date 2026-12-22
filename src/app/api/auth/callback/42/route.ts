@@ -1,14 +1,13 @@
-import env from "@/env";
 import { linkConnectionToSessionMember } from "@/lib/link-connection";
 import { exchangeCodeForToken, getUserInfo } from "@/lib/oauth";
 import {
-  parseOAuthState,
   profileLinkErrorUrl,
   profileLinkedUrl,
 } from "@/lib/oauth-state";
-import { getSession } from "@/lib/session";
+import { withOAuthFlow } from "@/lib/oauth-flow";
+import { getSession, setSessionCookie } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 enum FtError {
   CONNECTION_FAILED = "connection_failed",
@@ -62,13 +61,11 @@ async function ft_connection(data: FtData): Promise<FtError | null> {
   return null;
 }
 
-export async function GET(request: NextRequest) {
+export const GET = withOAuthFlow("42", async (request, { link, redirect }) => {
   try {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
-    const state = searchParams.get("state");
     const error = searchParams.get("error");
-    const { link, redirect } = parseOAuthState(state);
 
     if (error)
       return NextResponse.redirect(
@@ -83,7 +80,7 @@ export async function GET(request: NextRequest) {
           : new URL("/login?error=no_code", request.url),
       );
 
-    const { access_token, expires_in } = await exchangeCodeForToken(code);
+    const { access_token } = await exchangeCodeForToken(code);
 
     const userInfo = await getUserInfo(access_token);
     if (!userInfo)
@@ -124,19 +121,11 @@ export async function GET(request: NextRequest) {
         name: userInfo.displayname,
         image: userInfo.image?.link ?? null,
       },
-      accessToken: access_token,
       provider: "42" as const,
     };
 
     const response = NextResponse.redirect(new URL(redirect, request.url));
-    response.cookies.set("42-session", JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: expires_in,
-    });
-    response.cookies.delete("dc-session");
-    response.cookies.delete("google-session");
+    await setSessionCookie(response, sessionData);
     return response;
   } catch (error) {
     console.error("[42] callback", error);
@@ -145,4 +134,4 @@ export async function GET(request: NextRequest) {
       new URL(`/login?error=${encodeURIComponent(message)}`, request.url),
     );
   }
-}
+});

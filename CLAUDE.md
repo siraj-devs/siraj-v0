@@ -39,7 +39,7 @@ Copy `.env.example` to `.env.local`. `src/env.ts` fails at startup if a required
 
 ## Conventions
 
-- **Auth is custom, not Supabase Auth.** The session is a JSON cookie (`42-session`, `dc-session` or `google-session`), read with `getSession()` from `@/lib/session`.
+- **Auth is custom, not Supabase Auth.** The session is one signed cookie, `siraj-session` (HMAC-SHA256 with `SESSION_SECRET`, 5-day expiry inside the signed payload; see `@/lib/session-token`). Read it with `getSession()` and set it with `setSessionCookie()` from `@/lib/session`. Never trust or read the cookie value directly.
 - **The server Supabase client uses the secret key, so it bypasses RLS.** Every server action must check authorization itself, using the guards in `@/lib/auth-guards` (`requirePageAccess`, `requirePageEdit`, ...). Dashboard pages call `gateDashboardPage(path)` from `@/lib/dashboard-gate`.
 - **Permissions** come from the member role (`owner > admin > participant > veteran > newcomer`) plus per-page grants (`PageGrant { path, access: "view" | "edit" }`, see `@/lib/page-permissions`). A new dashboard page must be added to `GRANTABLE_DASHBOARD_PAGES` and the access helpers in `@/lib/dashboard-access`.
 - **Server action results** use the shape `{ success: true, ... } | { success: false; error: string }`. Error messages shown to users are in Arabic. After mutations, call `revalidatePath(...)`.

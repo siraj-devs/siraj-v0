@@ -1,14 +1,10 @@
 import { getGoogleAuthUrl } from "@/lib/google-oauth";
+import { startOAuth } from "@/lib/oauth-flow";
 import { NextRequest, NextResponse } from "next/server";
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const state = searchParams.get("state");
-
-    const authUrl = getGoogleAuthUrl(state || undefined);
-
-    return NextResponse.redirect(authUrl);
+    return startOAuth(request, "google", getGoogleAuthUrl);
   } catch (error) {
     console.error("Google OAuth redirect error:", error);
     return NextResponse.redirect(

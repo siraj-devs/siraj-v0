@@ -10,39 +10,17 @@ import {
   isProtectedFromDisable,
   normalizePublicPath,
 } from "@/lib/disabled-pages";
+import { SESSION_COOKIE, verifySessionToken } from "@/lib/session-token";
 import { check42ConnectionAccess } from "@/lib/sessions-access";
 import { createClient } from "@/lib/supabase/server";
 import { NextRequest, NextResponse } from "next/server";
 
-function readSessionCookie(request: NextRequest): SessionData | null {
-  const ft = request.cookies.get("42-session");
-  if (ft) {
-    try {
-      return { ...JSON.parse(ft.value), provider: "42" as const };
-    } catch {
-      return null;
-    }
-  }
-
-  const dc = request.cookies.get("dc-session");
-  if (dc) {
-    try {
-      return { ...JSON.parse(dc.value), provider: "discord" as const };
-    } catch {
-      return null;
-    }
-  }
-
-  const google = request.cookies.get("google-session");
-  if (google) {
-    try {
-      return { ...JSON.parse(google.value), provider: "google" as const };
-    } catch {
-      return null;
-    }
-  }
-
-  return null;
+/** Only a correctly signed, unexpired cookie counts as signed in. */
+function readSessionCookie(request: NextRequest): Promise<SessionData | null> {
+  return verifySessionToken(
+    request.cookies.get(SESSION_COOKIE)?.value,
+    env.SESSION_SECRET,
+  );
 }
 
 export async function proxy(request: NextRequest) {
@@ -78,7 +56,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/sessions/")) {
-    const session = readSessionCookie(request);
+    const session = await readSessionCookie(request);
     const member = session ? await getMemberForSession(session) : null;
     if (!check42ConnectionAccess(session, member)) {
       return NextResponse.redirect(new URL("/login", request.url));
@@ -86,7 +64,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/portal")) {
-    const session = readSessionCookie(request);
+    const session = await readSessionCookie(request);
     if (!session) {
       const next = `${pathname}${request.nextUrl.search}`;
       return NextResponse.redirect(
@@ -96,7 +74,7 @@ export async function proxy(request: NextRequest) {
   }
 
   if (pathname.startsWith("/dashboard")) {
-    const session = readSessionCookie(request);
+    const session = await readSessionCookie(request);
     if (!session)
       return NextResponse.redirect(new URL("/login", request.url));
 

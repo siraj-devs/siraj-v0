@@ -1,4 +1,3 @@
-import env from "@/env";
 import {
   exchangeGoogleCodeForToken,
   getGoogleUserInfo,
@@ -6,13 +5,13 @@ import {
 } from "@/lib/google-oauth";
 import { linkConnectionToSessionMember } from "@/lib/link-connection";
 import {
-  parseOAuthState,
   profileLinkErrorUrl,
   profileLinkedUrl,
 } from "@/lib/oauth-state";
-import { getSession } from "@/lib/session";
+import { withOAuthFlow } from "@/lib/oauth-flow";
+import { getSession, setSessionCookie } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
-import { NextRequest, NextResponse } from "next/server";
+import { NextResponse } from "next/server";
 
 enum GoogleError {
   CONNECTION_FAILED = "connection_failed",
@@ -59,13 +58,11 @@ async function google_connection(data: GoogleUser): Promise<GoogleError | null> 
   return null;
 }
 
-export async function GET(request: NextRequest) {
+export const GET = withOAuthFlow("google", async (request, { link, redirect }) => {
   try {
     const { searchParams } = new URL(request.url);
     const code = searchParams.get("code");
-    const state = searchParams.get("state");
     const error = searchParams.get("error");
-    const { link, redirect } = parseOAuthState(state);
 
     if (error)
       return NextResponse.redirect(
@@ -80,7 +77,7 @@ export async function GET(request: NextRequest) {
           : new URL("/login?error=no_code", request.url),
       );
 
-    const { access_token, expires_in } =
+    const { access_token } =
       await exchangeGoogleCodeForToken(code);
 
     const userInfo = await getGoogleUserInfo(access_token);
@@ -123,19 +120,11 @@ export async function GET(request: NextRequest) {
         email: userInfo.email ?? undefined,
         image: userInfo.avatar,
       },
-      accessToken: access_token,
       provider: "google" as const,
     };
 
     const response = NextResponse.redirect(new URL(redirect, request.url));
-    response.cookies.set("google-session", JSON.stringify(sessionData), {
-      httpOnly: true,
-      secure: env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: expires_in,
-    });
-    response.cookies.delete("42-session");
-    response.cookies.delete("dc-session");
+    await setSessionCookie(response, sessionData);
     return response;
   } catch (error) {
     console.error("[google] callback", error);
@@ -144,4 +133,4 @@ export async function GET(request: NextRequest) {
       new URL(`/login?error=${encodeURIComponent(message)}`, request.url),
     );
   }
-}
+});
