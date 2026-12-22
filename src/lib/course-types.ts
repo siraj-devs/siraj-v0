@@ -15,6 +15,33 @@ export type CourseContentType =
   | "exam";
 export type EnrollmentStatus = "active" | "completed" | "dropped";
 export type EnrollmentClassRole = "participant" | "supervisor";
+
+/** Where a participant is with the class's WhatsApp group. */
+export const ENROLLMENT_WHATSAPP_STATUSES = [
+  "not_invited",
+  "invited",
+  "joined",
+] as const;
+export type EnrollmentWhatsappStatus =
+  (typeof ENROLLMENT_WHATSAPP_STATUSES)[number];
+
+export const ENROLLMENT_WHATSAPP_STATUS_LABELS: Record<
+  EnrollmentWhatsappStatus,
+  string
+> = {
+  not_invited: "لم يُدعَ",
+  invited: "مدعو",
+  joined: "انضم",
+};
+
+export function isEnrollmentWhatsappStatus(
+  value: unknown,
+): value is EnrollmentWhatsappStatus {
+  return (
+    typeof value === "string" &&
+    (ENROLLMENT_WHATSAPP_STATUSES as readonly string[]).includes(value)
+  );
+}
 export type ExamQuestionType =
   | "multiple_choice"
   | "true_false"
@@ -200,6 +227,7 @@ export type Enrollment = {
   status: EnrollmentStatus;
   class_id: number | null;
   class_role: EnrollmentClassRole;
+  whatsapp_status: EnrollmentWhatsappStatus;
   created_at: string;
   updated_at: string;
 };

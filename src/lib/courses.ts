@@ -13,7 +13,10 @@ import type {
   ExamSubmission,
   ExamOption,
 } from "@/lib/course-types";
-import { buildClassLeaderboard } from "@/lib/course-types";
+import {
+  buildClassLeaderboard,
+  isEnrollmentWhatsappStatus,
+} from "@/lib/course-types";
 import type { AppMember } from "@/lib/members";
 import type { DurationUnit } from "@/lib/course-schedule";
 import {
@@ -581,13 +584,16 @@ function mapEnrollmentRow(data: Record<string, unknown>): Enrollment {
     progress_percentage: Number(data.progress_percentage) || 0,
     status: data.status as Enrollment["status"],
     class_role: mapEnrollmentClassRole(data.class_role),
+    whatsapp_status: isEnrollmentWhatsappStatus(data.whatsapp_status)
+      ? data.whatsapp_status
+      : "not_invited",
     created_at: data.created_at as string,
     updated_at: data.updated_at as string,
   };
 }
 
 const ENROLLMENT_COLUMNS =
-  "id, member_id, course_id, class_id, progress_percentage, status, class_role, created_at, updated_at";
+  "id, member_id, course_id, class_id, progress_percentage, status, class_role, whatsapp_status, created_at, updated_at";
 
 /** All enrollments for a member in a course (newest first). */
 export async function getMemberCourseEnrollments(
@@ -780,7 +786,7 @@ export async function getCourseEnrollments(
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, member_id, course_id, class_id, progress_percentage, status, class_role, created_at, updated_at, members ( id, name, email, phone, role, gender, ft_connections ( login, avatar ), dc_connections ( username, avatar ), google_connections ( email, avatar ) )",
+      "id, member_id, course_id, class_id, progress_percentage, status, class_role, whatsapp_status, created_at, updated_at, members ( id, name, email, phone, role, gender, ft_connections ( login, avatar ), dc_connections ( username, avatar ), google_connections ( email, avatar ) )",
     )
     .eq("course_id", courseId)
     .order("created_at", { ascending: false });

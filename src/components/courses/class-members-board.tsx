@@ -1,7 +1,13 @@
 "use client";
 
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import {
+  EnrollmentEditDialog,
+  WHATSAPP_STATUS_STYLE,
+  WhatsappStatusBadge,
+} from "@/components/courses/enrollment-edit-dialog";
 import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
+import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import {
   SearchFilterBar,
@@ -26,7 +32,10 @@ import type {
 } from "@/lib/class-supervision";
 import {
   ENROLLMENT_CLASS_ROLE_LABELS,
+  ENROLLMENT_WHATSAPP_STATUSES,
+  ENROLLMENT_WHATSAPP_STATUS_LABELS,
   type EnrollmentClassRole,
+  type EnrollmentWhatsappStatus,
 } from "@/lib/course-types";
 import { whatsappUrl } from "@/lib/phone";
 import { progressPercent, type TaskProgress } from "@/lib/tasks/progress";
@@ -38,6 +47,7 @@ import {
   ChartNoAxesColumnIncreasing,
   GraduationCap,
   ListTodo,
+  Pencil,
   Route,
   ShieldCheck,
   UserRound,
@@ -58,11 +68,6 @@ const SORT_OPTIONS: Record<SortKey, { label: string; icon: LucideIcon }> = {
   ahead: { label: "الأكثر تقدّمًا أولًا", icon: ChartNoAxesColumnDecreasing },
 };
 
-const ROLE_ICON: Record<EnrollmentClassRole, LucideIcon> = {
-  supervisor: ShieldCheck,
-  participant: UserRound,
-};
-
 /** Average of the lesson and task percentages that have something due. */
 function overallPercent(member: SupervisedMember) {
   const parts = [member.lessons, member.tasks].filter((part) => part.due > 0);
@@ -77,6 +82,7 @@ function isDropped(member: SupervisedMember) {
 }
 
 export function ClassMembersBoard({
+  courseId,
   courseTitle,
   thumbnailUrl,
   startsOn,
@@ -84,6 +90,7 @@ export function ClassMembersBoard({
   viewerId,
   board,
 }: {
+  courseId: number;
   courseTitle: string;
   thumbnailUrl: string | null;
   startsOn: string;
@@ -95,7 +102,12 @@ export function ClassMembersBoard({
   const [roleFilter, setRoleFilter] = useState<EnrollmentClassRole[]>([]);
   const [stateFilter, setStateFilter] = useState<StateFilter[]>([]);
   const [sort, setSort] = useState<SortKey>("name");
+  const [whatsappFilter, setWhatsappFilter] = useState<
+    EnrollmentWhatsappStatus[]
+  >([]);
   const [openId, setOpenId] = useState<number | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [menuId, setMenuId] = useState<number | null>(null);
 
   const counts = useMemo(() => {
     const enrolled = board.members.filter((member) => !isDropped(member));
@@ -113,6 +125,7 @@ export function ClassMembersBoard({
       if (!matchesSelection(roleFilter, member.classRole)) return false;
       const state: StateFilter = isDropped(member) ? "dropped" : "enrolled";
       if (!matchesSelection(stateFilter, state)) return false;
+      if (!matchesSelection(whatsappFilter, member.whatsappStatus)) return false;
       if (!needle) return true;
       if (member.name.toLowerCase().includes(needle)) return true;
       return (
@@ -129,7 +142,7 @@ export function ClassMembersBoard({
       }
       return a.name.localeCompare(b.name, "ar");
     });
-  }, [board.members, query, roleFilter, stateFilter, sort]);
+  }, [board.members, query, roleFilter, stateFilter, whatsappFilter, sort]);
 
   const journeyMember =
     openId == null
@@ -137,13 +150,23 @@ export function ClassMembersBoard({
       : (board.members.find((member) => member.enrollmentId === openId) ??
         null);
 
+  const editMember =
+    editId == null
+      ? null
+      : (board.members.find((member) => member.enrollmentId === editId) ??
+        null);
+
   const filtering =
-    query.trim() !== "" || roleFilter.length > 0 || stateFilter.length > 0;
+    query.trim() !== "" ||
+    roleFilter.length > 0 ||
+    stateFilter.length > 0 ||
+    whatsappFilter.length > 0;
 
   function clearFilters() {
     setQuery("");
     setRoleFilter([]);
     setStateFilter([]);
+    setWhatsappFilter([]);
   }
 
   return (
@@ -211,6 +234,7 @@ export function ClassMembersBoard({
           onReset={() => {
             setRoleFilter([]);
             setStateFilter([]);
+            setWhatsappFilter([]);
           }}
           extra={
             <>
@@ -270,6 +294,21 @@ export function ClassMembersBoard({
               ],
             },
             {
+              title: "مجموعة واتساب",
+              selected: whatsappFilter,
+              onChange: (next) =>
+                setWhatsappFilter(next as EnrollmentWhatsappStatus[]),
+              options: ENROLLMENT_WHATSAPP_STATUSES.map((status) => {
+                const { tone, icon: Icon } = WHATSAPP_STATUS_STYLE[status];
+                return {
+                  key: status,
+                  label: ENROLLMENT_WHATSAPP_STATUS_LABELS[status],
+                  tone,
+                  icon: <Icon className="size-3.5" />,
+                };
+              }),
+            },
+            {
               title: "الحالة",
               selected: stateFilter,
               onChange: (next) => setStateFilter(next as StateFilter[]),
@@ -313,6 +352,16 @@ export function ClassMembersBoard({
                 isViewer={member.memberId === viewerId}
                 tasksUnavailable={board.tasksUnavailable}
                 onOpenJourney={() => setOpenId(member.enrollmentId)}
+                onEdit={() => setEditId(member.enrollmentId)}
+                menuOpen={menuId === member.enrollmentId}
+                onToggleMenu={() =>
+                  setMenuId((current) =>
+                    current === member.enrollmentId
+                      ? null
+                      : member.enrollmentId,
+                  )
+                }
+                onCloseMenu={() => setMenuId(null)}
               />
             ))}
           </ol>
@@ -351,6 +400,19 @@ export function ClassMembersBoard({
           onClose={() => setOpenId(null)}
         />
       )}
+
+      {editMember && (
+        <EnrollmentEditDialog
+          key={editMember.enrollmentId}
+          courseId={courseId}
+          enrollmentId={editMember.enrollmentId}
+          name={editMember.name}
+          classRole={editMember.classRole}
+          whatsappStatus={editMember.whatsappStatus}
+          canEditRole={false}
+          onClose={() => setEditId(null)}
+        />
+      )}
     </div>
   );
 }
@@ -360,14 +422,21 @@ function MemberItem({
   isViewer,
   tasksUnavailable,
   onOpenJourney,
+  onEdit,
+  menuOpen,
+  onToggleMenu,
+  onCloseMenu,
 }: {
   member: SupervisedMember;
   isViewer: boolean;
   tasksUnavailable: boolean;
   onOpenJourney: () => void;
+  onEdit: () => void;
+  menuOpen: boolean;
+  onToggleMenu: () => void;
+  onCloseMenu: () => void;
 }) {
   const dropped = isDropped(member);
-  const RoleIcon = ROLE_ICON[member.classRole];
   const whatsapp = whatsappUrl(member.phone);
 
   const identity = (
@@ -399,13 +468,17 @@ function MemberItem({
           >
             {member.name}
           </p>
-          <StatusBadge
-            size="sm"
-            iconOnly
-            tone={member.classRole === "supervisor" ? "violet" : "sky"}
-            icon={<RoleIcon className="size-3" aria-hidden />}
-            label={ENROLLMENT_CLASS_ROLE_LABELS[member.classRole]}
-          />
+{member.classRole === "supervisor" && (
+            <span
+              title={ENROLLMENT_CLASS_ROLE_LABELS.supervisor}
+              className="shrink-0 text-amber-600"
+            >
+              <ShieldCheck className="size-4" aria-hidden />
+              <span className="sr-only">
+                {ENROLLMENT_CLASS_ROLE_LABELS.supervisor}
+              </span>
+            </span>
+          )}
           {dropped && (
             <StatusBadge
               size="sm"
@@ -414,6 +487,7 @@ function MemberItem({
               label="منسحب"
             />
           )}
+          <WhatsappStatusBadge status={member.whatsappStatus} />
           {isViewer && <Badge variant="muted">أنت</Badge>}
         </div>
         {whatsapp ? (
@@ -460,19 +534,29 @@ function MemberItem({
     </div>
   );
 
-  const toggle = (
-    <Button
-      type="button"
-      variant="outline"
-      size="icon"
-      aria-haspopup="dialog"
-      aria-label={`مسار الدروس: ${member.name}`}
-      title="مسار الدروس"
-      onClick={onOpenJourney}
-      className="[&_svg]:size-4"
-    >
-      <Route aria-hidden />
-    </Button>
+  // Inline icon buttons on large screens, a ⋯ menu below `lg`.
+  const actions = (
+    <ListRowActions
+      ariaLabel={`خيارات ${member.name}`}
+      menuPlacement="down"
+      open={menuOpen}
+      onToggle={onToggleMenu}
+      onClose={onCloseMenu}
+      items={[
+        {
+          key: "edit",
+          label: "تعديل حالة واتساب",
+          icon: <Pencil className="size-3.5" />,
+          onClick: onEdit,
+        },
+        {
+          key: "journey",
+          label: "مسار الدروس",
+          icon: <Route className="size-3.5" />,
+          onClick: onOpenJourney,
+        },
+      ]}
+    />
   );
 
   return (
@@ -488,7 +572,7 @@ function MemberItem({
         <div className="lg:w-80 lg:shrink-0">{meters}</div>
         {/* Top corner on small screens, end of the row on large ones. */}
         <div className="absolute end-4 top-4 sm:end-6 lg:static lg:shrink-0">
-          {toggle}
+          {actions}
         </div>
       </div>
     </li>

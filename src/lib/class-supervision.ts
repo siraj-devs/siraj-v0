@@ -1,4 +1,8 @@
-import type { EnrollmentClassRole, EnrollmentStatus } from "@/lib/course-types";
+import type {
+  EnrollmentClassRole,
+  EnrollmentStatus,
+  EnrollmentWhatsappStatus,
+} from "@/lib/course-types";
 import { getCourseContents, getCourseEnrollments } from "@/lib/courses";
 import {
   buildLessonJourney,
@@ -23,6 +27,7 @@ export type SupervisedMember = {
   avatar: string | null;
   classRole: EnrollmentClassRole;
   status: EnrollmentStatus;
+  whatsappStatus: EnrollmentWhatsappStatus;
   lessons: TaskProgress;
   /** Every class lesson in order, with this member's state. */
   journey: JourneyStep[];
@@ -102,6 +107,7 @@ export async function getClassSupervisionBoard({
         avatar: item.member.avatar,
         classRole: item.class_role,
         status: item.status,
+        whatsappStatus: item.whatsapp_status,
         lessons: {
           done: journey.filter((step) => step.state === "completed").length,
           due: contents.length,

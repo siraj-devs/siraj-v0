@@ -62,6 +62,7 @@ export default async function ClassMembersPage({
   return (
     <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col py-10 pb-16 md:py-14">
       <ClassMembersBoard
+        courseId={id}
         courseTitle={course.title}
         thumbnailUrl={course.thumbnail_url}
         startsOn={formatClassDate(courseClass.learning_starts_at)}

@@ -22,6 +22,8 @@ import type {
   CourseVisibility,
   CourseWithMeta,
   Enrollment,
+  EnrollmentClassRole,
+  EnrollmentWhatsappStatus,
   ExamOption,
   ExamQuestionType,
   VideoTimestamp,
@@ -31,6 +33,7 @@ import {
   computeExamScorePercent,
   isAutoGradableQuestion,
   isChoiceQuestionType,
+  isEnrollmentWhatsappStatus,
   isTextQuestionType,
   needsManualGrade,
   type ExamQuestion,
@@ -326,37 +329,111 @@ export async function reorderCourses(input: {
   }
 }
 
-export async function updateEnrollmentClassRole(input: {
+/**
+ * Edit a participant from the course page or the supervisor page.
+ * - Course managers (edit on /dashboard/courses) can change the class role and
+ *   the WhatsApp group status.
+ * - A supervisor of the same class can change only the WhatsApp status, and
+ *   only for members they supervise (same gender, as on the supervisor page).
+ */
+export async function updateEnrollmentDetails(input: {
   course_id: number;
   enrollment_id: number;
-  class_role: "participant" | "supervisor";
+  class_role?: EnrollmentClassRole;
+  whatsapp_status?: EnrollmentWhatsappStatus;
 }): Promise<{ success: true } | { success: false; error: string }> {
   try {
-    await requirePageEdit("/dashboard/courses");
-
+    const courseId = Number(input.course_id);
+    const enrollmentId = Number(input.enrollment_id);
+    if (!Number.isFinite(courseId) || !Number.isFinite(enrollmentId)) {
+      return { success: false, error: "بيانات غير صالحة" };
+    }
     if (
+      input.class_role !== undefined &&
       input.class_role !== "participant" &&
       input.class_role !== "supervisor"
     ) {
       return { success: false, error: "دور غير صالح" };
     }
+    if (
+      input.whatsapp_status !== undefined &&
+      !isEnrollmentWhatsappStatus(input.whatsapp_status)
+    ) {
+      return { success: false, error: "حالة المجموعة غير صالحة" };
+    }
+    if (input.class_role === undefined && input.whatsapp_status === undefined) {
+      return { success: false, error: "لا تغييرات للحفظ" };
+    }
 
     const supabase = await createClient();
+    const { data: target, error: targetError } = await supabase
+      .from("enrollments")
+      .select("id, class_id, members ( gender )")
+      .eq("id", enrollmentId)
+      .eq("course_id", courseId)
+      .maybeSingle();
+    if (targetError || !target) {
+      return { success: false, error: "الملتحق غير موجود" };
+    }
+
+    let canManage = true;
+    try {
+      await requirePageEdit("/dashboard/courses");
+    } catch {
+      canManage = false;
+    }
+
+    if (!canManage) {
+      // Supervisors may only track the WhatsApp status of their own class.
+      if (input.class_role !== undefined) {
+        return { success: false, error: "غير مصرح" };
+      }
+      const session = await getSession();
+      const member = session ? await getMemberForSession(session) : null;
+      const classId = target.class_id as number | null;
+      const supervising =
+        member && classId != null
+          ? await getEnrollmentForClass(member.id, classId)
+          : null;
+      const targetMember = Array.isArray(target.members)
+        ? target.members[0]
+        : target.members;
+      if (
+        !member ||
+        !supervising ||
+        supervising.course_id !== courseId ||
+        supervising.class_role !== "supervisor" ||
+        supervising.status === "dropped" ||
+        (targetMember as { gender?: string | null } | null)?.gender !==
+          member.gender
+      ) {
+        return { success: false, error: "غير مصرح" };
+      }
+    }
+
     const { error } = await supabase
       .from("enrollments")
       .update({
-        class_role: input.class_role,
+        ...(input.class_role !== undefined && { class_role: input.class_role }),
+        ...(input.whatsapp_status !== undefined && {
+          whatsapp_status: input.whatsapp_status,
+        }),
         updated_at: new Date().toISOString(),
       })
-      .eq("id", input.enrollment_id)
-      .eq("course_id", input.course_id);
+      .eq("id", enrollmentId)
+      .eq("course_id", courseId);
 
     if (error) {
-      console.error("Error updating enrollment class role:", error);
-      return { success: false, error: "تعذر تحديث دور الملتحق" };
+      console.error("Error updating enrollment:", error);
+      return { success: false, error: "تعذر تحديث بيانات الملتحق" };
     }
 
-    revalidateCoursePaths(input.course_id);
+    revalidateCoursePaths(courseId);
+    if (target.class_id != null) {
+      revalidatePath(
+        `/portal/learning/${courseId}/class/${target.class_id}/supervisor`,
+      );
+    }
     return { success: true };
   } catch {
     return { success: false, error: "غير مصرح" };
@@ -908,6 +985,7 @@ export async function enrollInCourse(
         status: data.status as Enrollment["status"],
         class_role:
           data.class_role === "supervisor" ? "supervisor" : "participant",
+        whatsapp_status: "not_invited",
         created_at: data.created_at as string,
         updated_at: data.updated_at as string,
       },

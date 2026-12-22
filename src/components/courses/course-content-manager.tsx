@@ -6,7 +6,6 @@ import {
   enrollMemberInClass,
   reorderCourseContents,
   reorderExamQuestions,
-  updateEnrollmentClassRole,
   upsertCourseContent,
   upsertExamQuestion,
 } from "@/app/actions/courses";
@@ -499,30 +498,6 @@ export function CourseContentManager({
       }
       toast.success("تم حذف الدرس");
       setDeleting(null);
-      router.refresh();
-    });
-  }
-
-  function onSetClassRole(
-    enrollment: CourseEnrollmentWithMember,
-    class_role: EnrollmentClassRole,
-  ) {
-    if (enrollment.class_role === class_role) return;
-    startTransition(async () => {
-      const result = await updateEnrollmentClassRole({
-        course_id: course.id,
-        enrollment_id: enrollment.id,
-        class_role,
-      });
-      if (!result.success) {
-        toast.error(result.error);
-        return;
-      }
-      toast.success(
-        class_role === "supervisor"
-          ? "تم تعيينه مشرفاً"
-          : "تم تعيينه مشاركاً",
-      );
       router.refresh();
     });
   }
@@ -1075,6 +1050,7 @@ export function CourseContentManager({
       />
 
       <ClassEnrollmentsPanel
+        courseId={course.id}
         enrollments={classEnrollments}
         contents={classContents}
         completionRowsByEnrollment={completionRowsByEnrollment}
@@ -1083,7 +1059,6 @@ export function CourseContentManager({
         pending={pending}
         canEnroll={selectedClassId != null}
         onEnroll={openEnrollModal}
-        onSetClassRole={onSetClassRole}
       />
       </div>
 

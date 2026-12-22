@@ -1,7 +1,13 @@
 "use client";
 
 import { StarRating } from "@/components/courses/course-ui";
+import {
+  EnrollmentEditDialog,
+  WHATSAPP_STATUS_STYLE,
+  WhatsappStatusBadge,
+} from "@/components/courses/enrollment-edit-dialog";
 import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
+import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import {
   SearchFilterBar,
   matchesSelection,
@@ -22,9 +28,12 @@ import {
 import { formatInstant } from "@/lib/course-schedule";
 import {
   ENROLLMENT_CLASS_ROLE_LABELS,
+  ENROLLMENT_WHATSAPP_STATUSES,
+  ENROLLMENT_WHATSAPP_STATUS_LABELS,
   type CourseContent,
   type CourseEnrollmentWithMember,
   type EnrollmentClassRole,
+  type EnrollmentWhatsappStatus,
 } from "@/lib/course-types";
 import {
   buildLessonJourney,
@@ -46,6 +55,7 @@ import {
   CircleDashed,
   Copy,
   Mars,
+  Pencil,
   Route,
   ShieldCheck,
   UserPlus,
@@ -121,6 +131,7 @@ function phoneMatches(phone: string | null, digits: string) {
 
 /** "الملتحقون" section of the dashboard course page, for the selected class. */
 export function ClassEnrollmentsPanel({
+  courseId,
   enrollments,
   contents,
   completionRowsByEnrollment,
@@ -129,8 +140,8 @@ export function ClassEnrollmentsPanel({
   pending,
   canEnroll,
   onEnroll,
-  onSetClassRole,
 }: {
+  courseId: number;
   enrollments: CourseEnrollmentWithMember[];
   /** The selected class's lessons and exams, in course order. */
   contents: CourseContent[];
@@ -141,10 +152,6 @@ export function ClassEnrollmentsPanel({
   pending: boolean;
   canEnroll: boolean;
   onEnroll: () => void;
-  onSetClassRole: (
-    enrollment: CourseEnrollmentWithMember,
-    role: EnrollmentClassRole,
-  ) => void;
 }) {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<EnrollmentClassRole[]>([]);
@@ -152,7 +159,12 @@ export function ClassEnrollmentsPanel({
   const [stateFilter, setStateFilter] = useState<ProgressState[]>([]);
   const [sort, setSort] = useState<SortKey>("name");
   const [dir, setDir] = useState<SortDir>(DEFAULT_DIR.name);
+  const [whatsappFilter, setWhatsappFilter] = useState<
+    EnrollmentWhatsappStatus[]
+  >([]);
   const [journeyId, setJourneyId] = useState<number | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
+  const [menuId, setMenuId] = useState<number | null>(null);
 
   const journeys = useMemo(() => {
     const map = new Map<number, JourneyStep[]>();
@@ -173,6 +185,10 @@ export function ClassEnrollmentsPanel({
     journeyId == null
       ? null
       : (enrollments.find((item) => item.id === journeyId) ?? null);
+  const editEnrollment =
+    editId == null
+      ? null
+      : (enrollments.find((item) => item.id === editId) ?? null);
 
   const hasGender = enrollments.some((item) => item.member.gender != null);
   // Only offer the states someone in this class is actually in.
@@ -188,6 +204,7 @@ export function ClassEnrollmentsPanel({
       const role = item.class_role ?? "participant";
       if (!matchesSelection(roleFilter, role)) return false;
       if (!matchesSelection(stateFilter, progressState(item))) return false;
+      if (!matchesSelection(whatsappFilter, item.whatsapp_status)) return false;
       if (
         genderFilter.length > 0 &&
         (item.member.gender == null ||
@@ -207,18 +224,29 @@ export function ClassEnrollmentsPanel({
         sign * compareEnrollments(a, b, sort) ||
         a.member.name.localeCompare(b.member.name, "ar"),
     );
-  }, [enrollments, query, roleFilter, genderFilter, stateFilter, sort, dir]);
+  }, [
+    enrollments,
+    query,
+    roleFilter,
+    genderFilter,
+    stateFilter,
+    whatsappFilter,
+    sort,
+    dir,
+  ]);
 
   const filtering =
     query.trim() !== "" ||
     roleFilter.length > 0 ||
     genderFilter.length > 0 ||
-    stateFilter.length > 0;
+    stateFilter.length > 0 ||
+    whatsappFilter.length > 0;
 
   function resetFilters() {
     setRoleFilter([]);
     setGenderFilter([]);
     setStateFilter([]);
+    setWhatsappFilter([]);
   }
 
   function clearFilters() {
@@ -353,6 +381,21 @@ export function ClassEnrollmentsPanel({
                   : [],
             },
             {
+              title: "مجموعة واتساب",
+              selected: whatsappFilter,
+              onChange: (next) =>
+                setWhatsappFilter(next as EnrollmentWhatsappStatus[]),
+              options: ENROLLMENT_WHATSAPP_STATUSES.map((status) => {
+                const { tone, icon: Icon } = WHATSAPP_STATUS_STYLE[status];
+                return {
+                  key: status,
+                  label: ENROLLMENT_WHATSAPP_STATUS_LABELS[status],
+                  tone,
+                  icon: <Icon className="size-3.5" />,
+                };
+              }),
+            },
+            {
               title: "الجنس",
               selected: genderFilter,
               onChange: (next) => setGenderFilter(next as MemberGender[]),
@@ -394,8 +437,14 @@ export function ClassEnrollmentsPanel({
                   enrollment={enrollment}
                   journey={journeys.get(enrollment.id) ?? []}
                   rating={ratingsByMember[enrollment.member_id]}
-                  pending={pending}
-                  onSetClassRole={onSetClassRole}
+                  menuOpen={menuId === enrollment.id}
+                  onToggleMenu={() =>
+                    setMenuId((current) =>
+                      current === enrollment.id ? null : enrollment.id,
+                    )
+                  }
+                  onCloseMenu={() => setMenuId(null)}
+                  onEdit={() => setEditId(enrollment.id)}
                   onOpenJourney={() => setJourneyId(enrollment.id)}
                 />
               ))}
@@ -436,6 +485,19 @@ export function ClassEnrollmentsPanel({
           onClose={() => setJourneyId(null)}
         />
       )}
+
+      {editEnrollment && (
+        <EnrollmentEditDialog
+          key={editEnrollment.id}
+          courseId={courseId}
+          enrollmentId={editEnrollment.id}
+          name={editEnrollment.member.name}
+          classRole={editEnrollment.class_role ?? "participant"}
+          whatsappStatus={editEnrollment.whatsapp_status}
+          canEditRole
+          onClose={() => setEditId(null)}
+        />
+      )}
     </section>
   );
 }
@@ -444,18 +506,19 @@ function EnrollmentItem({
   enrollment,
   journey,
   rating,
-  pending,
-  onSetClassRole,
+  menuOpen,
+  onToggleMenu,
+  onCloseMenu,
+  onEdit,
   onOpenJourney,
 }: {
   enrollment: CourseEnrollmentWithMember;
   journey: JourneyStep[];
   rating: number | undefined;
-  pending: boolean;
-  onSetClassRole: (
-    enrollment: CourseEnrollmentWithMember,
-    role: EnrollmentClassRole,
-  ) => void;
+  menuOpen: boolean;
+  onToggleMenu: () => void;
+  onCloseMenu: () => void;
+  onEdit: () => void;
   onOpenJourney: () => void;
 }) {
   const { member } = enrollment;
@@ -511,6 +574,17 @@ function EnrollmentItem({
                   </span>
                 </span>
               )}
+              {classRole === "supervisor" && (
+                <span
+                  title={ENROLLMENT_CLASS_ROLE_LABELS.supervisor}
+                  className="shrink-0 text-amber-600"
+                >
+                  <ShieldCheck className="size-4" aria-hidden />
+                  <span className="sr-only">
+                    {ENROLLMENT_CLASS_ROLE_LABELS.supervisor}
+                  </span>
+                </span>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
               <PhoneNumber phone={member.phone} name={member.name} />
@@ -528,35 +602,7 @@ function EnrollmentItem({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
-          <div
-            role="radiogroup"
-            aria-label="دور في الدفعة"
-            className="grid grid-cols-2 gap-1 rounded-xl border border-border bg-background p-1"
-          >
-            {(["participant", "supervisor"] as const).map((role) => {
-              const selected = classRole === role;
-              return (
-                <button
-                  key={role}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  disabled={pending}
-                  onClick={() => onSetClassRole(enrollment, role)}
-                  className={cn(
-                    "rounded-lg px-2.5 py-1 text-xs transition",
-                    selected
-                      ? role === "supervisor"
-                        ? "bg-amber-500/15 font-medium text-amber-900"
-                        : "bg-emerald-500/15 font-medium text-emerald-900"
-                      : "text-muted-foreground hover:bg-muted/50",
-                  )}
-                >
-                  {ENROLLMENT_CLASS_ROLE_LABELS[role]}
-                </button>
-              );
-            })}
-          </div>
+          <WhatsappStatusBadge status={enrollment.whatsapp_status} />
           {rating && <StarRating value={rating} />}
           {stateKey === "in_progress" && (
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
@@ -569,18 +615,27 @@ function EnrollmentItem({
             icon={<StateIcon className="size-4" aria-hidden />}
             label={state.label}
           />
-          <Button
-            type="button"
-            variant="outline"
-            size="icon"
-            aria-haspopup="dialog"
-            aria-label={`مسار الدروس: ${member.name}`}
-            title="مسار الدروس"
-            onClick={onOpenJourney}
-            className="[&_svg]:size-4"
-          >
-            <Route aria-hidden />
-          </Button>
+          <ListRowActions
+            ariaLabel={`خيارات ${member.name}`}
+            menuPlacement="down"
+            open={menuOpen}
+            onToggle={onToggleMenu}
+            onClose={onCloseMenu}
+            items={[
+              {
+                key: "edit",
+                label: "تعديل",
+                icon: <Pencil className="size-3.5" />,
+                onClick: onEdit,
+              },
+              {
+                key: "journey",
+                label: "مسار الدروس",
+                icon: <Route className="size-3.5" />,
+                onClick: onOpenJourney,
+              },
+            ]}
+          />
         </div>
       </div>
     </li>
