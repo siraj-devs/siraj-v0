@@ -1,7 +1,7 @@
 import { getClubMembers } from "@/app/actions/members";
 import { CourseContentManager } from "@/components/courses/course-content-manager";
 import {
-  getCompletedContentIdsByEnrollment,
+  getContentCompletionRowsByEnrollment,
   getCourseById,
   getCourseClasses,
   getCourseContents,
@@ -35,7 +35,7 @@ export default async function DashboardCourseDetailPage({
     ratingsByMember,
     classes,
     members,
-    completedByEnrollment,
+    completionRowsByEnrollment,
     taskBoard,
   ] = await Promise.all([
     getCourseContents(id),
@@ -43,7 +43,7 @@ export default async function DashboardCourseDetailPage({
     getCourseRatingsByMember(id),
     getCourseClasses(id),
     getClubMembers(),
-    getCompletedContentIdsByEnrollment(id),
+    getContentCompletionRowsByEnrollment(id),
     getCourseTaskBoard(id),
   ]);
 
@@ -66,7 +66,7 @@ export default async function DashboardCourseDetailPage({
         ratingsByMember={ratingsByMember}
         classes={classes}
         members={members}
-        completedByEnrollment={completedByEnrollment}
+        completionRowsByEnrollment={completionRowsByEnrollment}
         taskBoard={taskBoard}
       />
     </div>

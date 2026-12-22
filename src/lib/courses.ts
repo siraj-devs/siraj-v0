@@ -25,6 +25,7 @@ import {
 } from "@/lib/course-schedule";
 import type { MemberRole } from "@/lib/member-role";
 import { getMemberForSession } from "@/lib/members";
+import type { ContentCompletionRow } from "@/lib/lesson-journey";
 import { isMemberGender } from "@/lib/profile-fields";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
@@ -937,9 +938,13 @@ export async function getCompletedContentIds(
 }
 
 /** Completed content ids keyed by enrollment id (dashboard participants panel). */
-export async function getCompletedContentIdsByEnrollment(
+/**
+ * Lesson completion and exam rows for every enrollment in a course, keyed by
+ * enrollment id. Feed them to `buildLessonJourney` to get each learner's path.
+ */
+export async function getContentCompletionRowsByEnrollment(
   courseId: number,
-): Promise<Record<number, number[]>> {
+): Promise<Record<number, ContentCompletionRow[]>> {
   const supabase = await createClient();
   const { data: enrollments, error: enrollmentsError } = await supabase
     .from("enrollments")
@@ -956,24 +961,28 @@ export async function getCompletedContentIdsByEnrollment(
 
   const { data, error } = await supabase
     .from("content_completions")
-    .select("enrollment_id, content_id")
-    .in("enrollment_id", enrollmentIds)
-    .eq("completed", true);
+    .select(
+      "enrollment_id, content_id, completed, completed_at, exam_score, exam_graded_at",
+    )
+    .in("enrollment_id", enrollmentIds);
 
   if (error) {
     console.error("Error fetching course completions:", error);
     return {};
   }
 
-  const map: Record<number, number[]> = {};
+  const map: Record<number, ContentCompletionRow[]> = {};
   for (const row of data ?? []) {
-    const enrollmentId = row.enrollment_id as number;
-    const contentId = row.content_id as number;
-    (map[enrollmentId] ??= []).push(contentId);
+    (map[row.enrollment_id as number] ??= []).push({
+      content_id: row.content_id as number,
+      completed: row.completed === true,
+      completed_at: (row.completed_at as string | null) ?? null,
+      exam_score: row.exam_score == null ? null : Number(row.exam_score),
+      exam_graded_at: (row.exam_graded_at as string | null) ?? null,
+    });
   }
   return map;
 }
-
 
 /** Submissions (answers + score/feedback) for an exam; optionally one enrollment. */
 export async function getExamSubmissions(

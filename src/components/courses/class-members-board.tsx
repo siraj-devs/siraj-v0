@@ -1,7 +1,7 @@
 "use client";
 
-import { CONTENT_TYPE_ICON } from "@/components/courses/course-ui";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import {
   SearchFilterBar,
@@ -24,24 +24,20 @@ import type {
   ClassSupervisionBoard,
   SupervisedMember,
 } from "@/lib/class-supervision";
-import { formatClassDate } from "@/lib/course-schedule";
 import {
   ENROLLMENT_CLASS_ROLE_LABELS,
   type EnrollmentClassRole,
 } from "@/lib/course-types";
-import type { JourneyStep } from "@/lib/lesson-journey";
 import { whatsappUrl } from "@/lib/phone";
 import { progressPercent, type TaskProgress } from "@/lib/tasks/progress";
 import { cn } from "@/lib/utils";
 import {
-  ArrowDownUp,
+  ArrowDownAZ,
   BookOpen,
-  CheckCircle2,
-  CircleDot,
+  ChartNoAxesColumnDecreasing,
+  ChartNoAxesColumnIncreasing,
   GraduationCap,
-  Hourglass,
   ListTodo,
-  Lock,
   Route,
   ShieldCheck,
   UserRound,
@@ -51,15 +47,15 @@ import {
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { useId, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 
 type SortKey = "name" | "behind" | "ahead";
 type StateFilter = "enrolled" | "dropped";
 
-const SORT_LABELS: Record<SortKey, string> = {
-  name: "الاسم",
-  behind: "الأقل تقدّمًا أولًا",
-  ahead: "الأكثر تقدّمًا أولًا",
+const SORT_OPTIONS: Record<SortKey, { label: string; icon: LucideIcon }> = {
+  name: { label: "الاسم", icon: ArrowDownAZ },
+  behind: { label: "الأقل تقدّمًا أولًا", icon: ChartNoAxesColumnIncreasing },
+  ahead: { label: "الأكثر تقدّمًا أولًا", icon: ChartNoAxesColumnDecreasing },
 };
 
 const ROLE_ICON: Record<EnrollmentClassRole, LucideIcon> = {
@@ -134,6 +130,12 @@ export function ClassMembersBoard({
       return a.name.localeCompare(b.name, "ar");
     });
   }, [board.members, query, roleFilter, stateFilter, sort]);
+
+  const journeyMember =
+    openId == null
+      ? null
+      : (board.members.find((member) => member.enrollmentId === openId) ??
+        null);
 
   const filtering =
     query.trim() !== "" || roleFilter.length > 0 || stateFilter.length > 0;
@@ -226,18 +228,23 @@ export function ClassMembersBoard({
                   aria-label="ترتيب القائمة"
                   className="w-auto gap-2"
                 >
-                  <ArrowDownUp
-                    className="size-3.5 text-muted-foreground"
-                    aria-hidden
-                  />
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {(Object.keys(SORT_LABELS) as SortKey[]).map((key) => (
-                    <SelectItem key={key} value={key}>
-                      {SORT_LABELS[key]}
-                    </SelectItem>
-                  ))}
+                  {(Object.keys(SORT_OPTIONS) as SortKey[]).map((key) => {
+                    const { label, icon: Icon } = SORT_OPTIONS[key];
+                    return (
+                      <SelectItem key={key} value={key}>
+                        <span className="flex items-center gap-2">
+                          <Icon
+                            className="size-3.5 shrink-0 text-muted-foreground"
+                            aria-hidden
+                          />
+                          {label}
+                        </span>
+                      </SelectItem>
+                    );
+                  })}
                 </SelectContent>
               </Select>
             </>
@@ -305,14 +312,7 @@ export function ClassMembersBoard({
                 member={member}
                 isViewer={member.memberId === viewerId}
                 tasksUnavailable={board.tasksUnavailable}
-                open={openId === member.enrollmentId}
-                onToggle={() =>
-                  setOpenId((current) =>
-                    current === member.enrollmentId
-                      ? null
-                      : member.enrollmentId,
-                  )
-                }
+                onOpenJourney={() => setOpenId(member.enrollmentId)}
               />
             ))}
           </ol>
@@ -343,6 +343,14 @@ export function ClassMembersBoard({
           </div>
         )}
       </section>
+
+      {journeyMember && (
+        <LessonJourneyDialog
+          name={journeyMember.name}
+          steps={journeyMember.journey}
+          onClose={() => setOpenId(null)}
+        />
+      )}
     </div>
   );
 }
@@ -351,16 +359,13 @@ function MemberItem({
   member,
   isViewer,
   tasksUnavailable,
-  open,
-  onToggle,
+  onOpenJourney,
 }: {
   member: SupervisedMember;
   isViewer: boolean;
   tasksUnavailable: boolean;
-  open: boolean;
-  onToggle: () => void;
+  onOpenJourney: () => void;
 }) {
-  const panelId = useId();
   const dropped = isDropped(member);
   const RoleIcon = ROLE_ICON[member.classRole];
   const whatsapp = whatsappUrl(member.phone);
@@ -460,27 +465,14 @@ function MemberItem({
       type="button"
       variant="outline"
       size="icon"
-      aria-expanded={open}
-      aria-controls={panelId}
+      aria-haspopup="dialog"
       aria-label={`مسار الدروس: ${member.name}`}
       title="مسار الدروس"
-      onClick={onToggle}
-      className={cn(
-        "[&_svg]:size-4",
-        open && "border-primary/40 bg-primary/10 text-primary",
-      )}
+      onClick={onOpenJourney}
+      className="[&_svg]:size-4"
     >
       <Route aria-hidden />
     </Button>
-  );
-
-  const panel = open && (
-    <div
-      id={panelId}
-      className="border-t border-border/60 bg-muted/20 px-4 py-4 sm:px-6"
-    >
-      <LessonJourney steps={member.journey} />
-    </div>
   );
 
   return (
@@ -499,116 +491,7 @@ function MemberItem({
           {toggle}
         </div>
       </div>
-      {panel}
     </li>
-  );
-}
-
-const STEP_STYLE: Record<
-  JourneyStep["state"],
-  { icon: LucideIcon; tile: string }
-> = {
-  completed: { icon: CheckCircle2, tile: "bg-emerald-50 text-emerald-700" },
-  pending_review: { icon: Hourglass, tile: "bg-amber-50 text-amber-700" },
-  open: { icon: CircleDot, tile: "bg-sky-50 text-sky-700" },
-  locked: { icon: Lock, tile: "bg-muted text-muted-foreground" },
-};
-
-const STATE_LABEL: Record<JourneyStep["state"], string> = {
-  completed: "مكتمل",
-  pending_review: "بانتظار التصحيح",
-  open: "مفتوح",
-  locked: "مقفل",
-};
-
-/** The line under a step's title: dates, exam result or what unlocks it. */
-function stepNote(step: JourneyStep): string | null {
-  const exam = step.type === "exam";
-  const on = step.at ? formatClassDate(step.at) : null;
-  switch (step.state) {
-    case "completed":
-      if (exam) {
-        const score =
-          step.examScore != null ? `النتيجة ${step.examScore}%` : "صُحّح";
-        return on ? `${score}، سُلّم ${on}` : score;
-      }
-      return on ? `أكمله ${on}` : null;
-    case "pending_review":
-      return on ? `بانتظار التصحيح، سُلّم ${on}` : "بانتظار التصحيح";
-    case "open":
-      return exam ? "التقويم متاح ولم يُسلّمه بعد" : "متاح ولم يكمله بعد";
-    case "locked":
-      return step.opensOn
-        ? `يفتح ${formatClassDate(step.opensOn)}`
-        : "يفتح بعد إكمال الدرس السابق";
-  }
-}
-
-function LessonJourney({ steps }: { steps: JourneyStep[] }) {
-  if (steps.length === 0) {
-    return (
-      <p className="text-sm text-muted-foreground">
-        لا دروس في هذه الدفعة بعد.
-      </p>
-    );
-  }
-  const done = steps.filter((step) => step.state === "completed").length;
-  const pending = steps.filter(
-    (step) => step.state === "pending_review",
-  ).length;
-
-  return (
-    <div className="space-y-3">
-      <p className="text-xs text-muted-foreground">
-        أكمل {done} من {steps.length}
-        {pending > 0 ? `، و${pending} بانتظار التصحيح` : ""}
-      </p>
-      <ol className="space-y-2">
-        {steps.map((step, index) => {
-          const { icon: StateIcon, tile } = STEP_STYLE[step.state];
-          const TypeIcon = CONTENT_TYPE_ICON[step.type];
-          const note = stepNote(step);
-          return (
-            <li
-              key={step.contentId}
-              className="flex items-start gap-3 rounded-2xl border border-border/70 bg-background px-3 py-2.5"
-            >
-              <span
-                className={cn(
-                  "mt-0.5 flex size-8 shrink-0 items-center justify-center rounded-xl",
-                  tile,
-                )}
-              >
-                <StateIcon className="size-4" aria-hidden />
-                <span className="sr-only">{STATE_LABEL[step.state]}</span>
-              </span>
-              <div className="min-w-0 flex-1 space-y-0.5">
-                <p
-                  className={cn(
-                    "flex items-center gap-1.5 text-sm leading-6",
-                    step.state === "locked"
-                      ? "text-muted-foreground"
-                      : "text-foreground",
-                  )}
-                >
-                  <span className="font-kufam text-xs text-muted-foreground tabular-nums">
-                    {index + 1}
-                  </span>
-                  <TypeIcon
-                    className="size-3.5 shrink-0 text-primary"
-                    aria-hidden
-                  />
-                  <span className="min-w-0 break-words">{step.title}</span>
-                </p>
-                {note && (
-                  <p className="text-xs text-muted-foreground">{note}</p>
-                )}
-              </div>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
   );
 }
 

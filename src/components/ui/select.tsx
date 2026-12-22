@@ -6,7 +6,16 @@ import { Check, ChevronDown, ChevronUp } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
-const Select = SelectPrimitive.Root
+/**
+ * The dropdown is portaled out of the page, so it can't inherit the page's
+ * direction: default it to RTL like the rest of the app.
+ */
+function Select({
+  dir = "rtl",
+  ...props
+}: React.ComponentProps<typeof SelectPrimitive.Root>) {
+  return <SelectPrimitive.Root dir={dir} {...props} />
+}
 
 const SelectGroup = SelectPrimitive.Group
 

@@ -160,6 +160,50 @@
   }
 }
 
+/*
+ * Radix overlays (Select, …) lock scrolling through react-remove-scroll, which
+ * adds a margin the width of the scrollbar to <body>. Here <html> has
+ * overflow-x: clip, so the viewport keeps its scrollbar while locked and that
+ * margin only narrows the page, shifting <main>. Scroll is still blocked by the
+ * library's wheel/touch handlers. `html body` outranks its injected style.
+ */
+html body[data-scroll-locked] {
+  margin-right: 0 !important;
+  margin-left: 0 !important;
+}
+
+/*
+ * Thin, gold-tinted scrollbar for scrollable panels inside a page. Chrome
+ * ignores ::-webkit-scrollbar (and with it the track inset that keeps the thumb
+ * clear of rounded corners) once scrollbar-width/color are set, so the
+ * standard properties are only for browsers without the pseudo-elements.
+ */
+@utility scrollbar-soft {
+  @supports not selector(::-webkit-scrollbar) {
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--primary) 45%, transparent)
+      transparent;
+  }
+
+  &::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  &::-webkit-scrollbar-track {
+    background: transparent;
+    margin-block: 20px;
+  }
+  &::-webkit-scrollbar-thumb {
+    border: 2px solid transparent;
+    border-radius: 9999px;
+    background: color-mix(in oklch, var(--primary) 45%, transparent)
+      padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background-color: color-mix(in oklch, var(--primary) 70%, transparent);
+  }
+}
+
 @keyframes fade-up {
   from {
     opacity: 0;

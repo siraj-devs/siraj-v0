@@ -142,6 +142,23 @@ export function formatClassDate(isoDate: string) {
   });
 }
 
+/**
+ * Day (and optionally time) of an instant such as `created_at` or
+ * `completed_at`, in Casablanca time, so the server render and the browser
+ * agree and a lesson finished after midnight shows the right day.
+ */
+export function formatInstant(iso: string, { time = false } = {}) {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString("ar-MA", {
+    timeZone: "Africa/Casablanca",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    ...(time ? { hour: "2-digit", minute: "2-digit", hour12: false } : {}),
+  });
+}
+
 export function formatRegistrationWindow(courseClass: CourseClass) {
   if (courseClass.registration_opens_on === courseClass.registration_closes_on) {
     return formatClassDate(courseClass.registration_opens_on);
