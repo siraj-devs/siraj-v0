@@ -86,6 +86,7 @@ export function SearchFilterBar({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
   const panelId = useId();
   const visibleGroups = groups.filter((group) => group.options.length > 0);
   const activeCount = visibleGroups.reduce(
@@ -119,11 +120,26 @@ export function SearchFilterBar({
       <div className="relative w-full sm:max-w-sm">
         <Search className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
         <Input
+          ref={searchRef}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
           placeholder={searchPlaceholder}
-          className="pr-10"
+          className={query ? "px-10" : "pr-10"}
         />
+        {query && (
+          <button
+            type="button"
+            aria-label="مسح البحث"
+            title="مسح البحث"
+            onClick={() => {
+              onQueryChange("");
+              searchRef.current?.focus();
+            }}
+            className="absolute inset-y-0 left-0 flex w-9 cursor-pointer items-center justify-center rounded-md text-muted-foreground transition-colors hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+          >
+            <X className="size-4" />
+          </button>
+        )}
       </div>
 
       <div

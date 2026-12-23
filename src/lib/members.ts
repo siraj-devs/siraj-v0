@@ -169,6 +169,7 @@ export const VIEWER_DASHBOARD_PATHS = [
   "/dashboard/members",
   "/dashboard/calendar",
   "/dashboard/finance",
+  "/dashboard/storage",
   "/dashboard/meetings",
   "/dashboard/sessions",
 ] as const;

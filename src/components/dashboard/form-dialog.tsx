@@ -10,6 +10,9 @@ import { useEffect, type FormEvent, type ReactNode } from "react";
  * with a cancel/submit pair. Used by sessions, courses, members, meetings,
  * socials, content, and finance-tracker so every create/edit dialog in the
  * dashboard looks and behaves the same way.
+ *
+ * Read-only dialogs leave out `onSubmit` and `submitLabel`: the footer then
+ * only has the cancel button (pass `cancelLabel="إغلاق"`).
  */
 export function FormDialog({
   title,
@@ -26,9 +29,9 @@ export function FormDialog({
   title: string;
   description?: string;
   onClose: () => void;
-  onSubmit: (event: FormEvent) => void;
+  onSubmit?: (event: FormEvent) => void;
   pending?: boolean;
-  submitLabel: string;
+  submitLabel?: string;
   pendingLabel?: string;
   cancelLabel?: string;
   maxWidthClassName?: string;
@@ -59,7 +62,10 @@ export function FormDialog({
         aria-hidden
       />
       <form
-        onSubmit={onSubmit}
+        onSubmit={(event) => {
+          if (onSubmit) onSubmit(event);
+          else event.preventDefault();
+        }}
         className={`relative z-10 flex max-h-[92vh] w-full ${maxWidthClassName} animate-[fade-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-3xl border border-border bg-background shadow-2xl sm:rounded-3xl`}
       >
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border p-6 sm:p-8 sm:pb-5">
@@ -98,9 +104,11 @@ export function FormDialog({
           >
             {cancelLabel}
           </Button>
-          <Button type="submit" disabled={pending} className="flex-1">
-            {pending ? pendingLabel : submitLabel}
-          </Button>
+          {submitLabel && (
+            <Button type="submit" disabled={pending} className="flex-1">
+              {pending ? pendingLabel : submitLabel}
+            </Button>
+          )}
         </div>
       </form>
     </div>

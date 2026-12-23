@@ -81,8 +81,8 @@ export function KebabMenu({
       const estimatedHeight = items.length * 42 + 8;
       const openDown =
         preferDown
-          ? spaceBelow >= Math.min(estimatedHeight, 80) || spaceBelow >= spaceAbove
-          : spaceAbove < Math.min(estimatedHeight, 80) && spaceBelow > spaceAbove;
+          ? spaceBelow >= estimatedHeight || spaceBelow >= spaceAbove
+          : spaceAbove < estimatedHeight && spaceBelow > spaceAbove;
 
       if (openDown) {
         setMenuStyle({

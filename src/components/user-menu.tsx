@@ -19,6 +19,7 @@ import {
   LogOut,
   type LucideIcon,
   Network,
+  Package,
   UserRound,
   Users,
   Wallet,
@@ -50,6 +51,12 @@ const DASHBOARD_LINKS: {
     href: "/dashboard/finance",
     label: "المالية",
     icon: Wallet,
+    viewerDefault: true,
+  },
+  {
+    href: "/dashboard/storage",
+    label: "المخزن",
+    icon: Package,
     viewerDefault: true,
   },
   {

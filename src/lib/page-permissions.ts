@@ -3,6 +3,7 @@ export const GRANTABLE_DASHBOARD_PAGES = [
   { path: "/dashboard/members", label: "الأعضاء" },
   { path: "/dashboard/calendar", label: "جدول" },
   { path: "/dashboard/finance", label: "المالية" },
+  { path: "/dashboard/storage", label: "المخزن" },
   { path: "/dashboard/meetings", label: "اللقاءات" },
   { path: "/dashboard/submissions", label: "التقديمات" },
   { path: "/dashboard/connections", label: "الاتصالات" },
