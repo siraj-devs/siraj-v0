@@ -7,24 +7,23 @@ import {
   WhatsappStatusBadge,
 } from "@/components/courses/enrollment-edit-dialog";
 import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
+import {
+  CopyButton,
+  PhoneNumber,
+} from "@/components/courses/participant-contact";
+import {
+  LEARNING_STATE_STYLE,
+  ParticipantSortControls,
+  learningStateFilterGroup,
+} from "@/components/courses/participant-list-controls";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import {
   SearchFilterBar,
   matchesSelection,
 } from "@/components/dashboard/search-filter-bar";
-import {
-  StatusBadge,
-  type BadgeTone,
-} from "@/components/dashboard/status-badge";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { formatInstant } from "@/lib/course-schedule";
 import {
   ENROLLMENT_CLASS_ROLE_LABELS,
@@ -40,44 +39,30 @@ import {
   type ContentCompletionRow,
   type JourneyStep,
 } from "@/lib/lesson-journey";
+import {
+  DEFAULT_SORT_DIR,
+  learningState,
+  sortParticipants,
+  type LearningState,
+  type ParticipantSortKey,
+  type SortDir,
+} from "@/lib/participant-list";
 import { MEMBER_GENDER_LABELS, type MemberGender } from "@/lib/profile-fields";
 import { cn } from "@/lib/utils";
 import {
-  ArrowDownAZ,
-  ArrowDownWideNarrow,
-  ArrowUpNarrowWide,
-  BookOpen,
   CalendarClock,
-  CalendarDays,
-  ChartNoAxesColumnIncreasing,
-  Check,
-  CheckCircle2,
-  CircleDashed,
-  Copy,
   Mars,
   Pencil,
   Route,
   ShieldCheck,
   UserPlus,
   UserRound,
-  UserRoundX,
   Users,
   Venus,
   type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-
-type SortKey = "name" | "progress" | "enrolled";
-type ProgressState = "not_started" | "in_progress" | "completed" | "dropped";
-type SortDir = "asc" | "desc";
-
-const SORT_OPTIONS: Record<SortKey, { label: string; icon: LucideIcon }> = {
-  name: { label: "الاسم", icon: ArrowDownAZ },
-  progress: { label: "التقدّم", icon: ChartNoAxesColumnIncreasing },
-  enrolled: { label: "تاريخ الالتحاق", icon: CalendarDays },
-};
+import { useMemo, useState } from "react";
 
 const GENDER_ICON: Record<MemberGender, { icon: LucideIcon; className: string }> =
   {
@@ -85,48 +70,16 @@ const GENDER_ICON: Record<MemberGender, { icon: LucideIcon; className: string }>
     female: { icon: Venus, className: "text-rose-600" },
   };
 
-/** Direction picked when switching to a sort key. */
-const DEFAULT_DIR: Record<SortKey, SortDir> = {
-  name: "asc",
-  progress: "desc",
-  enrolled: "desc",
-};
-
-function compareEnrollments(
-  a: CourseEnrollmentWithMember,
-  b: CourseEnrollmentWithMember,
-  key: SortKey,
-) {
-  if (key === "progress") return a.progress_percentage - b.progress_percentage;
-  if (key === "enrolled") return a.created_at.localeCompare(b.created_at);
-  return a.member.name.localeCompare(b.member.name, "ar");
-}
-
-const PROGRESS_STATE: Record<
-  ProgressState,
-  { label: string; tone: BadgeTone; icon: LucideIcon }
-> = {
-  not_started: { label: "لم يبدأ", tone: "slate", icon: CircleDashed },
-  in_progress: { label: "قيد التعلم", tone: "sky", icon: BookOpen },
-  completed: { label: "مكتمل", tone: "emerald", icon: CheckCircle2 },
-  dropped: { label: "منسحب", tone: "rose", icon: UserRoundX },
-};
-
-const PROGRESS_STATES = Object.keys(PROGRESS_STATE) as ProgressState[];
-
-function progressState(enrollment: CourseEnrollmentWithMember): ProgressState {
-  if (enrollment.status === "dropped") return "dropped";
-  if (
-    enrollment.status === "completed" ||
-    enrollment.progress_percentage >= 100
-  ) {
-    return "completed";
-  }
-  return enrollment.progress_percentage > 0 ? "in_progress" : "not_started";
-}
-
 function phoneMatches(phone: string | null, digits: string) {
   return digits.length > 0 && (phone ?? "").replace(/\D/g, "").includes(digits);
+}
+
+/** Learning state from the enrollment, the same rule as the supervisor page. */
+function enrollmentState(enrollment: CourseEnrollmentWithMember) {
+  return learningState({
+    status: enrollment.status,
+    progress: enrollment.progress_percentage,
+  });
 }
 
 /** "الملتحقون" section of the dashboard course page, for the selected class. */
@@ -156,9 +109,9 @@ export function ClassEnrollmentsPanel({
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<EnrollmentClassRole[]>([]);
   const [genderFilter, setGenderFilter] = useState<MemberGender[]>([]);
-  const [stateFilter, setStateFilter] = useState<ProgressState[]>([]);
-  const [sort, setSort] = useState<SortKey>("name");
-  const [dir, setDir] = useState<SortDir>(DEFAULT_DIR.name);
+  const [stateFilter, setStateFilter] = useState<LearningState[]>([]);
+  const [sort, setSort] = useState<ParticipantSortKey>("name");
+  const [dir, setDir] = useState<SortDir>(DEFAULT_SORT_DIR.name);
   const [whatsappFilter, setWhatsappFilter] = useState<
     EnrollmentWhatsappStatus[]
   >([]);
@@ -191,11 +144,10 @@ export function ClassEnrollmentsPanel({
       : (enrollments.find((item) => item.id === editId) ?? null);
 
   const hasGender = enrollments.some((item) => item.member.gender != null);
-  // Only offer the states someone in this class is actually in.
-  const presentStates = useMemo(() => {
-    const present = new Set(enrollments.map(progressState));
-    return PROGRESS_STATES.filter((state) => present.has(state));
-  }, [enrollments]);
+  const presentStates = useMemo(
+    () => new Set(enrollments.map(enrollmentState)),
+    [enrollments],
+  );
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -203,7 +155,7 @@ export function ClassEnrollmentsPanel({
     const filtered = enrollments.filter((item) => {
       const role = item.class_role ?? "participant";
       if (!matchesSelection(roleFilter, role)) return false;
-      if (!matchesSelection(stateFilter, progressState(item))) return false;
+      if (!matchesSelection(stateFilter, enrollmentState(item))) return false;
       if (!matchesSelection(whatsappFilter, item.whatsapp_status)) return false;
       if (
         genderFilter.length > 0 &&
@@ -218,12 +170,11 @@ export function ClassEnrollmentsPanel({
         phoneMatches(item.member.phone, digits)
       );
     });
-    const sign = dir === "asc" ? 1 : -1;
-    return filtered.sort(
-      (a, b) =>
-        sign * compareEnrollments(a, b, sort) ||
-        a.member.name.localeCompare(b.member.name, "ar"),
-    );
+    return sortParticipants(filtered, sort, dir, (item) => ({
+      name: item.member.name,
+      progress: item.progress_percentage,
+      enrolledAt: item.created_at,
+    }));
   }, [
     enrollments,
     query,
@@ -299,48 +250,14 @@ export function ClassEnrollmentsPanel({
                   {visible.length} من {enrollments.length}
                 </p>
               )}
-              <Select
-                value={sort}
-                onValueChange={(value) => {
-                  const key = value as SortKey;
-                  setSort(key);
-                  setDir(DEFAULT_DIR[key]);
+              <ParticipantSortControls
+                sort={sort}
+                dir={dir}
+                onChange={(nextSort, nextDir) => {
+                  setSort(nextSort);
+                  setDir(nextDir);
                 }}
-              >
-                <SelectTrigger aria-label="ترتيب حسب" className="w-auto gap-2">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(SORT_OPTIONS) as SortKey[]).map((key) => {
-                    const { label, icon: Icon } = SORT_OPTIONS[key];
-                    return (
-                      <SelectItem key={key} value={key}>
-                        <span className="flex items-center gap-2">
-                          <Icon
-                            className="size-3.5 shrink-0 text-muted-foreground"
-                            aria-hidden
-                          />
-                          {label}
-                        </span>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={() => setDir((d) => (d === "asc" ? "desc" : "asc"))}
-                aria-label={dir === "asc" ? "تصاعدي، اعكس الترتيب" : "تنازلي، اعكس الترتيب"}
-                title={dir === "asc" ? "تصاعدي" : "تنازلي"}
-              >
-                {dir === "asc" ? (
-                  <ArrowUpNarrowWide className="size-4" />
-                ) : (
-                  <ArrowDownWideNarrow className="size-4" />
-                )}
-              </Button>
+              />
             </>
           }
           groups={[
@@ -363,23 +280,11 @@ export function ClassEnrollmentsPanel({
                 },
               ],
             },
-            {
-              title: "الحالة",
-              selected: stateFilter,
-              onChange: (next) => setStateFilter(next as ProgressState[]),
-              options:
-                presentStates.length > 1
-                  ? presentStates.map((state) => {
-                      const { label, tone, icon: Icon } = PROGRESS_STATE[state];
-                      return {
-                        key: state,
-                        label,
-                        tone,
-                        icon: <Icon className="size-3.5" />,
-                      };
-                    })
-                  : [],
-            },
+            learningStateFilterGroup(
+              presentStates,
+              stateFilter,
+              setStateFilter,
+            ),
             {
               title: "مجموعة واتساب",
               selected: whatsappFilter,
@@ -428,7 +333,7 @@ export function ClassEnrollmentsPanel({
             role="region"
             aria-label="قائمة الملتحقين"
             tabIndex={0}
-            className="scrollbar-soft max-h-[40rem] overflow-y-auto overscroll-contain focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+            className="scrollbar-soft max-h-[40rem] overflow-y-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
           >
             <ul>
               {visible.map((enrollment) => (
@@ -522,8 +427,8 @@ function EnrollmentItem({
   onOpenJourney: () => void;
 }) {
   const { member } = enrollment;
-  const stateKey = progressState(enrollment);
-  const state = PROGRESS_STATE[stateKey];
+  const stateKey = enrollmentState(enrollment);
+  const state = LEARNING_STATE_STYLE[stateKey];
   const StateIcon = state.icon;
   const classRole = enrollment.class_role ?? "participant";
   const profileHref = `/dashboard/members/${member.id}`;
@@ -563,6 +468,11 @@ function EnrollmentItem({
               >
                 {member.name}
               </Link>
+              <CopyButton
+                value={member.name}
+                label={`نسخ اسم ${member.name}`}
+                successMessage="تم نسخ الاسم"
+              />
               {gender && GenderIcon && member.gender && (
                 <span
                   title={MEMBER_GENDER_LABELS[member.gender]}
@@ -639,48 +549,5 @@ function EnrollmentItem({
         </div>
       </div>
     </li>
-  );
-}
-
-function PhoneNumber({ phone, name }: { phone: string | null; name: string }) {
-  const [copied, setCopied] = useState(false);
-
-  useEffect(() => {
-    if (!copied) return;
-    const timer = window.setTimeout(() => setCopied(false), 2000);
-    return () => window.clearTimeout(timer);
-  }, [copied]);
-
-  if (!phone) return <span>لا رقم هاتف</span>;
-
-  return (
-    <span className="inline-flex items-center gap-1">
-      <span dir="ltr" className="tabular-nums text-foreground/80">
-        {phone}
-      </span>
-      <button
-        type="button"
-        onClick={(event) => {
-          event.stopPropagation();
-          event.preventDefault();
-          void navigator.clipboard.writeText(phone).then(
-            () => {
-              setCopied(true);
-              toast.success("تم نسخ الرقم");
-            },
-            () => toast.error("تعذر نسخ الرقم"),
-          );
-        }}
-        aria-label={`نسخ رقم ${name}`}
-        title="نسخ الرقم"
-        className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-      >
-        {copied ? (
-          <Check className="size-3.5 text-emerald-600" aria-hidden />
-        ) : (
-          <Copy className="size-3.5" aria-hidden />
-        )}
-      </button>
-    </span>
   );
 }

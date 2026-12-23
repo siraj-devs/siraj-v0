@@ -28,6 +28,10 @@ export type SupervisedMember = {
   classRole: EnrollmentClassRole;
   status: EnrollmentStatus;
   whatsappStatus: EnrollmentWhatsappStatus;
+  /** Enrollment progress percentage (0–100), for the learning state. */
+  progress: number;
+  /** When they enrolled (ISO timestamp). */
+  enrolledAt: string;
   lessons: TaskProgress;
   /** Every class lesson in order, with this member's state. */
   journey: JourneyStep[];
@@ -108,6 +112,8 @@ export async function getClassSupervisionBoard({
         classRole: item.class_role,
         status: item.status,
         whatsappStatus: item.whatsapp_status,
+        progress: item.progress_percentage,
+        enrolledAt: item.created_at,
         lessons: {
           done: journey.filter((step) => step.state === "completed").length,
           due: contents.length,

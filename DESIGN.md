@@ -203,7 +203,7 @@ Existing (`games/game-sessions.tsx`, `courses/class-tasks-panel.tsx`): `w-full t
 - Below `md`, prefer switching to the card list (via `LayoutToggle`) over a wide table.
 
 ### Scrollable panels
-Long lists inside a page (e.g. the course page's participants) get a fixed height and scroll on their own: `max-h-[40rem] overflow-y-auto overscroll-contain scrollbar-soft`, plus `role="region"`, an Arabic `aria-label` and `tabIndex={0}` so the keyboard can scroll them. `scrollbar-soft` (defined in `globals.css`) is a thin, rounded, gold-tinted thumb on a transparent track, inset from the rounded corners. Use it instead of the browser's default scrollbar.
+Long lists inside a page (e.g. the course page's participants) get a fixed height and scroll on their own: `max-h-[40rem] overflow-y-auto scrollbar-soft`. Don't add `overscroll-contain` here: at the list's top or bottom the scroll should carry on to the page, otherwise the page feels stuck. Keep `overscroll-contain` for modal bodies only. Add `role="region"`, an Arabic `aria-label` and `tabIndex={0}` so the keyboard can scroll them. `scrollbar-soft` (defined in `globals.css`) is a thin, rounded, gold-tinted thumb on a transparent track, inset from the rounded corners. Use it instead of the browser's default scrollbar.
 
 ### Empty states
 Existing: three variants (dashed `rounded-xl` with a muted icon tile in `student-tasks.tsx`; dashed `rounded-3xl` with a faded gold rosette in `courses-catalog.tsx`; plain centered text elsewhere).

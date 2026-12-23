@@ -7,6 +7,11 @@ import {
   WhatsappStatusBadge,
 } from "@/components/courses/enrollment-edit-dialog";
 import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
+import { PhoneNumber } from "@/components/courses/participant-contact";
+import {
+  ParticipantSortControls,
+  learningStateFilterGroup,
+} from "@/components/courses/participant-list-controls";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import {
@@ -16,16 +21,8 @@ import {
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Rosette } from "@/components/islamic-motif";
 import { RemoteAvatar } from "@/components/remote-avatar";
-import { SocialIcon } from "@/components/social-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import type {
   ClassSupervisionBoard,
   SupervisedMember,
@@ -37,14 +34,18 @@ import {
   type EnrollmentClassRole,
   type EnrollmentWhatsappStatus,
 } from "@/lib/course-types";
-import { whatsappUrl } from "@/lib/phone";
+import {
+  DEFAULT_SORT_DIR,
+  learningState,
+  sortParticipants,
+  type LearningState,
+  type ParticipantSortKey,
+  type SortDir,
+} from "@/lib/participant-list";
 import { progressPercent, type TaskProgress } from "@/lib/tasks/progress";
 import { cn } from "@/lib/utils";
 import {
-  ArrowDownAZ,
   BookOpen,
-  ChartNoAxesColumnDecreasing,
-  ChartNoAxesColumnIncreasing,
   GraduationCap,
   ListTodo,
   Pencil,
@@ -59,15 +60,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-type SortKey = "name" | "behind" | "ahead";
-type StateFilter = "enrolled" | "dropped";
-
-const SORT_OPTIONS: Record<SortKey, { label: string; icon: LucideIcon }> = {
-  name: { label: "الاسم", icon: ArrowDownAZ },
-  behind: { label: "الأقل تقدّمًا أولًا", icon: ChartNoAxesColumnIncreasing },
-  ahead: { label: "الأكثر تقدّمًا أولًا", icon: ChartNoAxesColumnDecreasing },
-};
-
 /** Average of the lesson and task percentages that have something due. */
 function overallPercent(member: SupervisedMember) {
   const parts = [member.lessons, member.tasks].filter((part) => part.due > 0);
@@ -79,6 +71,11 @@ function overallPercent(member: SupervisedMember) {
 
 function isDropped(member: SupervisedMember) {
   return member.status === "dropped";
+}
+
+/** Same rule as the course page, from the enrollment's status and %. */
+function memberState(member: SupervisedMember) {
+  return learningState({ status: member.status, progress: member.progress });
 }
 
 export function ClassMembersBoard({
@@ -100,8 +97,9 @@ export function ClassMembersBoard({
 }) {
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<EnrollmentClassRole[]>([]);
-  const [stateFilter, setStateFilter] = useState<StateFilter[]>([]);
-  const [sort, setSort] = useState<SortKey>("name");
+  const [stateFilter, setStateFilter] = useState<LearningState[]>([]);
+  const [sort, setSort] = useState<ParticipantSortKey>("name");
+  const [dir, setDir] = useState<SortDir>(DEFAULT_SORT_DIR.name);
   const [whatsappFilter, setWhatsappFilter] = useState<
     EnrollmentWhatsappStatus[]
   >([]);
@@ -123,8 +121,7 @@ export function ClassMembersBoard({
     const digits = needle.replace(/\D/g, "");
     const filtered = board.members.filter((member) => {
       if (!matchesSelection(roleFilter, member.classRole)) return false;
-      const state: StateFilter = isDropped(member) ? "dropped" : "enrolled";
-      if (!matchesSelection(stateFilter, state)) return false;
+      if (!matchesSelection(stateFilter, memberState(member))) return false;
       if (!matchesSelection(whatsappFilter, member.whatsappStatus)) return false;
       if (!needle) return true;
       if (member.name.toLowerCase().includes(needle)) return true;
@@ -133,16 +130,26 @@ export function ClassMembersBoard({
         (member.phone ?? "").replace(/\D/g, "").includes(digits)
       );
     });
-    // Dropped members always sit below those still enrolled.
-    return filtered.sort((a, b) => {
-      if (isDropped(a) !== isDropped(b)) return isDropped(a) ? 1 : -1;
-      if (sort !== "name") {
-        const diff = overallPercent(a) - overallPercent(b);
-        if (diff !== 0) return sort === "behind" ? diff : -diff;
-      }
-      return a.name.localeCompare(b.name, "ar");
-    });
-  }, [board.members, query, roleFilter, stateFilter, whatsappFilter, sort]);
+    // "Progress" here is what the meters show: lessons and tasks combined.
+    return sortParticipants(filtered, sort, dir, (member) => ({
+      name: member.name,
+      progress: overallPercent(member),
+      enrolledAt: member.enrolledAt,
+    }));
+  }, [
+    board.members,
+    query,
+    roleFilter,
+    stateFilter,
+    whatsappFilter,
+    sort,
+    dir,
+  ]);
+
+  const presentStates = useMemo(
+    () => new Set(board.members.map(memberState)),
+    [board.members],
+  );
 
   const journeyMember =
     openId == null
@@ -244,33 +251,14 @@ export function ClassMembersBoard({
               >
                 {visible.length} من {board.members.length}
               </p>
-              <Select
-                value={sort}
-                onValueChange={(value) => setSort(value as SortKey)}
-              >
-                <SelectTrigger
-                  aria-label="ترتيب القائمة"
-                  className="w-auto gap-2"
-                >
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {(Object.keys(SORT_OPTIONS) as SortKey[]).map((key) => {
-                    const { label, icon: Icon } = SORT_OPTIONS[key];
-                    return (
-                      <SelectItem key={key} value={key}>
-                        <span className="flex items-center gap-2">
-                          <Icon
-                            className="size-3.5 shrink-0 text-muted-foreground"
-                            aria-hidden
-                          />
-                          {label}
-                        </span>
-                      </SelectItem>
-                    );
-                  })}
-                </SelectContent>
-              </Select>
+              <ParticipantSortControls
+                sort={sort}
+                dir={dir}
+                onChange={(nextSort, nextDir) => {
+                  setSort(nextSort);
+                  setDir(nextDir);
+                }}
+              />
             </>
           }
           groups={[
@@ -308,28 +296,11 @@ export function ClassMembersBoard({
                 };
               }),
             },
-            {
-              title: "الحالة",
-              selected: stateFilter,
-              onChange: (next) => setStateFilter(next as StateFilter[]),
-              options:
-                counts.dropped > 0
-                  ? [
-                      {
-                        key: "enrolled",
-                        label: "ملتحق",
-                        tone: "emerald",
-                        icon: <UserRound className="size-3.5" />,
-                      },
-                      {
-                        key: "dropped",
-                        label: "منسحب",
-                        tone: "rose",
-                        icon: <UserRoundX className="size-3.5" />,
-                      },
-                    ]
-                  : [],
-            },
+            learningStateFilterGroup(
+              presentStates,
+              stateFilter,
+              setStateFilter,
+            ),
           ]}
         />
 
@@ -437,7 +408,6 @@ function MemberItem({
   onCloseMenu: () => void;
 }) {
   const dropped = isDropped(member);
-  const whatsapp = whatsappUrl(member.phone);
 
   const identity = (
     <div className="flex min-w-0 items-center gap-3">
@@ -490,34 +460,11 @@ function MemberItem({
           <WhatsappStatusBadge status={member.whatsappStatus} />
           {isViewer && <Badge variant="muted">أنت</Badge>}
         </div>
-        {whatsapp ? (
-          <a
-            href={whatsapp}
-            target="_blank"
-            rel="noopener noreferrer"
-            aria-label={`مراسلة ${member.name} على واتساب (يفتح في نافذة جديدة)`}
-            className="inline-flex items-center gap-1.5 rounded-md text-sm text-muted-foreground transition-colors hover:text-emerald-700 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-          >
-            <SocialIcon
-              label="whatsapp"
-              title="واتساب"
-              className="size-3.5 shrink-0"
-            />
-            <span dir="ltr" className="tabular-nums">
-              {member.phone}
-            </span>
-          </a>
-        ) : (
-          <p className="text-sm text-muted-foreground">
-            {member.phone ? (
-              <span dir="ltr" className="tabular-nums">
-                {member.phone}
-              </span>
-            ) : (
-              "لا رقم هاتف"
-            )}
-          </p>
-        )}
+        <PhoneNumber
+          phone={member.phone}
+          name={member.name}
+          className="text-sm text-muted-foreground"
+        />
       </div>
     </div>
   );
