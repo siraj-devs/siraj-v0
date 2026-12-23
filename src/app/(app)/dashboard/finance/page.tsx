@@ -3,7 +3,7 @@ import { FinanceTracker } from "@/components/finance-tracker";
 import { gateDashboardPage } from "@/lib/dashboard-gate";
 
 export default async function FinancePage() {
-  const { canEdit } = await gateDashboardPage("/dashboard/finance");
+  const { canEdit, isOwner } = await gateDashboardPage("/dashboard/finance");
   const transactions = await getTransactions();
 
   return (
@@ -11,6 +11,7 @@ export default async function FinancePage() {
       <FinanceTracker
         initialTransactions={transactions}
         canManage={canEdit}
+        canEditTransactions={isOwner}
       />
     </div>
   );

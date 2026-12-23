@@ -5,8 +5,11 @@ import type { ReactNode } from "react";
 export type DashboardStat<TKey extends string> = {
   key: TKey;
   label: string;
-  value: number;
+  /** Pass a string for formatted values (e.g. currency). */
+  value: number | string;
   icon?: ReactNode;
+  /** Text color of the value, when it carries a meaning. */
+  valueClassName?: string;
 };
 
 /**
@@ -84,9 +87,7 @@ export function DashboardHeader<TKey extends string>({
                 className={className}
               >
                 <StatLabel stat={stat} />
-                <p className="mt-1 font-kufam text-lg text-foreground">
-                  {stat.value}
-                </p>
+                <StatValue stat={stat} />
               </button>
             );
           }
@@ -94,9 +95,7 @@ export function DashboardHeader<TKey extends string>({
           return (
             <div key={stat.key} className={className}>
               <StatLabel stat={stat} />
-              <p className="mt-1 font-kufam text-lg text-foreground">
-                {stat.value}
-              </p>
+              <StatValue stat={stat} />
             </div>
           );
         })}
@@ -111,6 +110,16 @@ function StatLabel<TKey extends string>({ stat }: { stat: DashboardStat<TKey> })
     <p className="flex items-center gap-1.5 text-xs text-muted-foreground [&_svg]:size-3.5">
       {stat.icon}
       {stat.label}
+    </p>
+  );
+}
+
+function StatValue<TKey extends string>({ stat }: { stat: DashboardStat<TKey> }) {
+  return (
+    <p
+      className={`mt-1 font-kufam text-lg ${stat.valueClassName ?? "text-foreground"}`}
+    >
+      {stat.value}
     </p>
   );
 }
