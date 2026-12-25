@@ -1,11 +1,8 @@
-"use client";
-
 import { SocialIcon } from "@/components/social-icon";
 import { buttonVariants } from "@/components/ui/button";
 import type { EnrollmentWhatsappStatus } from "@/lib/course-types";
 import { classWhatsappGroupPath } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
-import { useState } from "react";
 
 type GroupLinkProps = {
   courseId: number;
@@ -22,14 +19,12 @@ export function WhatsappGroupButton({
   classId,
   status,
   className,
-  onOpen,
-}: GroupLinkProps & { className?: string; onOpen?: () => void }) {
+}: GroupLinkProps & { className?: string }) {
   return (
     <a
       href={classWhatsappGroupPath(courseId, classId)}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={onOpen}
       className={cn(buttonVariants({ variant: "outline" }), className)}
     >
       <span aria-hidden className="text-emerald-600">
@@ -40,34 +35,18 @@ export function WhatsappGroupButton({
   );
 }
 
-/** Join button with the next step under it, for the course page headers. */
-export function WhatsappGroupJoin({
-  courseId,
-  classId,
+/** How to join, shown until the member opens the link. */
+export function WhatsappGroupHint({
   status,
   className,
-}: GroupLinkProps & { className?: string }) {
-  const [opened, setOpened] = useState(false);
-  const waiting = status === "link_opened" || opened;
-
+}: {
+  status: EnrollmentWhatsappStatus;
+  className?: string;
+}) {
+  if (status === "link_opened" || status === "joined") return null;
   return (
-    <div className={cn("flex flex-col gap-2", className)}>
-      <WhatsappGroupButton
-        courseId={courseId}
-        classId={classId}
-        status={status}
-        onOpen={() => setOpened(true)}
-      />
-      {status !== "joined" && (
-        <p
-          className="max-w-xs text-xs leading-5 text-muted-foreground"
-          aria-live="polite"
-        >
-          {waiting
-            ? "إن أرسلت طلب الانضمام فانتظر قبول المشرف."
-            : "أرسل طلب الانضمام من رقمك المسجّل، وسيقبله المشرف."}
-        </p>
-      )}
-    </div>
+    <p className={cn("text-xs leading-5 text-muted-foreground", className)}>
+      أرسل طلب الانضمام من رقمك المسجّل، وسيقبله المشرف.
+    </p>
   );
 }

@@ -1,5 +1,8 @@
 import { CourseLearnShell } from "@/components/courses/course-learn-shell";
-import { WhatsappGroupJoin } from "@/components/courses/whatsapp-group-link";
+import {
+  WhatsappGroupButton,
+  WhatsappGroupHint,
+} from "@/components/courses/whatsapp-group-link";
 import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
   getClassLeaderboard,
@@ -84,12 +87,14 @@ export default async function ClassLearningPage({
         showNavArrows={false}
         headerAction={
           groupIds.has(classId) && enrollment.status !== "dropped" ? (
-            <WhatsappGroupJoin
-              courseId={id}
-              classId={classId}
-              status={enrollment.whatsapp_status}
-              className="shrink-0 sm:w-56"
-            />
+            <div className="flex shrink-0 flex-col gap-2 sm:w-56">
+              <WhatsappGroupButton
+                courseId={id}
+                classId={classId}
+                status={enrollment.whatsapp_status}
+              />
+              <WhatsappGroupHint status={enrollment.whatsapp_status} />
+            </div>
           ) : null
         }
       >

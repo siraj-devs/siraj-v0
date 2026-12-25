@@ -10,7 +10,10 @@ import {
   MetaChip,
   StarRating,
 } from "@/components/courses/course-ui";
-import { WhatsappGroupJoin } from "@/components/courses/whatsapp-group-link";
+import {
+  WhatsappGroupButton,
+  WhatsappGroupHint,
+} from "@/components/courses/whatsapp-group-link";
 import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
 import type {
@@ -321,7 +324,7 @@ export function CourseDetail({
               </p>
             )}
 
-            {(learningStarted || canEnrollInOpenClass) && (
+            {(learningStarted || canEnrollInOpenClass || whatsappGroup) && (
             <div className="flex flex-wrap items-center justify-center gap-2 pt-2 lg:justify-start">
               {enrollment && learningStarted && (
                 <Button asChild>
@@ -355,17 +358,16 @@ export function CourseDetail({
                             : "الإلتحاق الآن"}
                 </Button>
               )}
+              {whatsappGroup && (
+                <WhatsappGroupButton
+                  courseId={course.id}
+                  classId={whatsappGroup.classId}
+                  status={whatsappGroup.status}
+                />
+              )}
             </div>
             )}
-            {whatsappGroup && (
-              <WhatsappGroupJoin
-                key={whatsappGroup.classId}
-                courseId={course.id}
-                classId={whatsappGroup.classId}
-                status={whatsappGroup.status}
-                className="items-center pt-2 lg:items-start"
-              />
-            )}
+            {whatsappGroup && <WhatsappGroupHint status={whatsappGroup.status} />}
           </div>
         </div>
       </header>
