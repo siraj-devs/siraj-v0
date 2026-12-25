@@ -51,6 +51,7 @@ import {
   pickOpenClass,
   type DurationUnit,
 } from "@/lib/course-schedule";
+import { classSupervisorPath } from "@/lib/learning-paths";
 import { createClient } from "@/lib/supabase/server";
 import {
   parseWhatsappGroupLink,
@@ -334,13 +335,7 @@ export async function reorderCourses(input: {
   }
 }
 
-/**
- * Edit a participant from the course page or the supervisor page.
- * - Course managers (edit on /dashboard/courses) can change the class role and
- *   the WhatsApp group status.
- * - A supervisor of the same class can change only the WhatsApp status, and
- *   only for members they supervise (same gender, as on the supervisor page).
- */
+/** Edit a participant's class role and WhatsApp status. Course managers only. */
 export async function updateEnrollmentDetails(input: {
   course_id: number;
   enrollment_id: number;
@@ -348,6 +343,8 @@ export async function updateEnrollmentDetails(input: {
   whatsapp_status?: EnrollmentWhatsappStatus;
 }): Promise<{ success: true } | { success: false; error: string }> {
   try {
+    await requirePageEdit("/dashboard/courses");
+
     const courseId = Number(input.course_id);
     const enrollmentId = Number(input.enrollment_id);
     if (!Number.isFinite(courseId) || !Number.isFinite(enrollmentId)) {
@@ -371,52 +368,7 @@ export async function updateEnrollmentDetails(input: {
     }
 
     const supabase = await createClient();
-    const { data: target, error: targetError } = await supabase
-      .from("enrollments")
-      .select("id, class_id, members ( gender )")
-      .eq("id", enrollmentId)
-      .eq("course_id", courseId)
-      .maybeSingle();
-    if (targetError || !target) {
-      return { success: false, error: "الملتحق غير موجود" };
-    }
-
-    let canManage = true;
-    try {
-      await requirePageEdit("/dashboard/courses");
-    } catch {
-      canManage = false;
-    }
-
-    if (!canManage) {
-      // Supervisors may only track the WhatsApp status of their own class.
-      if (input.class_role !== undefined) {
-        return { success: false, error: "غير مصرح" };
-      }
-      const session = await getSession();
-      const member = session ? await getMemberForSession(session) : null;
-      const classId = target.class_id as number | null;
-      const supervising =
-        member && classId != null
-          ? await getEnrollmentForClass(member.id, classId)
-          : null;
-      const targetMember = Array.isArray(target.members)
-        ? target.members[0]
-        : target.members;
-      if (
-        !member ||
-        !supervising ||
-        supervising.course_id !== courseId ||
-        supervising.class_role !== "supervisor" ||
-        supervising.status === "dropped" ||
-        (targetMember as { gender?: string | null } | null)?.gender !==
-          member.gender
-      ) {
-        return { success: false, error: "غير مصرح" };
-      }
-    }
-
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("enrollments")
       .update({
         ...(input.class_role !== undefined && { class_role: input.class_role }),
@@ -426,18 +378,139 @@ export async function updateEnrollmentDetails(input: {
         updated_at: new Date().toISOString(),
       })
       .eq("id", enrollmentId)
-      .eq("course_id", courseId);
+      .eq("course_id", courseId)
+      .select("class_id")
+      .maybeSingle();
 
     if (error) {
       console.error("Error updating enrollment:", error);
       return { success: false, error: "تعذر تحديث بيانات الملتحق" };
     }
+    if (!data) return { success: false, error: "الملتحق غير موجود" };
 
     revalidateCoursePaths(courseId);
-    if (target.class_id != null) {
-      revalidatePath(
-        `/portal/learning/${courseId}/class/${target.class_id}/supervisor`,
-      );
+    if (data.class_id != null) {
+      revalidatePath(classSupervisorPath(courseId, data.class_id as number));
+    }
+    return { success: true };
+  } catch {
+    return { success: false, error: "غير مصرح" };
+  }
+}
+
+const MAX_WHATSAPP_UPDATES = 300;
+
+/**
+ * Set the WhatsApp group status of one or more participants of a course.
+ * - Course managers (edit on /dashboard/courses): anyone in the course.
+ * - Class supervisors: only their own class, and only members they supervise
+ *   (same gender, as on the supervisor page).
+ * If any participant is not allowed, nothing is changed.
+ */
+export async function updateWhatsappStatuses(input: {
+  course_id: number;
+  enrollment_ids: number[];
+  whatsapp_status: EnrollmentWhatsappStatus;
+  /** Change only those still at this status, e.g. so "invited" never undoes a newer one. */
+  only_from?: EnrollmentWhatsappStatus;
+}): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    const courseId = Number(input.course_id);
+    const ids = [...new Set(input.enrollment_ids.map(Number))];
+    if (
+      !Number.isInteger(courseId) ||
+      ids.length === 0 ||
+      !ids.every(Number.isInteger)
+    ) {
+      return { success: false, error: "بيانات غير صالحة" };
+    }
+    if (ids.length > MAX_WHATSAPP_UPDATES) {
+      return {
+        success: false,
+        error: `يمكن تحديث ${MAX_WHATSAPP_UPDATES} ملتحق كحد أقصى في المرة`,
+      };
+    }
+    if (
+      !isEnrollmentWhatsappStatus(input.whatsapp_status) ||
+      (input.only_from !== undefined &&
+        !isEnrollmentWhatsappStatus(input.only_from))
+    ) {
+      return { success: false, error: "حالة المجموعة غير صالحة" };
+    }
+
+    const session = await getSession();
+    const member = session ? await getMemberForSession(session) : null;
+    if (!member) return { success: false, error: "غير مصرح" };
+
+    const supabase = await createClient();
+    const { data: targets, error: targetsError } = await supabase
+      .from("enrollments")
+      .select("id, class_id, members ( gender )")
+      .eq("course_id", courseId)
+      .in("id", ids);
+    if (targetsError) {
+      console.error("Error fetching enrollments:", targetsError);
+      return { success: false, error: "تعذر تحديث حالة واتساب" };
+    }
+    if (targets.length !== ids.length) {
+      return { success: false, error: "الملتحق غير موجود" };
+    }
+    const classIds = [
+      ...new Set(targets.map((row) => row.class_id as number | null)),
+    ];
+
+    const canManage = await requirePageEdit("/dashboard/courses").then(
+      () => true,
+      () => false,
+    );
+    if (!canManage) {
+      const [classId] = classIds;
+      if (classIds.length !== 1 || classId == null) {
+        return { success: false, error: "غير مصرح" };
+      }
+      const supervising = await getEnrollmentForClass(member.id, classId);
+      const sameGender = targets.every((row) => {
+        const target = Array.isArray(row.members)
+          ? row.members[0]
+          : row.members;
+        return (
+          (target as { gender?: string | null } | null)?.gender ===
+          member.gender
+        );
+      });
+      if (
+        !supervising ||
+        supervising.course_id !== courseId ||
+        supervising.class_role !== "supervisor" ||
+        supervising.status === "dropped" ||
+        !sameGender
+      ) {
+        return { success: false, error: "غير مصرح" };
+      }
+    }
+
+    let update = supabase
+      .from("enrollments")
+      .update({
+        whatsapp_status: input.whatsapp_status,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("course_id", courseId)
+      .in("id", ids);
+    if (input.only_from !== undefined) {
+      update = update.eq("whatsapp_status", input.only_from);
+    }
+    const { error } = await update;
+    if (error) {
+      console.error("Error updating WhatsApp statuses:", error);
+      return { success: false, error: "تعذر تحديث حالة واتساب" };
+    }
+
+    revalidateCoursePaths(courseId);
+    for (const classId of classIds) {
+      if (classId != null) {
+        revalidatePath(classSupervisorPath(courseId, classId));
+      }
     }
     return { success: true };
   } catch {

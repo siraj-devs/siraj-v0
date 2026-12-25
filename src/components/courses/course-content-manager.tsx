@@ -1054,7 +1054,14 @@ export function CourseContentManager({
       />
 
       <ClassEnrollmentsPanel
+        key={selectedClassId}
         courseId={course.id}
+        courseTitle={course.title}
+        groupGenders={(["male", "female"] as const).filter(
+          (gender) =>
+            selectedClassId != null &&
+            Boolean(whatsappLinks[selectedClassId]?.[gender]),
+        )}
         enrollments={classEnrollments}
         contents={classContents}
         completionRowsByEnrollment={completionRowsByEnrollment}

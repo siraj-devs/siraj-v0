@@ -1,22 +1,26 @@
 "use client";
 
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
-import {
-  EnrollmentEditDialog,
-  WHATSAPP_STATUS_STYLE,
-  WhatsappStatusBadge,
-} from "@/components/courses/enrollment-edit-dialog";
 import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
 import { PhoneNumber } from "@/components/courses/participant-contact";
 import {
   ParticipantSortControls,
   learningStateFilterGroup,
 } from "@/components/courses/participant-list-controls";
-import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import {
+  SelectAllRow,
+  SelectParticipant,
+  WhatsappSelectionBar,
+  WhatsappStatusSelect,
+  useWhatsappReminder,
+  whatsappFilterGroup,
+} from "@/components/courses/whatsapp-tracking";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import {
   SearchFilterBar,
   matchesSelection,
+  toggleInList,
 } from "@/components/dashboard/search-filter-bar";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Rosette } from "@/components/islamic-motif";
@@ -29,8 +33,6 @@ import type {
 } from "@/lib/class-supervision";
 import {
   ENROLLMENT_CLASS_ROLE_LABELS,
-  ENROLLMENT_WHATSAPP_STATUSES,
-  ENROLLMENT_WHATSAPP_STATUS_LABELS,
   type EnrollmentClassRole,
   type EnrollmentWhatsappStatus,
 } from "@/lib/course-types";
@@ -42,13 +44,14 @@ import {
   type ParticipantSortKey,
   type SortDir,
 } from "@/lib/participant-list";
+import { phoneMatches } from "@/lib/phone";
 import { progressPercent, type TaskProgress } from "@/lib/tasks/progress";
 import { cn } from "@/lib/utils";
 import {
+  BellRing,
   BookOpen,
   GraduationCap,
   ListTodo,
-  Pencil,
   Route,
   ShieldCheck,
   UserRound,
@@ -80,7 +83,9 @@ function memberState(member: SupervisedMember) {
 
 export function ClassMembersBoard({
   courseId,
+  classId,
   courseTitle,
+  hasGroup,
   thumbnailUrl,
   startsOn,
   learningHref,
@@ -88,7 +93,10 @@ export function ClassMembersBoard({
   board,
 }: {
   courseId: number;
+  classId: number;
   courseTitle: string;
+  /** The class has a WhatsApp group for the members listed here. */
+  hasGroup: boolean;
   thumbnailUrl: string | null;
   startsOn: string;
   learningHref: string | null;
@@ -100,11 +108,12 @@ export function ClassMembersBoard({
   const [stateFilter, setStateFilter] = useState<LearningState[]>([]);
   const [sort, setSort] = useState<ParticipantSortKey>("name");
   const [dir, setDir] = useState<SortDir>(DEFAULT_SORT_DIR.name);
+  const [openId, setOpenId] = useState<number | null>(null);
   const [whatsappFilter, setWhatsappFilter] = useState<
     EnrollmentWhatsappStatus[]
   >([]);
-  const [openId, setOpenId] = useState<number | null>(null);
-  const [editId, setEditId] = useState<number | null>(null);
+  const [picked, setPicked] = useState<number[]>([]);
+  const reminderFor = useWhatsappReminder({ courseId, courseTitle });
   const [menuId, setMenuId] = useState<number | null>(null);
 
   const counts = useMemo(() => {
@@ -118,17 +127,14 @@ export function ClassMembersBoard({
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const digits = needle.replace(/\D/g, "");
     const filtered = board.members.filter((member) => {
+      if (!matchesSelection(whatsappFilter, member.whatsappStatus))
+        return false;
       if (!matchesSelection(roleFilter, member.classRole)) return false;
       if (!matchesSelection(stateFilter, memberState(member))) return false;
-      if (!matchesSelection(whatsappFilter, member.whatsappStatus)) return false;
       if (!needle) return true;
       if (member.name.toLowerCase().includes(needle)) return true;
-      return (
-        digits.length > 0 &&
-        (member.phone ?? "").replace(/\D/g, "").includes(digits)
-      );
+      return phoneMatches(member.phone, needle);
     });
     // "Progress" here is what the meters show: lessons and tasks combined.
     return sortParticipants(filtered, sort, dir, (member) => ({
@@ -157,17 +163,14 @@ export function ClassMembersBoard({
       : (board.members.find((member) => member.enrollmentId === openId) ??
         null);
 
-  const editMember =
-    editId == null
-      ? null
-      : (board.members.find((member) => member.enrollmentId === editId) ??
-        null);
+  const visibleIds = visible.map((member) => member.enrollmentId);
+  const selectedIds = visibleIds.filter((id) => picked.includes(id));
 
   const filtering =
+    whatsappFilter.length > 0 ||
     query.trim() !== "" ||
     roleFilter.length > 0 ||
-    stateFilter.length > 0 ||
-    whatsappFilter.length > 0;
+    stateFilter.length > 0;
 
   function clearFilters() {
     setQuery("");
@@ -281,26 +284,12 @@ export function ClassMembersBoard({
                 },
               ],
             },
-            {
-              title: "مجموعة واتساب",
-              selected: whatsappFilter,
-              onChange: (next) =>
-                setWhatsappFilter(next as EnrollmentWhatsappStatus[]),
-              options: ENROLLMENT_WHATSAPP_STATUSES.map((status) => {
-                const { tone, icon: Icon } = WHATSAPP_STATUS_STYLE[status];
-                return {
-                  key: status,
-                  label: ENROLLMENT_WHATSAPP_STATUS_LABELS[status],
-                  tone,
-                  icon: <Icon className="size-3.5" />,
-                };
-              }),
-            },
             learningStateFilterGroup(
               presentStates,
               stateFilter,
               setStateFilter,
             ),
+            whatsappFilterGroup(whatsappFilter, setWhatsappFilter),
           ]}
         />
 
@@ -315,27 +304,39 @@ export function ClassMembersBoard({
         )}
 
         {visible.length > 0 ? (
-          <ol className="rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
-            {visible.map((member) => (
-              <MemberItem
-                key={member.enrollmentId}
-                member={member}
-                isViewer={member.memberId === viewerId}
-                tasksUnavailable={board.tasksUnavailable}
-                onOpenJourney={() => setOpenId(member.enrollmentId)}
-                onEdit={() => setEditId(member.enrollmentId)}
-                menuOpen={menuId === member.enrollmentId}
-                onToggleMenu={() =>
-                  setMenuId((current) =>
-                    current === member.enrollmentId
-                      ? null
-                      : member.enrollmentId,
-                  )
-                }
-                onCloseMenu={() => setMenuId(null)}
-              />
-            ))}
-          </ol>
+          <div className="overflow-hidden rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
+            <SelectAllRow
+              visibleIds={visibleIds}
+              selectedIds={selectedIds}
+              onSelect={setPicked}
+            />
+            <ol>
+              {visible.map((member) => (
+                <MemberItem
+                  key={member.enrollmentId}
+                  courseId={courseId}
+                  member={member}
+                  selected={selectedIds.includes(member.enrollmentId)}
+                  onSelect={() =>
+                    setPicked(toggleInList(selectedIds, member.enrollmentId))
+                  }
+                  onRemind={reminderFor({ ...member, classId, hasGroup })}
+                  isViewer={member.memberId === viewerId}
+                  tasksUnavailable={board.tasksUnavailable}
+                  onOpenJourney={() => setOpenId(member.enrollmentId)}
+                  menuOpen={menuId === member.enrollmentId}
+                  onToggleMenu={() =>
+                    setMenuId((current) =>
+                      current === member.enrollmentId
+                        ? null
+                        : member.enrollmentId,
+                    )
+                  }
+                  onCloseMenu={() => setMenuId(null)}
+                />
+              ))}
+            </ol>
+          </div>
         ) : (
           <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center">
             <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -346,7 +347,7 @@ export function ClassMembersBoard({
             </p>
             <p className="mt-1 max-w-sm text-sm text-muted-foreground">
               {filtering
-                ? "جرّب اسمًا آخر أو امسح الفلاتر."
+                ? "لا أحد يطابق البحث والفلاتر الحالية."
                 : "يظهر هنا كل من يلتحق بهذه الدفعة."}
             </p>
             {filtering && (
@@ -357,11 +358,17 @@ export function ClassMembersBoard({
                 className="mt-5"
                 onClick={clearFilters}
               >
-                مسح الفلاتر
+                عرض الجميع
               </Button>
             )}
           </div>
         )}
+
+        <WhatsappSelectionBar
+          courseId={courseId}
+          selectedIds={selectedIds}
+          onSelect={setPicked}
+        />
       </section>
 
       {journeyMember && (
@@ -371,38 +378,32 @@ export function ClassMembersBoard({
           onClose={() => setOpenId(null)}
         />
       )}
-
-      {editMember && (
-        <EnrollmentEditDialog
-          key={editMember.enrollmentId}
-          courseId={courseId}
-          enrollmentId={editMember.enrollmentId}
-          name={editMember.name}
-          classRole={editMember.classRole}
-          whatsappStatus={editMember.whatsappStatus}
-          canEditRole={false}
-          onClose={() => setEditId(null)}
-        />
-      )}
     </div>
   );
 }
 
 function MemberItem({
+  courseId,
+  selected,
+  onSelect,
+  onRemind,
   member,
   isViewer,
   tasksUnavailable,
   onOpenJourney,
-  onEdit,
   menuOpen,
   onToggleMenu,
   onCloseMenu,
 }: {
+  courseId: number;
+  selected: boolean;
+  onSelect: () => void;
+  /** Null when there is nothing to remind them about. */
+  onRemind: (() => void) | null;
   member: SupervisedMember;
   isViewer: boolean;
   tasksUnavailable: boolean;
   onOpenJourney: () => void;
-  onEdit: () => void;
   menuOpen: boolean;
   onToggleMenu: () => void;
   onCloseMenu: () => void;
@@ -411,6 +412,11 @@ function MemberItem({
 
   const identity = (
     <div className="flex min-w-0 items-center gap-3">
+      <SelectParticipant
+        name={member.name}
+        checked={selected}
+        onChange={onSelect}
+      />
       <RemoteAvatar
         src={member.avatar}
         alt=""
@@ -438,7 +444,7 @@ function MemberItem({
           >
             {member.name}
           </p>
-{member.classRole === "supervisor" && (
+          {member.classRole === "supervisor" && (
             <span
               title={ENROLLMENT_CLASS_ROLE_LABELS.supervisor}
               className="shrink-0 text-amber-600"
@@ -457,7 +463,6 @@ function MemberItem({
               label="منسحب"
             />
           )}
-          <WhatsappStatusBadge status={member.whatsappStatus} />
           {isViewer && <Badge variant="muted">أنت</Badge>}
         </div>
         <PhoneNumber
@@ -490,12 +495,16 @@ function MemberItem({
       onToggle={onToggleMenu}
       onClose={onCloseMenu}
       items={[
-        {
-          key: "edit",
-          label: "تعديل حالة واتساب",
-          icon: <Pencil className="size-3.5" />,
-          onClick: onEdit,
-        },
+        ...(onRemind
+          ? [
+              {
+                key: "remind",
+                label: "تذكير واتساب",
+                icon: <BellRing className="size-3.5" />,
+                onClick: onRemind,
+              },
+            ]
+          : []),
         {
           key: "journey",
           label: "مسار الدروس",
@@ -510,15 +519,28 @@ function MemberItem({
     <li
       className={cn(
         "border-b border-border/60 last:border-b-0",
-        isViewer && "bg-primary/5",
+        (isViewer || selected) && "bg-primary/5",
         dropped && "bg-muted/30",
       )}
     >
-      <div className="relative flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:gap-8">
+      <div className="relative flex flex-col gap-4 px-4 py-4 sm:px-6 lg:flex-row lg:items-center lg:gap-6">
         <div className="min-w-0 pe-12 lg:flex-1 lg:pe-0">{identity}</div>
-        <div className="lg:w-80 lg:shrink-0">{meters}</div>
-        {/* Top corner on small screens, end of the row on large ones. */}
-        <div className="absolute end-4 top-4 sm:end-6 lg:static lg:shrink-0">
+        {/* Its own column, so statuses can be scanned down the list. */}
+        <div className="flex items-center justify-between gap-3 lg:w-32 lg:shrink-0 lg:justify-end">
+          <span className="text-xs text-muted-foreground lg:sr-only">
+            مجموعة واتساب
+          </span>
+          <WhatsappStatusSelect
+            courseId={courseId}
+            enrollmentId={member.enrollmentId}
+            name={member.name}
+            status={member.whatsappStatus}
+          />
+        </div>
+        <div className="lg:w-72 lg:shrink-0">{meters}</div>
+        {/* Top corner on small screens; on large ones a fixed-width column, so
+            the meters line up whether or not there is a reminder button. */}
+        <div className="absolute end-4 top-4 sm:end-6 lg:static lg:flex lg:w-20 lg:shrink-0 lg:justify-end">
           {actions}
         </div>
       </div>

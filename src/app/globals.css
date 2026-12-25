@@ -166,10 +166,15 @@
  * overflow-x: clip, so the viewport keeps its scrollbar while locked and that
  * margin only narrows the page, shifting <main>. Scroll is still blocked by the
  * library's wheel/touch handlers. `html body` outranks its injected style.
+ *
+ * Its overflow: hidden is undone too. With that clip on <html> it would turn
+ * <body> into a scroll container, and sticky elements would drop to the end of
+ * the page while a dropdown is open, taking the dropdown with them.
  */
 html body[data-scroll-locked] {
   margin-right: 0 !important;
   margin-left: 0 !important;
+  overflow: visible !important;
 }
 
 /*

@@ -3,6 +3,7 @@
 import { submitExam, type ExamAnswerPayload } from "@/app/actions/courses";
 import { ProgressRing } from "@/components/courses/course-ui";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -424,9 +425,7 @@ export function ExamViewer({
                               "hover:border-primary/30 hover:bg-muted/40",
                           )}
                         >
-                          <input
-                            type="checkbox"
-                            className="size-4 shrink-0 accent-primary"
+                          <Checkbox
                             checked={active}
                             disabled={readOnly}
                             onChange={() => setChoice(question, option.id)}

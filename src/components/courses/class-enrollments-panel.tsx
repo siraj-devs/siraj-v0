@@ -1,11 +1,7 @@
 "use client";
 
 import { StarRating } from "@/components/courses/course-ui";
-import {
-  EnrollmentEditDialog,
-  WHATSAPP_STATUS_STYLE,
-  WhatsappStatusBadge,
-} from "@/components/courses/enrollment-edit-dialog";
+import { EnrollmentEditDialog } from "@/components/courses/enrollment-edit-dialog";
 import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
 import {
   CopyButton,
@@ -16,10 +12,19 @@ import {
   ParticipantSortControls,
   learningStateFilterGroup,
 } from "@/components/courses/participant-list-controls";
+import {
+  SelectAllRow,
+  SelectParticipant,
+  WhatsappSelectionBar,
+  WhatsappStatusSelect,
+  useWhatsappReminder,
+  whatsappFilterGroup,
+} from "@/components/courses/whatsapp-tracking";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import {
   SearchFilterBar,
   matchesSelection,
+  toggleInList,
 } from "@/components/dashboard/search-filter-bar";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { RemoteAvatar } from "@/components/remote-avatar";
@@ -27,8 +32,6 @@ import { Button } from "@/components/ui/button";
 import { formatInstant } from "@/lib/course-schedule";
 import {
   ENROLLMENT_CLASS_ROLE_LABELS,
-  ENROLLMENT_WHATSAPP_STATUSES,
-  ENROLLMENT_WHATSAPP_STATUS_LABELS,
   type CourseContent,
   type CourseEnrollmentWithMember,
   type EnrollmentClassRole,
@@ -47,9 +50,11 @@ import {
   type ParticipantSortKey,
   type SortDir,
 } from "@/lib/participant-list";
+import { phoneMatches } from "@/lib/phone";
 import { MEMBER_GENDER_LABELS, type MemberGender } from "@/lib/profile-fields";
 import { cn } from "@/lib/utils";
 import {
+  BellRing,
   CalendarClock,
   Mars,
   Pencil,
@@ -64,15 +69,13 @@ import {
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
-const GENDER_ICON: Record<MemberGender, { icon: LucideIcon; className: string }> =
-  {
-    male: { icon: Mars, className: "text-sky-600" },
-    female: { icon: Venus, className: "text-rose-600" },
-  };
-
-function phoneMatches(phone: string | null, digits: string) {
-  return digits.length > 0 && (phone ?? "").replace(/\D/g, "").includes(digits);
-}
+const GENDER_ICON: Record<
+  MemberGender,
+  { icon: LucideIcon; className: string }
+> = {
+  male: { icon: Mars, className: "text-sky-600" },
+  female: { icon: Venus, className: "text-rose-600" },
+};
 
 /** Learning state from the enrollment, the same rule as the supervisor page. */
 function enrollmentState(enrollment: CourseEnrollmentWithMember) {
@@ -85,6 +88,8 @@ function enrollmentState(enrollment: CourseEnrollmentWithMember) {
 /** "الملتحقون" section of the dashboard course page, for the selected class. */
 export function ClassEnrollmentsPanel({
   courseId,
+  courseTitle,
+  groupGenders,
   enrollments,
   contents,
   completionRowsByEnrollment,
@@ -95,6 +100,9 @@ export function ClassEnrollmentsPanel({
   onEnroll,
 }: {
   courseId: number;
+  courseTitle: string;
+  /** Genders whose WhatsApp group link is set for this class. */
+  groupGenders: MemberGender[];
   enrollments: CourseEnrollmentWithMember[];
   /** The selected class's lessons and exams, in course order. */
   contents: CourseContent[];
@@ -115,6 +123,8 @@ export function ClassEnrollmentsPanel({
   const [whatsappFilter, setWhatsappFilter] = useState<
     EnrollmentWhatsappStatus[]
   >([]);
+  const [picked, setPicked] = useState<number[]>([]);
+  const reminderFor = useWhatsappReminder({ courseId, courseTitle });
   const [journeyId, setJourneyId] = useState<number | null>(null);
   const [editId, setEditId] = useState<number | null>(null);
   const [menuId, setMenuId] = useState<number | null>(null);
@@ -151,12 +161,11 @@ export function ClassEnrollmentsPanel({
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const digits = needle.replace(/\D/g, "");
     const filtered = enrollments.filter((item) => {
+      if (!matchesSelection(whatsappFilter, item.whatsapp_status)) return false;
       const role = item.class_role ?? "participant";
       if (!matchesSelection(roleFilter, role)) return false;
       if (!matchesSelection(stateFilter, enrollmentState(item))) return false;
-      if (!matchesSelection(whatsappFilter, item.whatsapp_status)) return false;
       if (
         genderFilter.length > 0 &&
         (item.member.gender == null ||
@@ -167,7 +176,7 @@ export function ClassEnrollmentsPanel({
       if (!needle) return true;
       return (
         item.member.name.toLowerCase().includes(needle) ||
-        phoneMatches(item.member.phone, digits)
+        phoneMatches(item.member.phone, needle)
       );
     });
     return sortParticipants(filtered, sort, dir, (item) => ({
@@ -186,12 +195,15 @@ export function ClassEnrollmentsPanel({
     dir,
   ]);
 
+  const visibleIds = visible.map((item) => item.id);
+  const selectedIds = visibleIds.filter((id) => picked.includes(id));
+
   const filtering =
+    whatsappFilter.length > 0 ||
     query.trim() !== "" ||
     roleFilter.length > 0 ||
     genderFilter.length > 0 ||
-    stateFilter.length > 0 ||
-    whatsappFilter.length > 0;
+    stateFilter.length > 0;
 
   function resetFilters() {
     setRoleFilter([]);
@@ -285,21 +297,7 @@ export function ClassEnrollmentsPanel({
               stateFilter,
               setStateFilter,
             ),
-            {
-              title: "مجموعة واتساب",
-              selected: whatsappFilter,
-              onChange: (next) =>
-                setWhatsappFilter(next as EnrollmentWhatsappStatus[]),
-              options: ENROLLMENT_WHATSAPP_STATUSES.map((status) => {
-                const { tone, icon: Icon } = WHATSAPP_STATUS_STYLE[status];
-                return {
-                  key: status,
-                  label: ENROLLMENT_WHATSAPP_STATUS_LABELS[status],
-                  tone,
-                  icon: <Icon className="size-3.5" />,
-                };
-              }),
-            },
+            whatsappFilterGroup(whatsappFilter, setWhatsappFilter),
             {
               title: "الجنس",
               selected: genderFilter,
@@ -329,6 +327,11 @@ export function ClassEnrollmentsPanel({
         // The outer box owns the border and corners and clips; the inner one
         // scrolls, so the scrollbar stays inside the rounded frame.
         <div className="overflow-hidden rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
+          <SelectAllRow
+            visibleIds={visibleIds}
+            selectedIds={selectedIds}
+            onSelect={setPicked}
+          />
           <div
             role="region"
             aria-label="قائمة الملتحقين"
@@ -339,7 +342,23 @@ export function ClassEnrollmentsPanel({
               {visible.map((enrollment) => (
                 <EnrollmentItem
                   key={enrollment.id}
+                  courseId={courseId}
                   enrollment={enrollment}
+                  selected={selectedIds.includes(enrollment.id)}
+                  onSelect={() =>
+                    setPicked(toggleInList(selectedIds, enrollment.id))
+                  }
+                  onRemind={reminderFor({
+                    enrollmentId: enrollment.id,
+                    classId: enrollment.class_id,
+                    name: enrollment.member.name,
+                    phone: enrollment.member.phone,
+                    status: enrollment.status,
+                    whatsappStatus: enrollment.whatsapp_status,
+                    hasGroup:
+                      enrollment.member.gender != null &&
+                      groupGenders.includes(enrollment.member.gender),
+                  })}
                   journey={journeys.get(enrollment.id) ?? []}
                   rating={ratingsByMember[enrollment.member_id]}
                   menuOpen={menuId === enrollment.id}
@@ -366,7 +385,7 @@ export function ClassEnrollmentsPanel({
           </p>
           <p className="mt-1 max-w-sm text-sm text-muted-foreground">
             {filtering
-              ? "جرّب اسمًا آخر أو امسح الفلاتر."
+              ? "لا أحد يطابق البحث والفلاتر الحالية."
               : "يظهر هنا كل من يلتحق بهذه الدفعة."}
           </p>
           {filtering && (
@@ -377,11 +396,17 @@ export function ClassEnrollmentsPanel({
               className="mt-5"
               onClick={clearFilters}
             >
-              مسح الفلاتر
+              عرض الجميع
             </Button>
           )}
         </div>
       )}
+
+      <WhatsappSelectionBar
+        courseId={courseId}
+        selectedIds={selectedIds}
+        onSelect={setPicked}
+      />
 
       {journeyEnrollment && (
         <LessonJourneyDialog
@@ -399,7 +424,6 @@ export function ClassEnrollmentsPanel({
           name={editEnrollment.member.name}
           classRole={editEnrollment.class_role ?? "participant"}
           whatsappStatus={editEnrollment.whatsapp_status}
-          canEditRole
           onClose={() => setEditId(null)}
         />
       )}
@@ -408,6 +432,10 @@ export function ClassEnrollmentsPanel({
 }
 
 function EnrollmentItem({
+  courseId,
+  selected,
+  onSelect,
+  onRemind,
   enrollment,
   journey,
   rating,
@@ -417,6 +445,11 @@ function EnrollmentItem({
   onEdit,
   onOpenJourney,
 }: {
+  courseId: number;
+  selected: boolean;
+  onSelect: () => void;
+  /** Null when there is nothing to remind them about. */
+  onRemind: (() => void) | null;
   enrollment: CourseEnrollmentWithMember;
   journey: JourneyStep[];
   rating: number | undefined;
@@ -440,9 +473,19 @@ function EnrollmentItem({
   const lessonCount = completed.length - examCount;
 
   return (
-    <li className="border-b border-border/60 px-4 py-4 last:border-b-0 sm:px-6">
+    <li
+      className={cn(
+        "border-b border-border/60 px-4 py-4 last:border-b-0 sm:px-6",
+        selected && "bg-primary/5",
+      )}
+    >
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:gap-4">
         <div className="flex min-w-0 items-center gap-3 lg:flex-1">
+          <SelectParticipant
+            name={member.name}
+            checked={selected}
+            onChange={onSelect}
+          />
           <Link
             href={profileHref}
             tabIndex={-1}
@@ -464,7 +507,7 @@ function EnrollmentItem({
             <div className="flex min-w-0 items-center gap-1.5">
               <Link
                 href={profileHref}
-                className="min-w-0 break-words font-kufam text-lg leading-snug text-foreground transition-colors hover:text-primary"
+                className="min-w-0 font-kufam text-lg leading-snug break-words text-foreground transition-colors hover:text-primary"
               >
                 {member.name}
               </Link>
@@ -512,7 +555,6 @@ function EnrollmentItem({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
-          <WhatsappStatusBadge status={enrollment.whatsapp_status} />
           {rating && <StarRating value={rating} />}
           {stateKey === "in_progress" && (
             <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
@@ -525,27 +567,48 @@ function EnrollmentItem({
             icon={<StateIcon className="size-4" aria-hidden />}
             label={state.label}
           />
-          <ListRowActions
-            ariaLabel={`خيارات ${member.name}`}
-            menuPlacement="down"
-            open={menuOpen}
-            onToggle={onToggleMenu}
-            onClose={onCloseMenu}
-            items={[
-              {
-                key: "edit",
-                label: "تعديل",
-                icon: <Pencil className="size-3.5" />,
-                onClick: onEdit,
-              },
-              {
-                key: "journey",
-                label: "مسار الدروس",
-                icon: <Route className="size-3.5" />,
-                onClick: onOpenJourney,
-              },
-            ]}
-          />
+          {/* Fixed columns, so rows line up with or without a reminder. */}
+          <div className="flex lg:w-32 lg:shrink-0 lg:justify-end">
+            <WhatsappStatusSelect
+              courseId={courseId}
+              enrollmentId={enrollment.id}
+              name={member.name}
+              status={enrollment.whatsapp_status}
+            />
+          </div>
+          <div className="flex lg:w-32 lg:shrink-0 lg:justify-end">
+            <ListRowActions
+              ariaLabel={`خيارات ${member.name}`}
+              menuPlacement="down"
+              open={menuOpen}
+              onToggle={onToggleMenu}
+              onClose={onCloseMenu}
+              items={[
+                ...(onRemind
+                  ? [
+                      {
+                        key: "remind",
+                        label: "تذكير واتساب",
+                        icon: <BellRing className="size-3.5" />,
+                        onClick: onRemind,
+                      },
+                    ]
+                  : []),
+                {
+                  key: "edit",
+                  label: "تعديل",
+                  icon: <Pencil className="size-3.5" />,
+                  onClick: onEdit,
+                },
+                {
+                  key: "journey",
+                  label: "مسار الدروس",
+                  icon: <Route className="size-3.5" />,
+                  onClick: onOpenJourney,
+                },
+              ]}
+            />
+          </div>
         </div>
       </div>
     </li>

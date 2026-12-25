@@ -5,6 +5,7 @@ import { PublishStatusField } from "@/components/dashboard/publish-status-field"
 import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-field";
 import { ThumbnailField } from "@/components/dashboard/thumbnail-field";
 import { Input } from "@/components/ui/input";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import type { CourseAclMemberOption, CourseVisibility } from "@/lib/course-types";
 import { VISIBILITY_LABELS } from "@/lib/course-types";
@@ -156,8 +157,7 @@ export function CourseFormDialog({
                         {MEMBER_ROLE_LABELS[m.role]}
                       </span>
                     </span>
-                    <input
-                      type="checkbox"
+                    <Checkbox
                       checked={form.allowedMemberIds.includes(m.id)}
                       onChange={() => onToggleMember(m.id)}
                     />

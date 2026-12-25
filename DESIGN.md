@@ -181,6 +181,7 @@ Close / kebab buttons: `rounded-lg p-1.5 text-muted-foreground hover:bg-muted ho
 - `Textarea`: same, `min-h-[60px]`.
 - `SelectContent`: `rounded-md border shadow-md`. Items are `py-3 rounded-md`, `hover:bg-primary/5`, `focus:bg-primary/10`, checked `bg-primary/15`.
 - `Switch`: `h-5 w-9 rounded-full`, on `bg-primary`, off `bg-input`, with an RTL-aware thumb.
+- `Checkbox`: `size-5 rounded-md`, on `bg-primary` with a dark check, `indeterminate` for a partly selected list. Use it instead of a bare `<input type="checkbox">`.
 - `Label` above the field; group related fields in a `FormSection`.
 - **(suggested)** Error text: `text-xs text-destructive` under the field, with `aria-invalid` + `border-destructive` on the input. Submit errors go to a toast (Arabic message from the server action's `error`).
 
@@ -333,7 +334,7 @@ Tailwind default breakpoints. Most adaptations happen at `sm` (640px) and `md` (
 - Status: `StatusBadge tone="emerald|amber|violet|sky|rose|slate"`.
 
 ### Reuse before you build
-`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `LayoutToggle`, `ConfirmDeleteModal`.
+`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `LayoutToggle`, `ConfirmDeleteModal`.
 
 ### Example prompts
 - *New dashboard manager:* "Build `/dashboard/<x>` like `members-manager.tsx`: a `DashboardHeader` with Arabic eyebrow, title and description, a gold primary 'إضافة' (add) button, and 3 stat tiles that act as filters. Then a `DashboardToolbar` with search, filter groups using status tones, and a list/grid toggle. Rows show a Kufam title, a `text-sm text-muted-foreground` meta line, a `StatusBadge`, and `ListRowActions` (edit / delete). Create and edit go through a `FormDialog` with `FormSection` groups."

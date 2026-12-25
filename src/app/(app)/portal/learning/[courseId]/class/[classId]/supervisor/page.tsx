@@ -1,4 +1,5 @@
 import { ClassMembersBoard } from "@/components/courses/class-members-board";
+import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import { getClassSupervisionBoard } from "@/lib/class-supervision";
 import { formatClassDate, hasLearningStarted } from "@/lib/course-schedule";
 import {
@@ -52,18 +53,23 @@ export default async function ClassMembersPage({
   const courseClass = classes.find((item) => item.id === classId);
   if (!courseClass) notFound();
 
-  const board = await getClassSupervisionBoard({
-    courseId: id,
-    classId,
-    learningStartsAt: courseClass.learning_starts_at,
-    viewerGender: member.gender,
-  });
+  const [board, groupClassIds] = await Promise.all([
+    getClassSupervisionBoard({
+      courseId: id,
+      classId,
+      learningStartsAt: courseClass.learning_starts_at,
+      viewerGender: member.gender,
+    }),
+    getClassIdsWithWhatsappGroup([classId], member.gender),
+  ]);
 
   return (
     <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col py-10 pb-16 md:py-14">
       <ClassMembersBoard
         courseId={id}
+        classId={classId}
         courseTitle={course.title}
+        hasGroup={groupClassIds.has(classId)}
         thumbnailUrl={course.thumbnail_url}
         startsOn={formatClassDate(courseClass.learning_starts_at)}
         learningHref={
