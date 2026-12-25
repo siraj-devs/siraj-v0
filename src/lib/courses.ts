@@ -717,7 +717,7 @@ export async function getMemberLearning(
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, member_id, course_id, class_id, progress_percentage, status, class_role, created_at, updated_at, courses ( id, title, description, thumbnail_url ), course_classes ( id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, created_at )",
+      "id, member_id, course_id, class_id, progress_percentage, status, class_role, whatsapp_status, created_at, updated_at, courses ( id, title, description, thumbnail_url ), course_classes ( id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, created_at )",
     )
     .eq("member_id", memberId)
     .order("created_at", { ascending: false });

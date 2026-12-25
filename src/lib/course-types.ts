@@ -20,6 +20,7 @@ export type EnrollmentClassRole = "participant" | "supervisor";
 export const ENROLLMENT_WHATSAPP_STATUSES = [
   "not_invited",
   "invited",
+  "link_opened",
   "joined",
 ] as const;
 export type EnrollmentWhatsappStatus =
@@ -31,6 +32,7 @@ export const ENROLLMENT_WHATSAPP_STATUS_LABELS: Record<
 > = {
   not_invited: "لم يُدعَ",
   invited: "مدعو",
+  link_opened: "فتح الرابط",
   joined: "انضم",
 };
 

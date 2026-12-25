@@ -70,6 +70,7 @@ import {
 } from "@/lib/course-types";
 import type { ContentCompletionRow } from "@/lib/lesson-journey";
 import type { ClassTask, TaskCompletion } from "@/lib/tasks/types";
+import type { ClassWhatsappLinks } from "@/lib/whatsapp-group-link";
 import {
   Book,
   CalendarDays,
@@ -114,6 +115,7 @@ export function CourseContentManager({
   members = [],
   completionRowsByEnrollment = {},
   taskBoard,
+  whatsappLinks,
 }: {
   course: CourseWithMeta;
   contents: CourseContent[];
@@ -124,6 +126,7 @@ export function CourseContentManager({
   members?: MemberProfile[];
   /** Lesson completion and exam rows keyed by enrollment id. */
   completionRowsByEnrollment?: Record<number, ContentCompletionRow[]>;
+  whatsappLinks: Record<number, ClassWhatsappLinks>;
   taskBoard: {
     today: string;
     tasks: ClassTask[];
@@ -640,6 +643,7 @@ export function CourseContentManager({
         selectedId={selectedClassId}
         onSelect={setSelectedClassId}
         summaries={classSummaries}
+        whatsappLinks={whatsappLinks}
       />
 
       <div className="space-y-8 rounded-3xl border border-border/70 bg-background/40 p-4 sm:p-6">

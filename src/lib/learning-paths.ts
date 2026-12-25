@@ -14,6 +14,11 @@ export function classLeaderboardPath(courseId: number, classId: number) {
   return `/portal/learning/${courseId}/class/${classId}/leaderboard`;
 }
 
+/** Checks enrollment, then redirects to the class's WhatsApp group. */
+export function classWhatsappGroupPath(courseId: number, classId: number) {
+  return `/portal/learning/${courseId}/class/${classId}/whatsapp`;
+}
+
 /** Class members and their progress; supervisors only. */
 export function classSupervisorPath(courseId: number, classId: number) {
   return `/portal/learning/${courseId}/class/${classId}/supervisor`;

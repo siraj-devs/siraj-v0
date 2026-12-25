@@ -7,6 +7,8 @@ import {
 } from "@/app/actions/courses";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { FormDialog } from "@/components/dashboard/form-dialog";
+import { FormSection } from "@/components/dashboard/form-section";
+import { SocialIcon } from "@/components/social-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,10 +18,29 @@ import {
   isClassOpen,
   type CourseClass,
 } from "@/lib/course-schedule";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import {
+  EMPTY_WHATSAPP_LINKS,
+  type ClassWhatsappLinks,
+} from "@/lib/whatsapp-group-link";
+import { Mars, Pencil, Plus, Trash2, Venus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
 import { toast } from "sonner";
+
+const WHATSAPP_FIELDS = [
+  {
+    gender: "male",
+    label: "رابط مجموعة الرجال",
+    icon: Mars,
+    iconClassName: "text-sky-600",
+  },
+  {
+    gender: "female",
+    label: "رابط مجموعة النساء",
+    icon: Venus,
+    iconClassName: "text-rose-600",
+  },
+] as const;
 
 export function CourseClassesPanel({
   courseId,
@@ -27,6 +48,7 @@ export function CourseClassesPanel({
   selectedId,
   onSelect,
   summaries = {},
+  whatsappLinks,
 }: {
   courseId: number;
   classes: CourseClass[];
@@ -36,12 +58,14 @@ export function CourseClassesPanel({
     number,
     { lessons: number; exams: number; participants: number }
   >;
+  whatsappLinks: Record<number, ClassWhatsappLinks>;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState<CourseClass | null>(null);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<CourseClass | null>(null);
+  const [links, setLinks] = useState(EMPTY_WHATSAPP_LINKS);
   const [registrationOpensOn, setRegistrationOpensOn] = useState("");
   const [registrationClosesOn, setRegistrationClosesOn] = useState("");
   const [learningStartsAt, setLearningStartsAt] = useState("");
@@ -51,6 +75,7 @@ export function CourseClassesPanel({
     setRegistrationOpensOn("");
     setRegistrationClosesOn("");
     setLearningStartsAt("");
+    setLinks(EMPTY_WHATSAPP_LINKS);
     setOpen(true);
   }
 
@@ -59,6 +84,7 @@ export function CourseClassesPanel({
     setRegistrationOpensOn(courseClass.registration_opens_on.slice(0, 10));
     setRegistrationClosesOn(courseClass.registration_closes_on.slice(0, 10));
     setLearningStartsAt(courseClass.learning_starts_at.slice(0, 10));
+    setLinks(whatsappLinks[courseClass.id] ?? EMPTY_WHATSAPP_LINKS);
     setOpen(true);
   }
 
@@ -78,6 +104,7 @@ export function CourseClassesPanel({
           registration_opens_on: registrationOpensOn,
           registration_closes_on: registrationClosesOn,
           learning_starts_at: learningStartsAt,
+          whatsapp_links: links,
         });
         if (!result.success) {
           toast.error(result.error);
@@ -89,6 +116,7 @@ export function CourseClassesPanel({
           registration_opens_on: registrationOpensOn,
           registration_closes_on: registrationClosesOn,
           learning_starts_at: learningStartsAt,
+          whatsapp_links: links,
         });
         if (!result.success) {
           toast.error(result.error);
@@ -146,6 +174,9 @@ export function CourseClassesPanel({
             .map(({ courseClass, number }) => {
             const selected = courseClass.id === selectedId;
             const openNow = isClassOpen(courseClass);
+            const saved = whatsappLinks[courseClass.id];
+            const linkCount = [saved?.male, saved?.female].filter(Boolean)
+              .length;
             return (
               <li key={courseClass.id}>
                 <div
@@ -184,6 +215,8 @@ export function CourseClassesPanel({
                       {summaries[courseClass.id]?.exams ?? 0} تقويمات
                       {" · "}
                       {summaries[courseClass.id]?.participants ?? 0} ملتحقون
+                      {" · "}
+                      روابط واتساب {linkCount} من 2
                     </p>
                   </button>
                   <div className="flex shrink-0 items-center">
@@ -220,7 +253,7 @@ export function CourseClassesPanel({
       {open && (
         <FormDialog
           title={editing ? "تعديل الدفعة" : "دفعة جديدة"}
-          description="حدد فترة التسجيل وبداية التعلم."
+          description="حدد فترة التسجيل وبداية التعلم ومجموعتي واتساب."
           onClose={closeForm}
           onSubmit={onSubmit}
           pending={pending}
@@ -263,6 +296,47 @@ export function CourseClassesPanel({
               onChange={(event) => setLearningStartsAt(event.target.value)}
             />
           </div>
+          <FormSection
+            icon={
+              <span aria-hidden>
+                <SocialIcon label="whatsapp" title="" />
+              </span>
+            }
+            title="مجموعتا واتساب"
+            hint="اختياري. يظهر لكل ملتحق زر مجموعته فقط."
+          >
+            {WHATSAPP_FIELDS.map(
+              ({ gender, label, icon: Icon, iconClassName }) => (
+                <div key={gender} className="space-y-2">
+                  <Label
+                    htmlFor={`class-whatsapp-${gender}`}
+                    className="flex items-center gap-1.5"
+                  >
+                    <Icon className={`size-4 ${iconClassName}`} aria-hidden />
+                    {label}
+                  </Label>
+                  <Input
+                    id={`class-whatsapp-${gender}`}
+                    inputMode="url"
+                    dir="ltr"
+                    autoComplete="off"
+                    placeholder="https://chat.whatsapp.com/…"
+                    value={links[gender]}
+                    onChange={(event) =>
+                      setLinks((current) => ({
+                        ...current,
+                        [gender]: event.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              ),
+            )}
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-6 text-amber-900">
+              فعّل «الموافقة على الأعضاء الجدد» في إعدادات كل مجموعة، حتى لا
+              ينضم أحد بالرابط وحده إن تسرّب.
+            </p>
+          </FormSection>
         </FormDialog>
       )}
 

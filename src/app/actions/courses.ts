@@ -41,6 +41,7 @@ import {
 import { getMemberForSession, isMemberProfileComplete } from "@/lib/members";
 import type { MemberRole } from "@/lib/member-role";
 import { MEMBER_ROLE_ORDER } from "@/lib/member-role";
+import type { MemberGender } from "@/lib/profile-fields";
 import { getSession } from "@/lib/session";
 import { requirePageAccess, requirePageEdit } from "@/lib/auth-guards";
 import {
@@ -51,6 +52,10 @@ import {
   type DurationUnit,
 } from "@/lib/course-schedule";
 import { createClient } from "@/lib/supabase/server";
+import {
+  parseWhatsappGroupLink,
+  type ClassWhatsappLinks,
+} from "@/lib/whatsapp-group-link";
 import { revalidatePath } from "next/cache";
 
 async function learningBlockedReason(enrollment: Enrollment) {
@@ -1545,17 +1550,89 @@ function parseClassWindow(input: {
   };
 }
 
+type ParsedWhatsappLinks = {
+  rows: { gender: MemberGender; invite_url: string }[];
+  /** Genders left empty: their saved link is removed. */
+  removed: MemberGender[];
+};
+
+function parseClassWhatsappLinks(
+  links: ClassWhatsappLinks,
+): ({ ok: true } & ParsedWhatsappLinks) | { ok: false; error: string } {
+  const rows: ParsedWhatsappLinks["rows"] = [];
+  const removed: MemberGender[] = [];
+  for (const gender of ["male", "female"] as const) {
+    const value = links[gender].trim();
+    if (!value) {
+      removed.push(gender);
+      continue;
+    }
+    const inviteUrl = parseWhatsappGroupLink(value);
+    if (!inviteUrl) {
+      return {
+        ok: false,
+        error:
+          gender === "male"
+            ? "رابط مجموعة الرجال غير صالح"
+            : "رابط مجموعة النساء غير صالح",
+      };
+    }
+    rows.push({ gender, invite_url: inviteUrl });
+  }
+  if (rows.length === 2 && rows[0].invite_url === rows[1].invite_url) {
+    return { ok: false, error: "الرابطان متطابقان، ولكل مجموعة رابطها" };
+  }
+  return { ok: true, rows, removed };
+}
+
+/** Callers must check edit access and that the class exists. */
+async function writeClassWhatsappLinks(
+  classId: number,
+  { rows, removed }: ParsedWhatsappLinks,
+): Promise<boolean> {
+  const supabase = await createClient();
+  if (rows.length > 0) {
+    const { error } = await supabase.from("class_whatsapp_groups").upsert(
+      rows.map((row) => ({
+        ...row,
+        class_id: classId,
+        updated_at: new Date().toISOString(),
+      })),
+      { onConflict: "class_id,gender" },
+    );
+    if (error) {
+      console.error("Error saving WhatsApp links:", error);
+      return false;
+    }
+  }
+  if (removed.length > 0) {
+    const { error } = await supabase
+      .from("class_whatsapp_groups")
+      .delete()
+      .eq("class_id", classId)
+      .in("gender", removed);
+    if (error) {
+      console.error("Error removing WhatsApp links:", error);
+      return false;
+    }
+  }
+  return true;
+}
+
 export async function createCourseClass(input: {
   course_id: number;
   registration_opens_on: string;
   registration_closes_on: string;
   learning_starts_at: string;
+  whatsapp_links: ClassWhatsappLinks;
 }): Promise<{ success: true; id: number } | { success: false; error: string }> {
   try {
     await requirePageEdit("/dashboard/courses");
 
     const dates = parseClassWindow(input);
     if (!dates.ok) return { success: false, error: dates.error };
+    const links = parseClassWhatsappLinks(input.whatsapp_links);
+    if (!links.ok) return { success: false, error: links.error };
     const { registrationOpensOn, registrationClosesOn, learningStartsAt } =
       dates;
 
@@ -1576,6 +1653,12 @@ export async function createCourseClass(input: {
       return { success: false, error: "تعذر فتح الدفعة" };
     }
 
+    if (!(await writeClassWhatsappLinks(data.id as number, links))) {
+      // Undo the new class so saving again doesn't open a second one.
+      await supabase.from("course_classes").delete().eq("id", data.id);
+      return { success: false, error: "تعذر حفظ روابط واتساب" };
+    }
+
     revalidateCoursePaths(input.course_id);
     return { success: true, id: data.id as number };
   } catch {
@@ -1589,17 +1672,20 @@ export async function updateCourseClass(input: {
   registration_opens_on: string;
   registration_closes_on: string;
   learning_starts_at: string;
+  whatsapp_links: ClassWhatsappLinks;
 }): Promise<{ success: true } | { success: false; error: string }> {
   try {
     await requirePageEdit("/dashboard/courses");
 
     const dates = parseClassWindow(input);
     if (!dates.ok) return { success: false, error: dates.error };
+    const links = parseClassWhatsappLinks(input.whatsapp_links);
+    if (!links.ok) return { success: false, error: links.error };
     const { registrationOpensOn, registrationClosesOn, learningStartsAt } =
       dates;
 
     const supabase = await createClient();
-    const { error } = await supabase
+    const { data, error } = await supabase
       .from("course_classes")
       .update({
         registration_opens_on: registrationOpensOn,
@@ -1607,11 +1693,17 @@ export async function updateCourseClass(input: {
         learning_starts_at: learningStartsAt,
       })
       .eq("id", input.id)
-      .eq("course_id", input.course_id);
+      .eq("course_id", input.course_id)
+      .select("id")
+      .maybeSingle();
 
-    if (error) {
+    if (error || !data) {
       console.error("Error updating course class:", error);
       return { success: false, error: "تعذر تعديل الدفعة" };
+    }
+
+    if (!(await writeClassWhatsappLinks(input.id, links))) {
+      return { success: false, error: "تعذر حفظ روابط واتساب" };
     }
 
     revalidateCoursePaths(input.course_id);

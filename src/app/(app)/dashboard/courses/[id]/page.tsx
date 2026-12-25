@@ -1,5 +1,6 @@
 import { getClubMembers } from "@/app/actions/members";
 import { CourseContentManager } from "@/components/courses/course-content-manager";
+import { getClassWhatsappLinks } from "@/lib/class-whatsapp-groups";
 import {
   getContentCompletionRowsByEnrollment,
   getCourseById,
@@ -47,6 +48,10 @@ export default async function DashboardCourseDetailPage({
     getCourseTaskBoard(id),
   ]);
 
+  const whatsappLinks = await getClassWhatsappLinks(
+    classes.map((item) => item.id),
+  );
+
   const questionsByContent: Record<number, ExamQuestion[]> = {};
   await Promise.all(
     contents
@@ -68,6 +73,7 @@ export default async function DashboardCourseDetailPage({
         members={members}
         completionRowsByEnrollment={completionRowsByEnrollment}
         taskBoard={taskBoard}
+        whatsappLinks={whatsappLinks}
       />
     </div>
   );

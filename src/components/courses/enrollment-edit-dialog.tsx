@@ -17,6 +17,7 @@ import {
   type EnrollmentWhatsappStatus,
 } from "@/lib/course-types";
 import {
+  ExternalLink,
   MessageCircleDashed,
   Send,
   ShieldCheck,
@@ -41,6 +42,11 @@ export const WHATSAPP_STATUS_STYLE: Record<
     tone: "amber",
     icon: Send,
     active: "border-amber-300 bg-amber-50 text-amber-900",
+  },
+  link_opened: {
+    tone: "sky",
+    icon: ExternalLink,
+    active: "border-sky-300 bg-sky-50 text-sky-900",
   },
   joined: {
     tone: "emerald",
@@ -166,7 +172,6 @@ export function EnrollmentEditDialog({
           name="whatsapp_status"
           value={whatsapp}
           onChange={setWhatsapp}
-          columns={3}
           options={ENROLLMENT_WHATSAPP_STATUSES.map((status) => {
             const { icon: Icon, active } = WHATSAPP_STATUS_STYLE[status];
             return {

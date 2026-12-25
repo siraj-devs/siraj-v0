@@ -1,4 +1,6 @@
 import { CourseLearnShell } from "@/components/courses/course-learn-shell";
+import { WhatsappGroupJoin } from "@/components/courses/whatsapp-group-link";
+import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
   getClassLeaderboard,
   getCompletedContentIds,
@@ -50,7 +52,7 @@ export default async function ClassLearningPage({
   const enrollment = await getEnrollmentForClass(member.id, classId);
   if (!enrollment || enrollment.course_id !== id) redirect(`/courses/${id}`);
 
-  const [contents, completed, myRating, classes, leaderboard, tasks] =
+  const [contents, completed, myRating, classes, leaderboard, tasks, groupIds] =
     await Promise.all([
       getCourseContents(id, classId),
       getCompletedContentIds(enrollment.id),
@@ -58,6 +60,7 @@ export default async function ClassLearningPage({
       getCourseClasses(id),
       getClassLeaderboard(id, classId),
       getActiveClassTasks(classId),
+      getClassIdsWithWhatsappGroup([classId], member.gender),
     ]);
   const courseClass = classes.find((item) => item.id === classId) ?? null;
   if (!courseClass || !hasLearningStarted(courseClass.learning_starts_at)) {
@@ -79,6 +82,16 @@ export default async function ClassLearningPage({
         leaderboard={leaderboard}
         currentMemberId={member.id}
         showNavArrows={false}
+        headerAction={
+          groupIds.has(classId) && enrollment.status !== "dropped" ? (
+            <WhatsappGroupJoin
+              courseId={id}
+              classId={classId}
+              status={enrollment.whatsapp_status}
+              className="shrink-0 sm:w-56"
+            />
+          ) : null
+        }
       >
         <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/80 px-6 py-16 text-center">
           <p className="font-kufam text-xl text-foreground">اختر درساً للبدء</p>

@@ -1,4 +1,5 @@
 import { CourseDetail } from "@/components/courses/course-detail";
+import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
   canAccessCourse,
   getCourseAcl,
@@ -87,9 +88,20 @@ export default async function CourseDetailPage({
             ? "closed"
             : "none";
 
-  const [contents, tasks] = await Promise.all([
+  // The class being joined first, else the one being learned.
+  const groupEnrollment = openEnrollment ?? learningEnrollment;
+  const groupClassId =
+    groupEnrollment && groupEnrollment.status !== "dropped"
+      ? groupEnrollment.class_id
+      : null;
+
+  const [contents, tasks, groupClassIds] = await Promise.all([
     getCourseContents(id, previewClass?.id ?? null),
     getActiveClassTasks(previewClass?.id ?? null),
+    getClassIdsWithWhatsappGroup(
+      groupClassId != null ? [groupClassId] : [],
+      member?.gender ?? null,
+    ),
   ]);
   const learningStarted = enrolledClass
     ? hasLearningStarted(enrolledClass.learning_starts_at)
@@ -112,6 +124,13 @@ export default async function CourseDetailPage({
         contents={contents}
         tasks={tasks}
         enrollment={learningEnrollment}
+        whatsappGroup={
+          groupEnrollment &&
+          groupClassId != null &&
+          groupClassIds.has(groupClassId)
+            ? { classId: groupClassId, status: groupEnrollment.whatsapp_status }
+            : null
+        }
         unenrollEnrollment={unenrollEnrollment}
         joinClass={openClass}
         previewClass={previewClass}

@@ -10,9 +10,14 @@ import {
   MetaChip,
   StarRating,
 } from "@/components/courses/course-ui";
+import { WhatsappGroupJoin } from "@/components/courses/whatsapp-group-link";
 import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
-import type { CourseWithMeta, Enrollment } from "@/lib/course-types";
+import type {
+  CourseWithMeta,
+  Enrollment,
+  EnrollmentWhatsappStatus,
+} from "@/lib/course-types";
 import { type CourseContent } from "@/lib/course-types";
 import {
   formatClassDate,
@@ -49,6 +54,7 @@ export function CourseDetail({
   contents,
   tasks = [],
   enrollment,
+  whatsappGroup = null,
   unenrollEnrollment = null,
   joinClass,
   previewClass,
@@ -67,6 +73,8 @@ export function CourseDetail({
   contents: CourseContent[];
   tasks?: ClassTask[];
   enrollment: Enrollment | null;
+  /** Set when the viewer's class has a WhatsApp group for them. */
+  whatsappGroup?: { classId: number; status: EnrollmentWhatsappStatus } | null;
   /** Enrollment that can still be cancelled (open class before learning starts). */
   unenrollEnrollment?: Enrollment | null;
   joinClass: CourseClass | null;
@@ -348,6 +356,15 @@ export function CourseDetail({
                 </Button>
               )}
             </div>
+            )}
+            {whatsappGroup && (
+              <WhatsappGroupJoin
+                key={whatsappGroup.classId}
+                courseId={course.id}
+                classId={whatsappGroup.classId}
+                status={whatsappGroup.status}
+                className="items-center pt-2 lg:items-start"
+              />
             )}
           </div>
         </div>

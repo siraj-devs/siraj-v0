@@ -1,7 +1,9 @@
 import { ProgressRing } from "@/components/courses/course-ui";
+import { WhatsappGroupButton } from "@/components/courses/whatsapp-group-link";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Rosette } from "@/components/islamic-motif";
+import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
   formatClassDate,
   formatRegistrationWindow,
@@ -26,6 +28,10 @@ export default async function PortalLearningPage() {
   }
 
   const items = await getMemberLearning(member.id);
+  const groupClassIds = await getClassIdsWithWhatsappGroup(
+    items.flatMap((item) => item.enrollment.class_id ?? []),
+    member.gender,
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 py-10 pb-16 md:gap-10 md:py-14">
@@ -107,6 +113,17 @@ export default async function PortalLearningPage() {
                         غير مرتبطة بفترة
                       </p>
                     )}
+                    {item.enrollment.class_id != null &&
+                      item.enrollment.status !== "dropped" &&
+                      item.enrollment.whatsapp_status !== "joined" &&
+                      groupClassIds.has(item.enrollment.class_id) && (
+                        <WhatsappGroupButton
+                          courseId={item.course.id}
+                          classId={item.enrollment.class_id}
+                          status={item.enrollment.whatsapp_status}
+                          className="pointer-events-auto relative z-10 mt-auto h-10 rounded-xl py-0 text-sm"
+                        />
+                      )}
                     <div className="pointer-events-auto relative z-10 mt-auto flex gap-2">
                       {learningStarted && item.enrollment.class_id != null && (
                         <Link

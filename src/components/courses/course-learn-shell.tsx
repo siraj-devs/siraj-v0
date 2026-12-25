@@ -68,6 +68,7 @@ export function CourseLearnShell({
   showMiniLeaderboard = true,
   showNavArrows = true,
   headerVariant = "full",
+  headerAction,
   children,
 }: {
   course: CourseWithMeta;
@@ -85,6 +86,8 @@ export function CourseLearnShell({
   showNavArrows?: boolean;
   /** Full hero on course overview; compact bar on lesson/leaderboard. */
   headerVariant?: "full" | "compact";
+  /** Extra action at the end of the full header. */
+  headerAction?: React.ReactNode;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -380,6 +383,8 @@ export function CourseLearnShell({
               </p>
             </div>
           </div>
+
+          {headerAction}
 
           {allowUnenroll && (
             <div className="relative flex shrink-0 justify-end">
