@@ -50,4 +50,5 @@ Copy `.env.example` to `.env.local`. `src/env.ts` fails at startup if a required
 - Tests are colocated as `*.test.ts` next to pure logic in `src/lib`.
 - New migrations go in `supabase/migrations/YYYYMMDDHHMMSS_description.sql`. Never edit migrations that already exist.
 - Commit messages use conventional-ish prefixes (`feat:`, `refactor:`, `fix:`, `chore:`).
+- Never credit Claude or any AI tool in commits or pull requests: no `Co-Authored-By` trailer and no "Generated with" line.
 - Never commit `.env*` files. Only `.env.example` is tracked.
