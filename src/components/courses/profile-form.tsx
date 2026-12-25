@@ -7,21 +7,27 @@ import {
   saveMyProfile,
   unlinkMyConnection,
 } from "@/app/actions/profiles";
+import type { PhoneVerificationState } from "@/app/actions/phone-verification";
+import { PhoneVerification } from "@/components/courses/phone-verification";
 import { MemberGenderField } from "@/components/member-gender-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { AppMember } from "@/lib/members";
 import {
+  INVALID_PHONE_MESSAGE,
+  isValidPhone,
+  samePhone,
+} from "@/lib/phone";
+import {
   isArabicNamePart,
   isMemberGender,
-  isValidPhone,
   type MemberGender,
 } from "@/lib/profile-fields";
 import { encodeOAuthState } from "@/lib/oauth-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useState, useTransition } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 function FortyTwoIcon({ className }: { className?: string }) {
@@ -122,6 +128,7 @@ export function ProfileForm({
   redirectTo,
   linkedProvider,
   linkError,
+  phoneVerification,
 }: {
   member: AppMember | null;
   complete: boolean;
@@ -132,12 +139,27 @@ export function ProfileForm({
   redirectTo?: string;
   linkedProvider?: "42" | "discord" | "google";
   linkError?: string;
+  /** Null when the club's WhatsApp isn't connected. */
+  phoneVerification: PhoneVerificationState | null;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [firstName, setFirstName] = useState(member?.first_name ?? "");
   const [lastName, setLastName] = useState(member?.last_name ?? "");
-  const [phone, setPhone] = useState(member?.phone ?? "");
+  const [phone, setPhone] = useState(
+    // Back to the new number they were verifying before a reload.
+    (phoneVerification && "newPhone" in phoneVerification
+      ? phoneVerification.newPhone
+      : null) ??
+      member?.phone ??
+      "",
+  );
+  // Never saved from the form: it is replaced once the new one is verified.
+  const [justVerified, setJustVerified] = useState<string | null>(null);
+  const verifiedPhone =
+    justVerified ?? (member?.phone_verified_at ? member.phone : null);
+  const replacingPhone =
+    verifiedPhone != null && !samePhone(phone, verifiedPhone);
   const [gender, setGender] = useState<MemberGender | "">(member?.gender ?? "");
 
   useEffect(() => {
@@ -161,7 +183,7 @@ export function ProfileForm({
   const canSubmit = useMemo(() => {
     const trimmedFirst = firstName.trim();
     const trimmedLast = lastName.trim();
-    const trimmedPhone = phone.trim();
+    const trimmedPhone = (verifiedPhone ?? phone).trim();
 
     if (
       !isArabicNamePart(trimmedFirst) ||
@@ -182,7 +204,7 @@ export function ProfileForm({
     }
 
     return true;
-  }, [firstName, lastName, phone, gender, member]);
+  }, [firstName, lastName, phone, verifiedPhone, gender, member]);
 
   function onSubmit(event: FormEvent) {
     event.preventDefault();
@@ -193,7 +215,7 @@ export function ProfileForm({
       const result = await saveMyProfile({
         first_name: firstName,
         last_name: lastName,
-        phone,
+        phone: verifiedPhone ?? phone,
         gender,
       });
       if (!result.success) {
@@ -206,7 +228,18 @@ export function ProfileForm({
     });
   }
 
-  const phoneVerified = Boolean(member?.phone_verified_at);
+  const phoneVerified = verifiedPhone != null && !replacingPhone;
+  const phoneInvalid = phone.trim() !== "" && !isValidPhone(phone);
+
+  const onPhoneVerified = useCallback(
+    (verified: string) => {
+      setPhone(verified);
+      setJustVerified(verified);
+      toast.success("تم توثيق رقمك");
+      router.refresh();
+    },
+    [router],
+  );
 
   function startLink(provider: "42" | "discord" | "google") {
     const state = encodeOAuthState({ redirect: "/profile", link: true });
@@ -246,8 +279,7 @@ export function ProfileForm({
             الملف الشخصي
           </h1>
           <p className="max-w-lg text-foreground/65">
-            الاسم بالعربية والجنس ورقم الهاتف كافية لاستخدام الدورات. توثيق الهاتف عبر
-            واتساب سيأتي لاحقاً.
+            الاسم بالعربية والجنس ورقم الهاتف كافية لاستخدام الدورات.
           </p>
         </div>
       </header>
@@ -461,19 +493,47 @@ export function ProfileForm({
           <Input
             id="profile-phone"
             type="tel"
-            dir="rtl"
+            dir="ltr"
+            className="text-end"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
             required
             minLength={8}
             disabled={pending}
+            aria-invalid={phoneInvalid}
+            aria-describedby={phoneInvalid ? "profile-phone-error" : undefined}
           />
-          {member && !phoneVerified ? (
-            <p className="text-xs text-muted-foreground">
-              توثيق الرقم عبر واتساب سيُفعَّل لاحقاً. يمكنك استخدام الدورات الآن.
+          {phoneInvalid && (
+            <p
+              id="profile-phone-error"
+              className="text-xs leading-5 text-destructive"
+            >
+              {INVALID_PHONE_MESSAGE}
             </p>
-          ) : null}
+          )}
+          {replacingPhone && !phoneVerification && (
+            <p className="text-xs leading-5 text-muted-foreground">
+              تغيير الرقم الموثّق غير متاح حالياً، وسيبقى رقمك الحالي.
+            </p>
+          )}
         </div>
+
+        {member && !phoneVerified && phoneVerification && (
+          <PhoneVerification
+            initialState={phoneVerification}
+            verifiedPhone={verifiedPhone}
+            formPhone={phone}
+            blocked={
+              !isValidPhone(phone)
+                ? "invalid"
+                : !verifiedPhone && phone.trim() !== (member.phone ?? "").trim()
+                  ? "unsaved"
+                  : null
+            }
+            onVerified={onPhoneVerified}
+            onKeepCurrent={() => setPhone(verifiedPhone ?? "")}
+          />
+        )}
 
         <Button
           type="submit"

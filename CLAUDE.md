@@ -36,6 +36,7 @@ Copy `.env.example` to `.env.local`. `src/env.ts` fails at startup if a required
 - `src/components/`: feature components (`*-manager.tsx` is the dashboard CRUD UI). Subfolders group features, and `ui/` holds the shadcn primitives
 - `src/index.d.ts`: global ambient types (`SessionData`, `MemberRole`, `Submission`, ...)
 - `docs/GAMES.md`: the play-app integration contract (HMAC signing, results webhook, session lifecycle)
+- `docs/WHATSAPP.md`: phone verification through the club's WhatsApp number (Meta setup, webhook, flow)
 
 ## Conventions
 

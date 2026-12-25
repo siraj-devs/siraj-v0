@@ -8,6 +8,11 @@ import {
   type SubmissionRow,
 } from "@/lib/submissions";
 import { requirePageAccess } from "@/lib/auth-guards";
+import {
+  INVALID_PHONE_MESSAGE,
+  cleanPhone,
+  isValidPhone,
+} from "@/lib/phone";
 import { createClient } from "@/lib/supabase/server";
 import env from "@/env";
 import nodemailer from "nodemailer";
@@ -37,6 +42,11 @@ export async function submitJoinForm(formData: JoinFormData) {
       };
     }
 
+    const tel = cleanPhone(formData.tel);
+    if (!isValidPhone(tel)) {
+      return { success: false, message: INVALID_PHONE_MESSAGE };
+    }
+
     const connectionId = session.user.id;
     const provider = session.provider ?? null;
     const connectionLabel =
@@ -52,7 +62,7 @@ export async function submitJoinForm(formData: JoinFormData) {
         connection_id: connectionId,
         name,
         email: formData.email,
-        tel: formData.tel,
+        tel,
         team: formData.team,
         skills: formData.skills,
         about: formData.about,
@@ -110,7 +120,7 @@ export async function submitJoinForm(formData: JoinFormData) {
 معرّف الاتصال: ${connectionId}
 الاسم الكامل: ${name}
 البريد الإلكتروني: ${formData.email}
-رقم الهاتف: ${formData.tel}
+رقم الهاتف: ${tel}
 
 ═══════════════════════════════════
 معلومات الانضمام
@@ -183,7 +193,7 @@ ${formData.notes ? `ملاحظات إضافية:\n${formData.notes}` : "لا ت�
         </div>
         <div class="field">
           <span class="field-label">رقم الهاتف:</span>
-          <span class="field-value"><a href="tel:${formData.tel}">${formData.tel}</a></span>
+          <span class="field-value"><a href="tel:${tel}">${tel}</a></span>
         </div>
       </div>
 

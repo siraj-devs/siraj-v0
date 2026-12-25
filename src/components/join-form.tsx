@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import { TagInput } from "@/components/ui/tag-input";
 import { Textarea } from "@/components/ui/textarea";
+import { INVALID_PHONE_MESSAGE, isValidPhone } from "@/lib/phone";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -103,6 +104,11 @@ export function JoinForm({ userData }: { userData?: UserData }) {
       )
     ) {
       toast.error("الاسم الكامل يجب أن يكون بالعربية فقط");
+      return;
+    }
+
+    if (!isValidPhone(tel)) {
+      toast.error(INVALID_PHONE_MESSAGE);
       return;
     }
 

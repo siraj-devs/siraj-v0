@@ -1,3 +1,7 @@
+import {
+  getMyPhoneVerification,
+  isPhoneVerificationAvailable,
+} from "@/app/actions/phone-verification";
 import { getMyMemberProfile } from "@/app/actions/profiles";
 import { ProfileForm } from "@/components/courses/profile-form";
 import { getSession } from "@/lib/session";
@@ -22,6 +26,10 @@ export default async function ProfilePage({
     dcConnection,
     googleConnection,
   } = await getMyMemberProfile();
+  const phoneVerification =
+    member && (await isPhoneVerificationAvailable())
+      ? await getMyPhoneVerification()
+      : null;
   const params = await searchParams;
   const redirectTo =
     params.next && params.next.startsWith("/") && !params.next.startsWith("//")
@@ -53,6 +61,7 @@ export default async function ProfilePage({
             : undefined
         }
         linkError={params.link_error}
+        phoneVerification={phoneVerification}
       />
     </div>
   );

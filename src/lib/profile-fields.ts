@@ -55,7 +55,3 @@ export function splitMemberName(fullName: string): {
 export function filterArabicInput(value: string): string {
   return value.replace(ARABIC_INPUT_RE, "");
 }
-
-export function isValidPhone(phone: string): boolean {
-  return phone.trim().length >= 8;
-}

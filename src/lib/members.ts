@@ -4,7 +4,6 @@ import {
   composeMemberName,
   isArabicNamePart,
   isMemberGender,
-  isValidPhone,
   splitMemberName,
   type MemberGender,
 } from "@/lib/profile-fields";
@@ -72,7 +71,9 @@ export function isMemberProfileComplete(
   return (
     isArabicNamePart(member.first_name) &&
     isArabicNamePart(member.last_name) &&
-    Boolean(member.phone && isValidPhone(member.phone)) &&
+    // Not `isValidPhone`: numbers saved before that rule must not lock anyone
+    // out of their lessons. It applies the next time they save.
+    (member.phone ?? "").trim().length >= 8 &&
     isMemberGender(member.gender)
   );
 }

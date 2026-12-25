@@ -14,9 +14,14 @@ import {
   type MemberRole,
 } from "@/lib/members";
 import {
+  INVALID_PHONE_MESSAGE,
+  cleanPhone,
+  isValidPhone,
+  samePhone,
+} from "@/lib/phone";
+import {
   isArabicNamePart,
   isMemberGender,
-  isValidPhone,
   type MemberGender,
 } from "@/lib/profile-fields";
 import { hasPageEdit, type PageGrant } from "@/lib/page-permissions";
@@ -377,7 +382,7 @@ export async function createMember(input: {
 
     const first_name = input.first_name?.trim() ?? "";
     const last_name = input.last_name?.trim() ?? "";
-    const phone = input.phone?.trim() || null;
+    const phone = cleanPhone(input.phone ?? "") || null;
     const gender = input.gender;
     const name = composeMemberName(first_name, last_name);
     const role = input.role;
@@ -390,7 +395,7 @@ export async function createMember(input: {
     if (!isArabicNamePart(last_name))
       return { success: false, error: "اسم العائلة يجب أن يكون بالعربية" };
     if (phone && !isValidPhone(phone))
-      return { success: false, error: "رقم الهاتف غير صالح" };
+      return { success: false, error: INVALID_PHONE_MESSAGE };
     if (!isMemberGender(gender))
       return { success: false, error: "اختر الجنس" };
     if (!ROLE_VALUES.includes(role))
@@ -455,7 +460,7 @@ export async function updateMember(input: {
     const id = Number(input.id);
     const first_name = input.first_name?.trim() ?? "";
     const last_name = input.last_name?.trim() ?? "";
-    const phone = input.phone?.trim() || null;
+    const phone = cleanPhone(input.phone ?? "") || null;
     const gender = input.gender;
     const name = composeMemberName(first_name, last_name);
     const role = input.role;
@@ -469,8 +474,6 @@ export async function updateMember(input: {
       return { success: false, error: "الاسم الأول يجب أن يكون بالعربية" };
     if (!isArabicNamePart(last_name))
       return { success: false, error: "اسم العائلة يجب أن يكون بالعربية" };
-    if (phone && !isValidPhone(phone))
-      return { success: false, error: "رقم الهاتف غير صالح" };
     if (!isMemberGender(gender))
       return { success: false, error: "اختر الجنس" };
     if (!ROLE_VALUES.includes(role))
@@ -486,7 +489,7 @@ export async function updateMember(input: {
     const supabase = await createClient();
     const { data: existing } = await supabase
       .from("members")
-      .select("phone, role")
+      .select("phone, phone_verified_at, role")
       .eq("id", id)
       .maybeSingle();
     if (!existing) return { success: false, error: "العضو غير موجود" };
@@ -505,8 +508,15 @@ export async function updateMember(input: {
     const canSeePhones = await canViewMemberPhones(current.id, current.role);
     const existingPhone = (existing.phone as string | null) ?? null;
     // Editors who can't see phones submit an empty field; keep the stored number.
-    const nextPhone = canSeePhones ? phone : existingPhone;
+    // Another spelling of a verified number keeps it verified, as stored.
+    const keepsPhone =
+      !canSeePhones ||
+      (existing.phone_verified_at != null && samePhone(phone, existingPhone));
+    const nextPhone = keepsPhone ? existingPhone : phone;
     const phoneChanged = nextPhone !== existingPhone;
+    // Only a new number: an old one must not block editing the rest.
+    if (phoneChanged && nextPhone && !isValidPhone(nextPhone))
+      return { success: false, error: INVALID_PHONE_MESSAGE };
 
     const { error } = await supabase
       .from("members")

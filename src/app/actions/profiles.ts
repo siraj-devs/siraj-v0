@@ -9,9 +9,14 @@ import {
   composeMemberName,
   isArabicNamePart,
   isMemberGender,
-  isValidPhone,
   type MemberGender,
 } from "@/lib/profile-fields";
+import {
+  INVALID_PHONE_MESSAGE,
+  cleanPhone,
+  isValidPhone,
+  samePhone,
+} from "@/lib/phone";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
 import { unlinkMemberConnection } from "@/lib/link-connection";
@@ -114,7 +119,7 @@ export async function saveMyProfile(input: {
     const first_name = input.first_name.trim();
     const last_name = input.last_name.trim();
     const name = composeMemberName(first_name, last_name);
-    const phone = input.phone.trim();
+    const phone = cleanPhone(input.phone);
     const gender = input.gender;
 
     if (!isArabicNamePart(first_name)) {
@@ -124,7 +129,7 @@ export async function saveMyProfile(input: {
       return { success: false, error: "اسم العائلة يجب أن يكون بالعربية" };
     }
     if (!isValidPhone(phone)) {
-      return { success: false, error: "رقم الهاتف غير صالح" };
+      return { success: false, error: INVALID_PHONE_MESSAGE };
     }
     if (!isMemberGender(gender)) {
       return { success: false, error: "اختر الجنس" };
@@ -134,26 +139,35 @@ export async function saveMyProfile(input: {
     const supabase = await createClient();
 
     if (member) {
+      // Another spelling of a verified number keeps it verified, as stored.
+      const keepsPhone =
+        phone === (member.phone ?? "").trim() ||
+        (member.phone_verified_at != null && samePhone(phone, member.phone));
+      if (member.phone_verified_at != null && !keepsPhone) {
+        return {
+          success: false,
+          error: "رقمك الحالي موثّق. وثّق الرقم الجديد من ملفك ليحل محله.",
+        };
+      }
       const sameAsCurrent =
         first_name === member.first_name.trim() &&
         last_name === member.last_name.trim() &&
-        phone === (member.phone ?? "").trim() &&
+        keepsPhone &&
         gender === member.gender;
 
       if (sameAsCurrent) {
         return { success: true };
       }
 
-      const phoneChanged = phone !== (member.phone ?? "").trim();
       const { error } = await supabase
         .from("members")
         .update({
           first_name,
           last_name,
           name,
-          phone,
           gender,
-          ...(phoneChanged ? { phone_verified_at: null } : {}),
+          // Also clears it if verification finished since we read the profile.
+          ...(keepsPhone ? {} : { phone, phone_verified_at: null }),
         })
         .eq("id", member.id);
 

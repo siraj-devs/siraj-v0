@@ -30,6 +30,13 @@ const env = createEnv({
     PLAY_APP_URL: z.url().optional(),
     PLAY_APP_SHARED_SECRET: z.string().min(32).optional(),
 
+    /** WhatsApp phone verification; off until all are set. docs/WHATSAPP.md */
+    WHATSAPP_NUMBER: z.string().min(8).optional(),
+    WHATSAPP_PHONE_NUMBER_ID: z.string().regex(/^\d+$/).optional(),
+    WHATSAPP_ACCESS_TOKEN: z.string().min(1).optional(),
+    WHATSAPP_APP_SECRET: z.string().min(1).optional(),
+    WHATSAPP_VERIFY_TOKEN: z.string().min(16).optional(),
+
     NODE_ENV: z.enum(["development", "test", "production"]),
   },
   client: {

@@ -56,6 +56,12 @@ export async function Footer() {
               إنضم إلينا
             </Link>
           )}
+          <Link
+            href="/privacy"
+            className="text-foreground transition-colors hover:text-primary"
+          >
+            سياسة الخصوصية
+          </Link>
           {!session && (
             <Link
               href="/login"

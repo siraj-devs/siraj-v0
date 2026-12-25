@@ -4,13 +4,13 @@ import { enrollInCourse } from "@/app/actions/courses";
 import { saveMyProfile } from "@/app/actions/profiles";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { MemberGenderField } from "@/components/member-gender-field";
+import { INVALID_PHONE_MESSAGE, isValidPhone } from "@/lib/phone";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { classLearningPath } from "@/lib/learning-paths";
 import {
   isArabicNamePart,
   isMemberGender,
-  isValidPhone,
   type MemberGender,
 } from "@/lib/profile-fields";
 import { useRouter } from "next/navigation";
@@ -57,7 +57,7 @@ export function EnrollProfileModal({
       return;
     }
     if (!isValidPhone(phone)) {
-      toast.error("رقم الهاتف غير صالح");
+      toast.error(INVALID_PHONE_MESSAGE);
       return;
     }
     if (!isMemberGender(gender)) {
