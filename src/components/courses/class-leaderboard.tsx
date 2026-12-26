@@ -58,7 +58,7 @@ function RankBadge({
     return (
       <span
         className={cn(
-          "flex items-center justify-center rounded-2xl bg-slate-400/15 text-slate-700 ring-1 ring-slate-400/25",
+          "flex items-center justify-center rounded-2xl bg-muted text-foreground/70 ring-1 ring-border",
           size,
         )}
       >
@@ -92,9 +92,9 @@ function RankBadge({
 
 function PodiumPoints({ value, tone }: { value: number; tone: 1 | 2 | 3 }) {
   const styles = {
-    1: "border-amber-500/40 bg-amber-500/15 text-amber-950 shadow-[0_8px_24px_-16px_rgba(245,158,11,0.55)]",
-    2: "border-slate-400/40 bg-slate-400/15 text-slate-900 shadow-[0_8px_24px_-16px_rgba(100,116,139,0.45)]",
-    3: "border-orange-500/40 bg-orange-500/15 text-orange-950 shadow-[0_8px_24px_-16px_rgba(249,115,22,0.45)]",
+    1: "border-amber-500/40 bg-amber-500/15 text-amber-950",
+    2: "border-border bg-muted text-foreground",
+    3: "border-orange-500/40 bg-orange-500/15 text-orange-950",
   } as const;
 
   return (
@@ -129,7 +129,7 @@ function PodiumCard({
   } as const;
   const tones = {
     1: "border-amber-500/35 bg-linear-to-b from-amber-500/12 to-background",
-    2: "border-slate-400/35 bg-linear-to-b from-slate-400/10 to-background",
+    2: "border-border bg-linear-to-b from-muted to-background",
     3: "border-orange-500/35 bg-linear-to-b from-orange-500/10 to-background",
   } as const;
 
@@ -153,7 +153,7 @@ function PodiumCard({
       />
       <div className="min-w-0 space-y-2">
         <p className="truncate text-base font-medium text-foreground">
-          {entry.member.name}
+          {entry.member.name}{" "}
           {isYou ? (
             <span className="ms-1 text-xs font-normal text-gold-800">أنت</span>
           ) : null}
@@ -286,7 +286,7 @@ export function ClassLeaderboard({
                   />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-foreground">
-                      {entry.member.name}
+                      {entry.member.name}{" "}
                       {isYou ? (
                         <span className="ms-1 text-[11px] font-normal text-gold-800">
                           أنت
@@ -433,7 +433,7 @@ export function ClassLeaderboard({
                       />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-base font-medium text-foreground">
-                          {entry.member.name}
+                          {entry.member.name}{" "}
                           {isYou ? (
                             <span className="ms-1 text-xs font-normal text-gold-800">
                               أنت

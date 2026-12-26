@@ -192,7 +192,7 @@ export function CourseList({
             onDrop={() => onDrop?.(course.id)}
             onDragEnd={onDragEnd}
             className={cn(
-              "relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-background/70 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 sm:flex-row sm:items-center sm:justify-between sm:px-5",
+              "relative flex flex-col gap-4 rounded-2xl border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5",
               openMenuId === course.id ? "z-50" : "z-0",
               !course.is_published && "opacity-75",
               draggingCourseId === course.id && "opacity-60",
@@ -277,7 +277,7 @@ export function CourseList({
   }
 
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7 xl:grid-cols-4">
       {courses.map((course) => (
         <article
           key={course.id}
@@ -287,7 +287,7 @@ export function CourseList({
           onDrop={() => onDrop?.(course.id)}
           onDragEnd={onDragEnd}
           className={cn(
-            "group relative flex flex-col rounded-3xl border border-border/80 bg-background/70 p-3 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_50px_-28px_color-mix(in_oklch,var(--primary)_28%,transparent)]",
+            "group relative flex flex-col rounded-3xl border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 p-3",
             openMenuId === course.id ? "z-50" : "z-0",
             !course.is_published && "opacity-75",
             draggingCourseId === course.id && "opacity-60",
@@ -346,7 +346,7 @@ export function CourseList({
 
           {canReorder && (
             <span
-              className="absolute top-5 right-5 z-20 flex size-8 items-center justify-center rounded-lg bg-background/80 text-muted-foreground backdrop-blur-sm"
+              className="absolute start-5 top-5 z-20 flex size-8 items-center justify-center rounded-lg bg-background/80 text-muted-foreground backdrop-blur-sm"
               aria-hidden
               title="اسحب لإعادة الترتيب"
             >
@@ -356,7 +356,7 @@ export function CourseList({
 
           {canManage && (
             <div
-              className="absolute top-5 left-5 z-20"
+              className="absolute end-5 top-5 z-20"
               onClick={(event) => event.stopPropagation()}
             >
               <KebabMenu

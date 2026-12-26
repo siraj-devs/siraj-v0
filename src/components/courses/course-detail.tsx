@@ -16,6 +16,8 @@ import {
   WhatsappGroupHint,
 } from "@/components/courses/whatsapp-group-link";
 import { EmptyState } from "@/components/empty-state";
+import { KebabMenu } from "@/components/dashboard/kebab-menu";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
 import type {
@@ -44,7 +46,6 @@ import {
   HelpCircle,
   Lock,
   LockOpen,
-  MoreHorizontal,
   Shield,
   Trash2,
 } from "lucide-react";
@@ -181,41 +182,24 @@ export function CourseDetail({
         </div>
 
         {unenrollEnrollment && (
-          <div className="absolute top-4 left-4 z-20">
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              aria-label="خيارات الدورة"
-              aria-expanded={menuOpen}
-              onClick={() => setMenuOpen((open) => !open)}
-            >
-              <MoreHorizontal className="size-4" />
-            </Button>
-            {menuOpen && (
-              <>
-                <button
-                  type="button"
-                  aria-label="إغلاق القائمة"
-                  className="fixed inset-0 z-10 cursor-default"
-                  onClick={() => setMenuOpen(false)}
-                />
-                <div className="absolute top-11 left-0 z-20 w-52 overflow-hidden rounded-xl border border-border bg-background py-1 text-start shadow-lg">
-                  <button
-                    type="button"
-                    disabled={pending}
-                    onClick={() => {
-                      setMenuOpen(false);
-                      setConfirmUnenroll(true);
-                    }}
-                    className="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-                  >
-                    <Trash2 className="size-4" />
-                    إلغاء الالتحاق بالدورة
-                  </button>
-                </div>
-              </>
-            )}
+          <div className="absolute end-4 top-4 z-20">
+            <KebabMenu
+              items={[
+                {
+                  key: "unenroll",
+                  label: "إلغاء الالتحاق",
+                  icon: <Trash2 className="size-3.5" />,
+                  variant: "destructive",
+                  disabled: pending,
+                  onClick: () => setConfirmUnenroll(true),
+                },
+              ]}
+              open={menuOpen}
+              onToggle={() => setMenuOpen((open) => !open)}
+              onClose={() => setMenuOpen(false)}
+              ariaLabel="خيارات الدورة"
+              buttonClassName="flex size-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground shadow-sm transition hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+            />
           </div>
         )}
 
@@ -241,25 +225,23 @@ export function CourseDetail({
 
           <div className="min-w-0 flex-1 space-y-4">
             <div className="flex flex-wrap items-center justify-center gap-2 lg:justify-start">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
-                  closed
-                    ? "bg-rose-50 text-rose-800 ring-rose-200"
-                    : "bg-sky-50 text-sky-800 ring-sky-200"
-                }`}
-              >
-                {closed ? (
-                  <Lock className="size-3.5" />
-                ) : (
-                  <LockOpen className="size-3.5" />
-                )}
-                {closed ? "مغلق" : "مفتوح"}
-              </span>
+              <StatusBadge
+                tone={closed ? "rose" : "sky"}
+                icon={
+                  closed ? (
+                    <Lock className="size-3.5" />
+                  ) : (
+                    <LockOpen className="size-3.5" />
+                  )
+                }
+                label={closed ? "مغلق" : "مفتوح"}
+              />
               {course.visibility === "private" && (
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-violet-50 px-3 py-1 text-xs font-medium text-violet-800 ring-1 ring-violet-200 ring-inset">
-                  <Shield className="size-3.5" />
-                  خاص
-                </span>
+                <StatusBadge
+                  tone="violet"
+                  icon={<Shield className="size-3.5" />}
+                  label="خاص"
+                />
               )}
             </div>
             <div className="space-y-2">

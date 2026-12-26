@@ -2,6 +2,8 @@
 
 import { submitExam, type ExamAnswerPayload } from "@/app/actions/courses";
 import { ProgressRing } from "@/components/courses/course-ui";
+import { StatusBadge } from "@/components/dashboard/status-badge";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -201,13 +203,13 @@ export function ExamViewer({
                 {title}
               </h2>
               <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span className="rounded-full bg-background/80 px-2.5 py-1 ring-1 ring-border">
+                <Badge variant="outline" className="bg-background/80">
                   {questions.length} أسئلة
-                </span>
+                </Badge>
                 {totalPoints > 0 && (
-                  <span className="rounded-full bg-background/80 px-2.5 py-1 ring-1 ring-border">
+                  <Badge variant="outline" className="bg-background/80">
                     {pointsLabel(totalPoints)}
-                  </span>
+                  </Badge>
                 )}
               </div>
             </div>
@@ -279,7 +281,7 @@ export function ExamViewer({
       )}
 
       {submitted && !graded && (
-        <div className="flex items-start gap-4 rounded-3xl border border-amber-500/30 bg-amber-500/5 px-5 py-4">
+        <div className="flex items-start gap-4 rounded-3xl border border-amber-200 bg-amber-50 px-5 py-4">
           <div className="flex size-11 shrink-0 items-center justify-center rounded-full bg-amber-500/15 text-amber-800">
             <Lock className="size-5" />
           </div>
@@ -328,9 +330,9 @@ export function ExamViewer({
                     className={cn(
                       "flex size-9 shrink-0 items-center justify-center rounded-xl font-kufam text-sm transition-colors",
                       badge === "correct"
-                        ? "bg-emerald-600 text-white"
+                        ? "bg-emerald-50 text-emerald-800 ring-1 ring-emerald-200 ring-inset"
                         : badge === "wrong"
-                          ? "bg-destructive text-destructive-foreground"
+                          ? "bg-rose-50 text-rose-800 ring-1 ring-rose-200 ring-inset"
                           : done
                             ? "bg-primary text-primary-foreground"
                             : "bg-muted text-muted-foreground",
@@ -350,41 +352,37 @@ export function ExamViewer({
                         </span>
                       )}
                     </p>
-                    <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      {skipped && (
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
-                          لم تُجب
-                        </span>
-                      )}
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      {skipped && <Badge variant="muted">لم تُجب</Badge>}
                       {badge === "correct" && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-emerald-500/10 px-2 py-0.5 text-emerald-800">
-                          <CheckCircle2 className="size-3" />
-                          صحيحة
-                        </span>
+                        <StatusBadge
+                          tone="emerald"
+                          icon={<CheckCircle2 className="size-3" />}
+                          label="صحيحة"
+                          size="sm"
+                        />
                       )}
                       {badge === "partial" && (
-                        <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-amber-900">
-                          جزئية
-                        </span>
+                        <StatusBadge tone="amber" label="جزئية" size="sm" />
                       )}
                       {badge === "wrong" && (
-                        <span className="inline-flex items-center gap-1 rounded-md bg-destructive/10 px-2 py-0.5 text-destructive">
-                          <XCircle className="size-3" />
-                          خاطئة
-                        </span>
+                        <StatusBadge
+                          tone="rose"
+                          icon={<XCircle className="size-3" />}
+                          label="خاطئة"
+                          size="sm"
+                        />
                       )}
                       {graded && awarded != null && (
-                        <span className="rounded-md bg-muted px-2 py-0.5 text-muted-foreground">
+                        <Badge variant="muted" className="tabular-nums">
                           {awarded} / {question.points}
-                        </span>
+                        </Badge>
                       )}
                     </div>
                   </div>
                 </div>
                 {question.points > 0 && !graded && (
-                  <span className="shrink-0 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-medium text-gold-800">
-                    {pointsLabel(question.points)}
-                  </span>
+                  <Badge variant="muted">{pointsLabel(question.points)}</Badge>
                 )}
               </div>
 
@@ -542,7 +540,7 @@ export function ExamViewer({
                 hasCorrectIds(question) &&
                 isAutoGradableQuestion(question) &&
                 done && (
-                  <p className="mt-3 text-[11px] text-muted-foreground">
+                  <p className="mt-3 text-xs text-muted-foreground">
                     المكتسب {awarded ?? computeAutoPoints(question, selected)}{" "}
                     من {question.points}
                   </p>

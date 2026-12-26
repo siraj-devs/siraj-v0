@@ -6,7 +6,8 @@ import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-fi
 import { ThumbnailField } from "@/components/dashboard/thumbnail-field";
 import { Input } from "@/components/ui/input";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
+import { Label, REQUIRED_MARK } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import type { CourseAclMemberOption, CourseVisibility } from "@/lib/course-types";
 import { VISIBILITY_LABELS } from "@/lib/course-types";
 import {
@@ -65,7 +66,7 @@ export function CourseFormDialog({
       maxWidthClassName="max-w-lg"
     >
       <div className="space-y-2">
-        <Label htmlFor="course-title">العنوان</Label>
+        <Label htmlFor="course-title" className={REQUIRED_MARK}>العنوان</Label>
         <Input
           id="course-title"
           value={form.title}
@@ -76,12 +77,11 @@ export function CourseFormDialog({
       </div>
       <div className="space-y-2">
         <Label htmlFor="course-desc">الوصف</Label>
-        <textarea
+        <Textarea
           id="course-desc"
           rows={4}
           value={form.description}
           onChange={(e) => onFieldChange("description", e.target.value)}
-          className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
         />
       </div>
 
@@ -95,7 +95,7 @@ export function CourseFormDialog({
             value: "public",
             label: VISIBILITY_LABELS.public,
             icon: <Globe />,
-            activeClassName: "border-slate-400/50 bg-slate-50 text-slate-900",
+            activeClassName: "border-primary/40 bg-primary/10 text-foreground",
           },
           {
             value: "private",
@@ -119,7 +119,7 @@ export function CourseFormDialog({
               {MEMBER_ROLE_ORDER.map((role) => (
                 <label
                   key={role}
-                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs ${
+                  className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring ${
                     form.allowedRoles.includes(role)
                       ? "border-violet-400 bg-violet-50 text-violet-900"
                       : "border-border text-foreground/70"
@@ -152,7 +152,7 @@ export function CourseFormDialog({
                     }`}
                   >
                     <span className="truncate">
-                      {m.name}
+                      {m.name}{" "}
                       <span className="ms-2 text-xs text-muted-foreground">
                         {MEMBER_ROLE_LABELS[m.role]}
                       </span>

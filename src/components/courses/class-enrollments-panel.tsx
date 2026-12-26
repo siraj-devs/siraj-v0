@@ -26,9 +26,11 @@ import {
   matchesSelection,
   toggleInList,
 } from "@/components/dashboard/search-filter-bar";
+import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatInstant } from "@/lib/course-schedule";
 import {
@@ -236,6 +238,7 @@ export function ClassEnrollmentsPanel({
           <Button
             type="button"
             size="sm"
+            variant="outline"
             className="gap-1.5"
             disabled={!canEnroll || pending}
             onClick={onEnroll}
@@ -495,9 +498,7 @@ function EnrollmentItem({
               alt=""
               className="size-11 shrink-0 rounded-2xl object-cover"
               fallback={
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/8 font-kufam text-sm text-gold-800">
-                  {member.name.trim().charAt(0) || "؟"}
-                </div>
+                <InitialsAvatar name={member.name} className="size-11 text-sm" />
               }
             />
           </Link>
@@ -555,9 +556,9 @@ function EnrollmentItem({
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
           {rating && <StarRating value={rating} />}
           {stateKey === "in_progress" && (
-            <span className="rounded-full bg-muted px-2.5 py-1 text-xs text-muted-foreground tabular-nums">
+            <Badge variant="muted" className="tabular-nums">
               {Math.round(enrollment.progress_percentage)}%
-            </span>
+            </Badge>
           )}
           <StatusBadge
             tone={state.tone}

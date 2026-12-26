@@ -19,6 +19,7 @@ export type DashboardStat<TKey extends string> = {
  * description + primary action, followed by a row of stats. Stats can optionally
  * double as filters when `onStatClick` is provided. Detail pages pass `back`
  * (it takes the eyebrow's place) and, when they have a status, `badge`.
+ * `children` sit under the title row, above the stats (e.g. a search form).
  */
 export function DashboardHeader<TKey extends string>({
   eyebrow,
@@ -26,8 +27,10 @@ export function DashboardHeader<TKey extends string>({
   title,
   badge,
   description,
+  meta,
   action,
   media,
+  children,
   stats,
   activeStat,
   activeStats,
@@ -41,9 +44,12 @@ export function DashboardHeader<TKey extends string>({
   /** Status chip beside the title. */
   badge?: ReactNode;
   description?: string;
+  /** Details under the description (e.g. a phone number or a rating). */
+  meta?: ReactNode;
   action?: ReactNode;
   /** Optional image or visual shown beside the title (e.g. a course thumbnail). */
   media?: ReactNode;
+  children?: ReactNode;
   stats?: DashboardStat<TKey>[];
   /** Single active key (ignored when `activeStats` is set). */
   activeStat?: TKey | null;
@@ -80,12 +86,15 @@ export function DashboardHeader<TKey extends string>({
             {description && (
               <p className="max-w-lg text-foreground/65">{description}</p>
             )}
+            {meta}
           </div>
         </div>
         {action && (
           <div className="shrink-0 self-start md:self-auto">{action}</div>
         )}
       </div>
+
+      {children && <div className="relative mt-8">{children}</div>}
 
       {stats && stats.length > 0 && (
       <div className={`relative mt-8 grid gap-3 ${statsClassName}`}>

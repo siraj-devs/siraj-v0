@@ -20,10 +20,14 @@ import {
  * Dialogs that are not one form leave out `onSubmit` and `submitLabel`: the
  * footer then only has the cancel button (pass `cancelLabel="إغلاق"`), and the
  * children may hold their own small `<form>`s.
+ *
+ * Escape closes it, unless it is pending, an open select handled the key, or
+ * another dialog is open on top.
  */
 export function FormDialog({
   title,
   description,
+  media,
   onClose,
   onSubmit,
   pending = false,
@@ -34,7 +38,9 @@ export function FormDialog({
   children,
 }: {
   title: string;
-  description?: string;
+  description?: ReactNode;
+  /** Optional picture before the title (e.g. a member's avatar). */
+  media?: ReactNode;
   onClose: () => void;
   onSubmit?: (event: FormEvent) => void;
   pending?: boolean;
@@ -55,6 +61,24 @@ export function FormDialog({
     if (dialog && !dialog.contains(document.activeElement)) {
       dialog.focus({ preventScroll: true });
     }
+  }, []);
+
+  const latest = useRef({ onClose, pending });
+  useEffect(() => {
+    latest.current = { onClose, pending };
+  });
+
+  // Registered once, so a dialog opened later always hears the key after this
+  // one, while it still counts as being on top.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      const dialogs = document.querySelectorAll('[aria-modal="true"]');
+      if (dialogs[dialogs.length - 1] !== dialogRef.current) return;
+      if (!latest.current.pending) latest.current.onClose();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
   }, []);
 
   useEffect(() => {
@@ -98,27 +122,30 @@ export function FormDialog({
           className="flex max-h-[92vh] animate-[fade-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-3xl border border-border bg-background shadow-2xl sm:rounded-3xl"
         >
           <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border p-6 sm:p-8 sm:pb-5">
-            <div>
-              <h2
-                id={titleId}
-                className="font-kufam text-2xl font-semibold text-foreground"
-              >
-                {title}
-              </h2>
-              {description && (
-                <p
-                  id={descriptionId}
-                  className="mt-1 text-sm text-muted-foreground"
+            <div className="flex min-w-0 items-center gap-4">
+              {media}
+              <div className="min-w-0">
+                <h2
+                  id={titleId}
+                  className="font-kufam text-2xl font-semibold break-words text-foreground"
                 >
-                  {description}
-                </p>
-              )}
+                  {title}
+                </h2>
+                {description && (
+                  <p
+                    id={descriptionId}
+                    className="mt-1 text-sm text-muted-foreground"
+                  >
+                    {description}
+                  </p>
+                )}
+              </div>
             </div>
             <button
               type="button"
               onClick={onClose}
               disabled={pending}
-              className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+              className="shrink-0 rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
               aria-label="إغلاق"
             >
               <X className="size-5" />

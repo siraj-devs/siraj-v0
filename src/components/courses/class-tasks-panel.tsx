@@ -14,9 +14,10 @@ import { FormSection } from "@/components/dashboard/form-section";
 import type { KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { EmptyState } from "@/components/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, REQUIRED_MARK } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -106,8 +107,6 @@ type Draft = {
   /** A new file picked in this dialog, uploaded on save. */
   file: File | null;
 };
-
-const REQUIRED_MARK = "after:ms-0.5 after:text-destructive after:content-['*']";
 
 const EMPTY_DRAFT: Draft = {
   title: "",
@@ -385,6 +384,7 @@ export function ClassTasksPanel({
         </div>
         <Button
           type="button"
+          variant="outline"
           onClick={openCreate}
           className="gap-2"
           disabled={classId == null}
@@ -483,9 +483,7 @@ export function ClassTasksPanel({
                         {task.title}
                       </p>
                       {!active && (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                          موقوفة
-                        </span>
+                        <Badge variant="muted">موقوفة</Badge>
                       )}
                     </div>
                     {task.description && (
@@ -1264,11 +1262,11 @@ function CompletionGrid({
               </li>
             ))}
           </ul>
-          <div className="hidden min-w-0 md:block">
-            <table className="w-full table-fixed border-collapse text-sm">
-              <thead>
+          <div className="hidden overflow-x-auto rounded-2xl border border-border/70 md:block">
+            <table className="w-full min-w-[640px] table-fixed text-sm">
+              <thead className="bg-muted/40 text-xs text-muted-foreground">
                 <tr>
-                  <th className="px-2 py-2 text-start font-medium text-muted-foreground">
+                  <th scope="col" className="w-2/5 px-4 py-3 text-start font-medium">
                     الطالب
                   </th>
                   {days.map((date) => {
@@ -1276,7 +1274,8 @@ function CompletionGrid({
                     return (
                       <th
                         key={date}
-                        className="px-1 py-2 text-center font-medium text-muted-foreground"
+                        scope="col"
+                        className="px-1 py-3 text-center font-medium"
                       >
                         {WEEKDAYS[weekday].short}
                       </th>
@@ -1284,10 +1283,16 @@ function CompletionGrid({
                   })}
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-border/70">
                 {ordered.map((student) => (
-                  <tr key={student.id} className="border-t border-border/70">
-                    <th className="truncate px-2 py-2 text-start font-medium text-foreground">
+                  <tr
+                    key={student.id}
+                    className="transition-colors hover:bg-muted/30"
+                  >
+                    <th
+                      scope="row"
+                      className="truncate px-4 py-3 text-start font-medium text-foreground"
+                    >
                       {student.name}
                     </th>
                     {days.map((date) => (

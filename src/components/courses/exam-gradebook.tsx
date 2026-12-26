@@ -4,8 +4,15 @@ import {
   gradeExamAnswer,
   publishExamGrade,
 } from "@/app/actions/courses";
+import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import {
+  StatusBadge,
+  type BadgeTone,
+} from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -156,6 +163,22 @@ function SubmissionCard({
   const displayPercent =
     published && submission.score != null ? submission.score : totals.percent;
 
+  const statusTone: BadgeTone = published
+    ? displayPercent != null && displayPercent >= 50
+      ? "emerald"
+      : "slate"
+    : pendingCount > 0
+      ? "amber"
+      : "sky";
+  const statusLabel =
+    displayPercent != null
+      ? `${displayPercent}%${!published && pendingCount > 0 ? " · مؤقت" : ""}`
+      : published
+        ? "تم التقييم"
+        : pendingCount > 0
+          ? `قيد المراجعة · ${pendingCount}`
+          : "جاهز للنشر";
+
   function saveGrade(question: ExamQuestion) {
     const raw = Number(draftPoints[String(question.id)]);
     if (!Number.isFinite(raw)) {
@@ -201,7 +224,7 @@ function SubmissionCard({
   }
 
   return (
-    <li className="overflow-hidden rounded-3xl border border-border/70 bg-background shadow-sm">
+    <li className="overflow-hidden rounded-3xl border border-border/70 bg-background/80">
       <details className="group" open={!published && pendingCount > 0}>
         <summary className="flex cursor-pointer list-none flex-wrap items-center gap-3 px-4 py-4 transition hover:bg-muted/40 sm:gap-4 sm:px-6 [&::-webkit-details-marker]:hidden">
           <RemoteAvatar
@@ -209,9 +232,10 @@ function SubmissionCard({
             alt={enrollment.member.name}
             className="size-11 shrink-0 rounded-2xl object-cover"
             fallback={
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/8 font-kufam text-sm text-gold-800">
-                {enrollment.member.name.trim().charAt(0) || "؟"}
-              </div>
+              <InitialsAvatar
+                name={enrollment.member.name}
+                className="size-11 text-sm"
+              />
             }
           />
           <div className="min-w-0 flex-1 space-y-0.5">
@@ -223,29 +247,7 @@ function SubmissionCard({
               {formatDate(submission.submitted_at)}
             </p>
           </div>
-          <span
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-medium",
-              published
-                ? displayPercent != null && displayPercent >= 50
-                  ? "bg-emerald-500/10 text-emerald-800"
-                  : "bg-muted text-muted-foreground"
-                : pendingCount > 0
-                  ? "bg-amber-500/10 text-amber-900"
-                  : "bg-sky-500/10 text-sky-900",
-            )}
-          >
-            {displayPercent != null
-              ? `${displayPercent}%`
-              : published
-                ? "تم التقييم"
-                : pendingCount > 0
-                  ? `قيد المراجعة · ${pendingCount}`
-                  : "جاهز للنشر"}
-            {!published && displayPercent != null && pendingCount > 0
-              ? " · مؤقت"
-              : ""}
-          </span>
+          <StatusBadge tone={statusTone} label={statusLabel} />
           <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
 
@@ -345,58 +347,49 @@ function SubmissionCard({
                         <p className="text-sm font-medium leading-7 text-foreground">
                           {question.question_text}
                         </p>
-                        <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
-                          <span className="rounded-md bg-muted px-2 py-0.5">
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge variant="muted">
                             {EXAM_QUESTION_TYPE_LABELS[question.question_type]}
-                          </span>
-                          {question.points > 0 && (
-                            <span className="rounded-md bg-muted px-2 py-0.5">
-                              {pointsLabel(question.points)}
-                            </span>
-                          )}
-                          {auto ? (
-                            <span className="rounded-md bg-sky-500/10 px-2 py-0.5 text-sky-900">
-                              تصحيح آلي
-                            </span>
-                          ) : question.points > 0 ? (
-                            <span className="rounded-md bg-amber-500/10 px-2 py-0.5 text-amber-900">
-                              تصحيح يدوي
-                            </span>
-                          ) : (
-                            <span className="rounded-md bg-muted px-2 py-0.5">
-                              بلا نقاط
-                            </span>
+                          </Badge>
+                          <Badge variant="muted">
+                            {question.points > 0
+                              ? pointsLabel(question.points)
+                              : "بلا نقاط"}
+                          </Badge>
+                          {(auto || question.points > 0) && (
+                            <Badge variant="muted">
+                              {auto ? "تصحيح آلي" : "تصحيح يدوي"}
+                            </Badge>
                           )}
                         </div>
                       </div>
                     </div>
                     {question.points > 0 && (
-                      <span
-                        className={cn(
-                          "inline-flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium",
-                          awaiting
-                            ? "bg-amber-500/10 text-amber-900"
-                            : fullHit
-                              ? "bg-emerald-500/10 text-emerald-800"
-                              : partial
-                                ? "bg-amber-500/10 text-amber-900"
+                      <span className="shrink-0">
+                        <StatusBadge
+                          tone={
+                            awaiting || partial
+                              ? "amber"
+                              : fullHit
+                                ? "emerald"
                                 : awarded != null
-                                  ? "bg-destructive/10 text-destructive"
-                                  : "bg-muted text-muted-foreground",
-                        )}
-                      >
-                        {awaiting ? (
-                          "بانتظار الدرجة"
-                        ) : (
-                          <>
-                            {fullHit ? (
+                                  ? "rose"
+                                  : "slate"
+                          }
+                          icon={
+                            fullHit ? (
                               <CheckCircle2 className="size-3.5" />
                             ) : awarded != null && awarded <= 0 ? (
                               <XCircle className="size-3.5" />
-                            ) : null}
-                            {awarded ?? "—"} / {question.points}
-                          </>
-                        )}
+                            ) : undefined
+                          }
+                          label={
+                            awaiting
+                              ? "بانتظار الدرجة"
+                              : `${awarded ?? "—"} / ${question.points}`
+                          }
+                          size="sm"
+                        />
                       </span>
                     )}
                   </div>
@@ -431,7 +424,7 @@ function SubmissionCard({
                             )}
                           >
                             <span>{option.text}</span>
-                            <span className="shrink-0 text-[11px]">
+                            <span className="shrink-0 text-xs">
                               {picked && "اختيار العضو"}
                               {picked && isCorrect && " · "}
                               {isCorrect && auto && "صحيحة"}
@@ -461,6 +454,8 @@ function SubmissionCard({
                             variant="outline"
                             size="icon"
                             className="size-8"
+                            aria-label="إنقاص نصف نقطة"
+                            title="إنقاص نصف نقطة"
                             disabled={pending}
                             onClick={() => {
                               const current = Number(
@@ -499,6 +494,8 @@ function SubmissionCard({
                             variant="outline"
                             size="icon"
                             className="size-8"
+                            aria-label="زيادة نصف نقطة"
+                            title="زيادة نصف نقطة"
                             disabled={pending}
                             onClick={() => {
                               const current = Number(
@@ -519,6 +516,7 @@ function SubmissionCard({
                       <Button
                         type="button"
                         size="sm"
+                        variant="outline"
                         disabled={pending}
                         onClick={() => saveGrade(question)}
                       >
@@ -548,7 +546,7 @@ function SubmissionCard({
                 </p>
               </div>
               {!published && (
-                <span className="text-[11px] text-muted-foreground">
+                <span className="text-xs text-muted-foreground">
                   {pendingCount > 0
                     ? `يتبقى تصحيح ${pendingCount} سؤال`
                     : "جاهز للنشر للمتعلّم"}
@@ -593,12 +591,16 @@ function SubmissionCard({
 
 export function ExamGradebook({
   courseId,
+  courseTitle,
+  title,
   contentId,
   questions,
   submissions,
   enrollments,
 }: {
   courseId: number;
+  courseTitle: string;
+  title: string;
   contentId: number;
   questions: ExamQuestion[];
   submissions: ExamSubmission[];
@@ -647,27 +649,21 @@ export function ExamGradebook({
     : null;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <div className="rounded-2xl border border-primary/25 bg-background/70 px-4 py-3">
-          <p className="text-xs text-muted-foreground">المُرسِلون</p>
-          <p className="mt-1 font-kufam text-lg text-foreground">
-            {rows.length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-primary/25 bg-background/70 px-4 py-3">
-          <p className="text-xs text-muted-foreground">بانتظار التصحيح</p>
-          <p className="mt-1 font-kufam text-lg text-foreground">
-            {pendingReview}
-          </p>
-        </div>
-        <div className="col-span-2 rounded-2xl border border-primary/25 bg-background/70 px-4 py-3 sm:col-span-1">
-          <p className="text-xs text-muted-foreground">متوسط المنشور</p>
-          <p className="mt-1 font-kufam text-lg text-foreground">
-            {averageScore == null ? "—" : `${averageScore}%`}
-          </p>
-        </div>
-      </div>
+    <div className="space-y-8">
+      <DashboardHeader
+        back={{ href: `/dashboard/courses/${courseId}`, label: courseTitle }}
+        title={title}
+        description="صحّح الإجابات اليدوية ثم انشر النتيجة ليظهر الملخص والنسبة للمتعلّم."
+        stats={[
+          { key: "submitted", label: "المُرسِلون", value: rows.length },
+          { key: "pending", label: "بانتظار التصحيح", value: pendingReview },
+          {
+            key: "average",
+            label: "متوسط المنشور",
+            value: averageScore == null ? "—" : `${averageScore}%`,
+          },
+        ]}
+      />
 
       {rows.length > 0 ? (
         <ul className="space-y-3">

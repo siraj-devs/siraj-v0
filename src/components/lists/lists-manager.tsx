@@ -122,25 +122,27 @@ export function ListsManager({
       />
 
       {lists.length > 0 ? (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {lists.map((list) => (
             <li
               key={list.id}
-              className="relative rounded-2xl border border-border/80 bg-background/70 p-5 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)]"
+              className="relative rounded-3xl border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1"
             >
-              <Link href={`/dashboard/lists/${list.id}`} className="block">
-                <h2 className="font-kufam text-xl text-foreground">{list.name}</h2>
+              <Link href={`/dashboard/lists/${list.id}`} className="block rounded-3xl p-5 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <h2 className={`font-kufam text-xl break-words text-foreground ${canManage ? "pe-20" : ""}`}>{list.name}</h2>
                 <p className="mt-2 text-sm text-muted-foreground">
                   {list.entry_count} حساب
                 </p>
               </Link>
               {canManage && (
-                <div className="absolute top-3 left-3 flex gap-1">
+                <div className="absolute end-3 top-3 flex gap-1">
                   <Button
                     type="button"
                     variant="ghost"
                     size="icon"
                     aria-label="تعديل الاسم"
+                    title="تعديل الاسم"
                     onClick={() => openEdit(list)}
                   >
                     <Pencil className="size-4" />
@@ -150,6 +152,7 @@ export function ListsManager({
                     variant="ghost"
                     size="icon"
                     aria-label="حذف اللائحة"
+                    title="حذف اللائحة"
                     onClick={() => setDeleting(list)}
                   >
                     <Trash2 className="size-4" />

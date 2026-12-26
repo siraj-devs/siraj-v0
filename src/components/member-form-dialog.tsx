@@ -13,13 +13,19 @@ import {
   MEMBER_ROLE_TONES,
 } from "@/components/member-role-badge";
 import { DiscordIcon, FortyTwoIcon, GoogleIcon } from "@/components/member-brand-icons";
+import { MemberGenderField } from "@/components/member-gender-field";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { MEMBER_ROLE_LABELS, type MemberRole } from "@/lib/member-role";
+import { Label, REQUIRED_MARK } from "@/components/ui/label";
 import {
-  MEMBER_GENDER_LABELS,
-  type MemberGender,
-} from "@/lib/profile-fields";
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { MEMBER_ROLE_LABELS, type MemberRole } from "@/lib/member-role";
+import type { MemberGender } from "@/lib/profile-fields";
 import {
   GRANTABLE_DASHBOARD_PAGES,
   type DashboardPagePath,
@@ -29,7 +35,6 @@ import {
 import { cn } from "@/lib/utils";
 import {
   Check,
-  ChevronDown,
   KeyRound,
   Link2,
   Lock,
@@ -87,22 +92,23 @@ const PAGE_ACCESS_OPTIONS: { value: PageAccessLevel | "none"; label: string }[] 
     { value: "edit", label: "تعديل" },
   ];
 
+/** `Select` items can't have an empty value. */
+const UNLINKED = "none";
+
 function ConnectionSelect({
   id,
   label,
   icon,
-  iconClassName,
   value,
   onChange,
-  children,
+  options,
 }: {
   id: string;
   label: string;
   icon: ReactNode;
-  iconClassName: string;
   value: string;
   onChange: (value: string) => void;
-  children: ReactNode;
+  options: { value: string; label: string }[];
 }) {
   const linked = value !== "";
   return (
@@ -110,34 +116,32 @@ function ConnectionSelect({
       <Label htmlFor={id} className="flex items-center justify-between gap-2">
         {label}
         {linked && (
-          <span className="inline-flex items-center gap-1 text-[11px] font-normal text-emerald-700">
+          <span className="inline-flex items-center gap-1 text-xs font-normal text-emerald-700">
             <Check className="size-3" />
             مرتبط
           </span>
         )}
       </Label>
-      <div className="relative">
-        <span
-          className={cn(
-            "pointer-events-none absolute inset-y-0 start-1.5 my-auto flex size-7 items-center justify-center rounded-lg",
-            iconClassName,
-          )}
+      <Select
+        value={value || UNLINKED}
+        onValueChange={(next) => onChange(next === UNLINKED ? "" : next)}
+      >
+        <SelectTrigger
+          id={id}
+          className="gap-2 bg-background [&>span]:flex-1 [&>span]:text-start [&>svg]:size-4 [&>svg]:shrink-0"
         >
           {icon}
-        </span>
-        <select
-          id={id}
-          value={value}
-          onChange={(e) => onChange(e.target.value)}
-          className={cn(
-            "flex h-10 w-full appearance-none rounded-xl border bg-background/80 ps-11 pe-9 text-sm shadow-xs transition focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-none",
-            linked ? "border-input text-foreground" : "border-input text-muted-foreground",
-          )}
-        >
-          {children}
-        </select>
-        <ChevronDown className="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-muted-foreground" />
-      </div>
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent className="max-h-72">
+          <SelectItem value={UNLINKED}>بدون ربط</SelectItem>
+          {options.map((option) => (
+            <SelectItem key={option.value} value={option.value}>
+              <bdi>{option.label}</bdi>
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
     </div>
   );
 }
@@ -201,8 +205,9 @@ export function MemberFormDialog({
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="space-y-2">
-            <Label htmlFor="member-first-name">الاسم الأول</Label>
-            <span className="font-medium text-red-500 mr-1 text-sm">*</span>
+            <Label htmlFor="member-first-name" className={REQUIRED_MARK}>
+              الاسم الأول
+            </Label>
             <Input
               id="member-first-name"
               required
@@ -215,8 +220,9 @@ export function MemberFormDialog({
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="member-last-name">اسم العائلة</Label>
-            <span className="font-medium text-red-500 mr-1 text-sm">*</span>
+            <Label htmlFor="member-last-name" className={REQUIRED_MARK}>
+              اسم العائلة
+            </Label>
             <Input
               id="member-last-name"
               required
@@ -229,48 +235,25 @@ export function MemberFormDialog({
           </div>
         </div>
 
-        <div className="space-y-2">
-          <Label>
-            الجنس
-            <span className="font-medium text-red-500 mr-1 text-sm">*</span>
-          </Label>
-          <div role="radiogroup" aria-label="الجنس" className="grid grid-cols-2 gap-2">
-            {(Object.keys(MEMBER_GENDER_LABELS) as MemberGender[]).map((gender) => {
-              const selected = form.gender === gender;
-              return (
-                <button
-                  key={gender}
-                  type="button"
-                  role="radio"
-                  aria-checked={selected}
-                  onClick={() => setForm((prev) => ({ ...prev, gender }))}
-                  className={cn(
-                    "rounded-xl border px-3 py-2.5 text-sm transition-all",
-                    selected
-                      ? "border-primary/50 bg-primary/8 font-medium text-foreground shadow-[0_6px_20px_-14px_color-mix(in_oklch,var(--primary)_60%,transparent)]"
-                      : "border-border/80 bg-background/70 text-muted-foreground hover:border-primary/30 hover:bg-background hover:text-foreground",
-                  )}
-                >
-                  {MEMBER_GENDER_LABELS[gender]}
-                </button>
-              );
-            })}
-          </div>
-        </div>
+        <MemberGenderField
+          value={form.gender}
+          onChange={(gender) => setForm((prev) => ({ ...prev, gender }))}
+        />
 
         <div className="space-y-2">
           <Label htmlFor="member-phone">
-             رقم الهاتف
+            رقم الهاتف{" "}
             <span className="text-xs font-normal text-muted-foreground">
-              {" (اختياري) "}
+              (اختياري)
             </span>
           </Label>
-          <div className="relative" dir="ltr">
+          <div className="relative">
             <Phone className="pointer-events-none absolute inset-y-0 end-3 my-auto size-4 text-muted-foreground" />
             <Input
               id="member-phone"
               type="tel"
-              className="pe-9 text-left"
+              dir="ltr"
+              className="ps-9 text-end"
               value={form.phone}
               onChange={(e) =>
                 setForm((prev) => ({ ...prev, phone: e.target.value }))
@@ -337,7 +320,7 @@ export function MemberFormDialog({
                   <span className="block text-sm font-medium text-foreground">
                     {MEMBER_ROLE_LABELS[role]}
                   </span>
-                  <span className="block truncate text-[11px] text-muted-foreground">
+                  <span className="block truncate text-xs text-muted-foreground">
                     {ROLE_HINTS[role]}
                   </span>
                 </span>
@@ -358,69 +341,54 @@ export function MemberFormDialog({
         title="الحسابات المرتبطة"
         hint="الحسابات التي يسجّل بها العضو الدخول."
         aside={
-          <span className="rounded-full bg-background px-2.5 py-0.5 text-xs text-muted-foreground ring-1 ring-inset ring-border/70">
-            {linkedCount}/3
-          </span>
+          <Badge variant="muted" className="tabular-nums">
+            <bdi>{linkedCount}/3</bdi>
+          </Badge>
         }
       >
         <div className="grid gap-3 sm:grid-cols-2">
           <ConnectionSelect
             id="member-ft"
             label="حساب 42"
-            icon={<FortyTwoIcon className="size-3.5" />}
-            iconClassName="bg-foreground text-background"
+            icon={<FortyTwoIcon />}
             value={form.ft_connection}
             onChange={(value) =>
               setForm((prev) => ({ ...prev, ft_connection: value }))
             }
-          >
-            <option value="">بدون ربط</option>
-            {ftOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.login}
-                {c.name ? ` — ${c.name}` : ""}
-              </option>
-            ))}
-          </ConnectionSelect>
+            options={ftOptions.map((c) => ({
+              value: String(c.id),
+              label: c.name ? `${c.login} — ${c.name}` : c.login,
+            }))}
+          />
 
           <ConnectionSelect
             id="member-dc"
             label="حساب ديسكورد"
-            icon={<DiscordIcon className="size-3.5" />}
-            iconClassName="bg-[#5865F2]/15 text-[#5865F2]"
+            icon={<DiscordIcon />}
             value={form.dc_connection}
             onChange={(value) =>
               setForm((prev) => ({ ...prev, dc_connection: value }))
             }
-          >
-            <option value="">بدون ربط</option>
-            {dcOptions.map((c) => (
-              <option key={c.id} value={c.id}>
-                {c.username}
-                {c.email ? ` — ${c.email}` : ""}
-              </option>
-            ))}
-          </ConnectionSelect>
+            options={dcOptions.map((c) => ({
+              value: c.id,
+              label: c.email ? `${c.username} — ${c.email}` : c.username,
+            }))}
+          />
 
           <div className="sm:col-span-2">
             <ConnectionSelect
               id="member-google"
               label="حساب Google"
-              icon={<GoogleIcon className="size-3.5" />}
-              iconClassName="bg-muted"
+              icon={<GoogleIcon />}
               value={form.google_connection}
               onChange={(value) =>
                 setForm((prev) => ({ ...prev, google_connection: value }))
               }
-            >
-              <option value="">بدون ربط</option>
-              {googleOptions.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.email ?? c.id}
-                  {c.name ? ` — ${c.name}` : ""}
-                </option>
-              ))}
-            </ConnectionSelect>
+              options={googleOptions.map((c) => ({
+                value: c.id,
+                label: c.name ? `${c.email ?? c.id} — ${c.name}` : (c.email ?? c.id),
+              }))}
+            />
           </div>
         </div>
       </FormSection>
@@ -431,9 +399,9 @@ export function MemberFormDialog({
           title="صلاحيات الصفحات"
           hint="لكل صفحة: مشاهدة فقط، أو مشاهدة وتعديل."
           aside={
-            <span className="rounded-full bg-background px-2.5 py-0.5 text-xs text-muted-foreground ring-1 ring-inset ring-border/70">
+            <Badge variant="muted" className="tabular-nums">
               {grantedCount}
-            </span>
+            </Badge>
           }
         >
           <ul className="divide-y divide-border/60 overflow-hidden rounded-xl border border-border/70 bg-background/70">

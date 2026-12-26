@@ -11,12 +11,18 @@ import {
   type MemberProfile,
 } from "@/app/actions/members";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { KebabMenu, type KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
 import { EmptyState } from "@/components/empty-state";
 import type { ViewLayout } from "@/components/layout-toggle";
-import { DiscordIcon, FortyTwoIcon } from "@/components/member-brand-icons";
+import {
+  DiscordIcon,
+  FortyTwoIcon,
+  GoogleIcon,
+} from "@/components/member-brand-icons";
 import {
   MemberFormDialog,
   emptyMemberForm as emptyForm,
@@ -27,8 +33,10 @@ import {
   MEMBER_ROLE_TONES,
   MemberRoleBadge,
 } from "@/components/member-role-badge";
+import { PhoneStatusBadge } from "@/components/phone-status-badge";
 import { Button } from "@/components/ui/button";
 import {
+  MEMBER_ROLE_LABELS,
   MEMBER_ROLE_ORDER,
   isRoleVisibleTo,
   type MemberRole,
@@ -46,7 +54,6 @@ import {
   CalendarDays,
   Clapperboard,
   ClipboardList,
-  Crown,
   FileText,
   GraduationCap,
   Handshake,
@@ -54,17 +61,14 @@ import {
   Gamepad2,
   ListChecks,
   Mars,
-  Medal,
   Network,
   Package,
   Pencil,
+  Phone,
   Plus,
   ShieldCheck,
   ShieldX,
-  Shield,
-  Sparkles,
   Trash2,
-  UserRound,
   Users,
   Venus,
   Wallet,
@@ -73,48 +77,8 @@ import {
 import { RemoteAvatar } from "@/components/remote-avatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { FormEvent, useEffect, useMemo, useState, useTransition } from "react";
+import { FormEvent, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
-import { PhoneIcon } from "@phosphor-icons/react";
-
-const ROLE_LABELS: Record<MemberRole, string> = {
-  owner: "مالك",
-  admin: "مشرف",
-  participant: "عضو",
-  veteran: "مخضرم",
-  newcomer: "وافد",
-};
-
-const ROLE_STYLES: Record<
-  MemberRole,
-  { badge: string; accent: string; ring: string }
-> = {
-  owner: {
-    badge: "bg-rose-500/10 text-rose-800 ring-rose-500/20",
-    accent: "from-rose-500/15 to-transparent",
-    ring: "ring-rose-400/40",
-  },
-  admin: {
-    badge: "bg-primary/15 text-[#7a5a08] ring-primary/25",
-    accent: "from-primary/20 to-transparent",
-    ring: "ring-primary/45",
-  },
-  participant: {
-    badge: "bg-emerald-500/10 text-emerald-800 ring-emerald-500/20",
-    accent: "from-emerald-500/12 to-transparent",
-    ring: "ring-emerald-400/35",
-  },
-  veteran: {
-    badge: "bg-sky-500/10 text-sky-800 ring-sky-500/20",
-    accent: "from-sky-500/15 to-transparent",
-    ring: "ring-sky-400/40",
-  },
-  newcomer: {
-    badge: "bg-violet-500/10 text-violet-800 ring-violet-500/20",
-    accent: "from-violet-500/12 to-transparent",
-    ring: "ring-violet-400/35",
-  },
-};
 
 const PAGE_ICONS: Record<DashboardPagePath, LucideIcon> = {
   "/dashboard/members": Users,
@@ -133,13 +97,6 @@ const PAGE_ICONS: Record<DashboardPagePath, LucideIcon> = {
 };
 
 type RoleFilter = MemberRole;
-
-function initials(name: string) {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return "?";
-  if (parts.length === 1) return parts[0].slice(0, 2);
-  return `${parts[0].charAt(0)}${parts[parts.length - 1].charAt(0)}`;
-}
 
 export function MembersManager({
   members,
@@ -170,19 +127,6 @@ export function MembersManager({
   const [layout, setLayout] = useState<ViewLayout>("grid");
   const [deleting, setDeleting] = useState<MemberProfile | null>(null);
   const [verifying, setVerifying] = useState<MemberProfile | null>(null);
-
-  useEffect(() => {
-    if (!openMenuId && !modal) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpenMenuId(null);
-      setModal(null);
-      setEditingId(null);
-      setForm(emptyForm);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [openMenuId, modal]);
 
   const counts = useMemo(() => {
     return members.reduce(
@@ -404,7 +348,7 @@ export function MembersManager({
     const Icon = MEMBER_ROLE_ICONS[role];
     return {
       key: role,
-      label: ROLE_LABELS[role],
+      label: MEMBER_ROLE_LABELS[role],
       tone: MEMBER_ROLE_TONES[role],
       icon: <Icon />,
     };
@@ -412,59 +356,37 @@ export function MembersManager({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
-      <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-3">
-            <p className="text-sm text-gold-800">إدارة الفريق</p>
-            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              الأعضاء
-            </h1>
-            <p className="max-w-lg text-foreground/65">
-              عرض أعضاء نادي سراج، أدوارهم، وربط حسابات 42 و ديسكورد.
-            </p>
-          </div>
-
-          {canManage && (
-            <Button
-              onClick={openCreate}
-              className="shrink-0 gap-2 self-start md:self-auto"
-            >
+      <DashboardHeader
+        eyebrow="إدارة الفريق"
+        title="الأعضاء"
+        description="عرض أعضاء نادي سراج، أدوارهم، وربط حسابات 42 و ديسكورد."
+        action={
+          canManage && (
+            <Button onClick={openCreate} className="gap-2">
               <Plus className="size-4" />
               عضو جديد
             </Button>
-          )}
-        </div>
-
-        <div
-          className={`relative mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 ${statsColsClass}`}
-        >
-          {(
-            [
-              ["all", "الإجمالي", counts.all, Users],
-              ["owner", "مالك", counts.owner, Crown],
-              ["admin", "مشرف", counts.admin, Shield],
-              ["participant", "عضو", counts.participant, UserRound],
-              ["veteran", "مخضرم", counts.veteran, Medal],
-              ["newcomer", "وافد", counts.newcomer, Sparkles],
-            ] as const
           )
-            .filter(
-              ([key]) => key === "all" || isRoleVisibleTo(viewerRole, key),
-            )
-            .map(([key, label, value, Icon]) => (
-            <div
-              key={key}
-              className="rounded-2xl border border-primary/25 bg-background/70 px-4 py-3 text-start"
-            >
-              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                <Icon className="size-3.5" />
-                {label}
-              </p>
-              <p className="mt-1 font-kufam text-lg text-foreground">{value}</p>
-            </div>
-          ))}
-        </div>
-      </header>
+        }
+        stats={[
+          {
+            key: "all",
+            label: "الإجمالي",
+            value: counts.all,
+            icon: <Users />,
+          },
+          ...visibleRoles.map((role) => {
+            const Icon = MEMBER_ROLE_ICONS[role];
+            return {
+              key: role,
+              label: MEMBER_ROLE_LABELS[role],
+              value: counts[role],
+              icon: <Icon />,
+            };
+          }),
+        ]}
+        statsClassName={`grid-cols-2 sm:grid-cols-3 ${statsColsClass}`}
+      />
 
       <SearchFilterBar
         query={query}
@@ -515,12 +437,11 @@ export function MembersManager({
         <div
           className={
             layout === "grid"
-              ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+              ? "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7 xl:grid-cols-4"
               : "space-y-3"
           }
         >
           {filtered.map((member) => {
-            const styles = ROLE_STYLES[member.role];
             const isGrid = layout === "grid";
             const menuItems: KebabMenuItem[] = [
               {
@@ -565,51 +486,42 @@ export function MembersManager({
             });
             const connections = (
               <div
-                className={`flex ${
-                  isGrid ? "items-center flex-col gap-1.5" : "flex-wrap gap-3"
+                className={`flex text-xs text-muted-foreground ${
+                  isGrid
+                    ? "flex-col items-center gap-1.5"
+                    : "flex-wrap items-center gap-x-3 gap-y-1.5"
                 }`}
               >
                 {member.login && (
-                  <Link
+                  <a
                     href={`https://profile.intra.42.fr/users/${member.login}`}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground transition hover:text-primary"
+                    className="relative z-10 inline-flex items-center gap-1.5 transition hover:text-foreground"
                   >
                     <FortyTwoIcon className="size-3.5 shrink-0" />
-                    {member.login}
-                  </Link>
+                    <bdi>{member.login}</bdi>
+                  </a>
                 )}
                 {member.dc_username && (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                    <DiscordIcon className="size-3.5 shrink-0 text-[#5865F2]" />
-                    {member.dc_username}
+                  <span className="inline-flex items-center gap-1.5">
+                    <DiscordIcon className="size-3.5 shrink-0" />
+                    <bdi>{member.dc_username}</bdi>
                   </span>
                 )}
                 {member.google_email && (
-                  <span className="inline-flex items-center gap-1.5 font-mono text-xs text-muted-foreground">
-                    {member.google_email}
+                  <span className="inline-flex max-w-full items-center gap-1.5">
+                    <GoogleIcon className="size-3.5 shrink-0" />
+                    <bdi className="truncate">{member.google_email}</bdi>
                   </span>
                 )}
                 {member.phone && (
-                  <span
-                    className={`inline-flex items-center gap-1.5 text-xs ${
-                      member.phone_verified_at
-                        ? "text-emerald-700"
-                        : "text-amber-800"
-                    }`}
-                  >
-                    <PhoneIcon className="size-3.5 shrink-0" />
-                    {member.phone}
-                    <span
-                      className={`rounded-md px-1.5 py-0.5 text-[10px] font-medium ring-1 ring-inset ${
-                        member.phone_verified_at
-                          ? "bg-emerald-500/10 ring-emerald-500/25"
-                          : "bg-amber-500/10 ring-amber-500/25"
-                      }`}
-                    >
-                      {member.phone_verified_at ? "موثّق" : "غير موثّق"}
-                    </span>
+                  <span className="inline-flex items-center gap-1.5">
+                    <Phone className="size-3.5 shrink-0" />
+                    <bdi>{member.phone}</bdi>
+                    <PhoneStatusBadge
+                      verified={Boolean(member.phone_verified_at)}
+                    />
                   </span>
                 )}
               </div>
@@ -617,7 +529,7 @@ export function MembersManager({
             const permissions = canManage && grants.length > 0 && (
               <div
                 className={`flex flex-wrap gap-1.5 ${
-                  isGrid ? "justify-center mt-2" : "mt-1"
+                  isGrid ? "justify-center" : ""
                 }`}
               >
                 {grants.map(({ page, grant }) => {
@@ -641,22 +553,15 @@ export function MembersManager({
             const avatar = (
               <RemoteAvatar
                 src={member.avatar}
-                alt={member.name}
-                className={`rounded-2xl object-cover ${
-                  isGrid
-                    ? `size-20 ring-4 ring-background ${styles.ring}`
-                    : `size-14 ring-2 ring-background ${styles.ring}`
+                alt=""
+                className={`shrink-0 rounded-2xl object-cover ${
+                  isGrid ? "size-20" : "size-14"
                 }`}
                 fallback={
-                  <div
-                    className={`flex items-center justify-center rounded-2xl bg-foreground font-kufam text-background ${
-                      isGrid
-                        ? `size-20 text-xl ring-4 ring-background ${styles.ring}`
-                        : `size-14 text-base ring-2 ring-background ${styles.ring}`
-                    }`}
-                  >
-                    {initials(member.name)}
-                  </div>
+                  <InitialsAvatar
+                    name={member.name}
+                    className={isGrid ? "size-20 text-xl" : "size-14 text-base"}
+                  />
                 }
               />
             );
@@ -664,106 +569,80 @@ export function MembersManager({
             return (
               <article
                 key={member.id}
-                className={`group relative overflow-hidden rounded-2xl border border-border/80 bg-background/70 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_50px_-28px_color-mix(in_oklch,var(--primary)_28%,transparent)] ${
-                  isGrid ? "flex flex-col" : ""
+                className={`relative border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 ${
+                  isGrid
+                    ? "flex flex-col items-center rounded-3xl px-5 pt-8 pb-6"
+                    : "flex items-start gap-3 rounded-2xl p-4 sm:items-center sm:gap-4 sm:px-5"
                 }`}
               >
-                {isGrid && (
-                  <div
-                    className={`h-16 bg-linear-to-l ${styles.accent}`}
-                    aria-hidden
-                  />
-                )}
-
+                {avatar}
                 <div
-                  className={
+                  className={`min-w-0 ${
                     isGrid
-                      ? "relative flex flex-1 flex-col items-center px-5 pt-0 pb-6"
-                      : "relative flex items-start gap-3 p-4 sm:items-center sm:justify-between sm:gap-4 sm:px-5"
-                  }
+                      ? "mt-4 flex w-full flex-col items-center gap-3"
+                      : "flex-1 space-y-2"
+                  }`}
                 >
-                  <Link
-                    href={`/dashboard/members/${member.id}`}
-                    className={
-                      isGrid
-                        ? "flex flex-col items-center"
-                        : "flex min-w-0 flex-1 items-center gap-4"
-                    }
+                  <h3
+                    className={`flex max-w-full min-w-0 items-center gap-2 font-kufam font-medium text-foreground ${
+                      isGrid ? "text-xl" : "text-lg"
+                    }`}
                   >
-                    <div className={isGrid ? "-mt-10 mb-4" : "shrink-0"}>
-                      {avatar}
-                    </div>
-                    <div
-                      className={`min-w-0 ${
-                        isGrid ? "flex flex-col items-center" : "space-y-2"
+                    {/* Covers the whole card; the 42 link and the actions sit above it. */}
+                    <Link
+                      href={`/dashboard/members/${member.id}`}
+                      className={`truncate outline-none after:absolute after:inset-0 focus-visible:after:ring-2 focus-visible:after:ring-ring ${
+                        isGrid ? "after:rounded-3xl" : "after:rounded-2xl"
                       }`}
                     >
-                      <h3
-                        className={`flex min-w-0 items-center gap-2 font-kufam font-medium text-foreground ${
-                          isGrid
-                            ? "mb-3 justify-center text-center text-xl"
-                            : "text-lg"
-                        }`}
-                      >
-                        <span className="truncate">{member.name}</span>
-                        <span className="shrink-0">
-                          <MemberRoleBadge
-                            role={member.role}
-                            size="sm"
-                            iconOnly
-                          />
-                        </span>
-                      </h3>
-                      <div
-                        className={`flex flex-col ${
-                          isGrid ? "mt-auto w-full items-center gap-1" : "gap-2"
-                        }`}
-                      >
-                        {connections}
-                        {permissions}
-                      </div>
-                    </div>
-                  </Link>
-
-                  {canManage && (
-                    <div
-                      className={
-                        isGrid
-                          ? "absolute top-3 left-3 z-20"
-                          : "relative shrink-0"
-                      }
-                    >
-                      {isGrid ? (
-                        <KebabMenu
-                          items={menuItems}
-                          open={openMenuId === member.id}
-                          onToggle={() =>
-                            setOpenMenuId(
-                              openMenuId === member.id ? null : member.id,
-                            )
-                          }
-                          onClose={() => setOpenMenuId(null)}
-                          placement="down"
-                          ariaLabel="خيارات العضو"
-                          buttonClassName="rounded-lg bg-background/80 p-1.5 text-muted-foreground backdrop-blur-sm transition hover:bg-background hover:text-foreground"
-                        />
-                      ) : (
-                        <ListRowActions
-                          items={menuItems}
-                          open={openMenuId === member.id}
-                          onToggle={() =>
-                            setOpenMenuId(
-                              openMenuId === member.id ? null : member.id,
-                            )
-                          }
-                          onClose={() => setOpenMenuId(null)}
-                          menuPlacement="down"
-                          ariaLabel="خيارات العضو"
-                        />
-                      )}
-                    </div>
-                  )}
+                      {member.name}
+                    </Link>
+                    <span className="shrink-0">
+                      <MemberRoleBadge role={member.role} size="sm" iconOnly />
+                    </span>
+                  </h3>
+                  {connections}
+                  {permissions}
                 </div>
+
+                {canManage && (
+                  <div
+                    className={
+                      isGrid
+                        ? "absolute end-3 top-3 z-20"
+                        : "relative z-10 shrink-0"
+                    }
+                  >
+                    {isGrid ? (
+                      <KebabMenu
+                        items={menuItems}
+                        open={openMenuId === member.id}
+                        onToggle={() =>
+                          setOpenMenuId(
+                            openMenuId === member.id ? null : member.id,
+                          )
+                        }
+                        onClose={() => setOpenMenuId(null)}
+                        placement="down"
+                        ariaLabel="خيارات العضو"
+                        buttonClassName="rounded-lg bg-background/80 p-1.5 text-muted-foreground backdrop-blur-sm transition hover:bg-background hover:text-foreground"
+                      />
+                    ) : (
+                      <ListRowActions
+                        items={menuItems}
+                        open={openMenuId === member.id}
+                        onToggle={() =>
+                          setOpenMenuId(
+                            openMenuId === member.id ? null : member.id,
+                          )
+                        }
+                        onClose={() => setOpenMenuId(null)}
+                        menuPlacement="down"
+                        ariaLabel="خيارات العضو"
+                      />
+                    )}
+                  </div>
+                )}
               </article>
             );
           })}

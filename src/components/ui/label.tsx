@@ -23,4 +23,7 @@ const Label = React.forwardRef<
 ))
 Label.displayName = LabelPrimitive.Root.displayName
 
-export { Label }
+/** Adds a red star after the label (or legend) of a required field. */
+const REQUIRED_MARK = "after:ms-0.5 after:text-destructive after:content-['*']"
+
+export { Label, REQUIRED_MARK }

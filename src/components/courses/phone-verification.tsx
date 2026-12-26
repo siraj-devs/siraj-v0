@@ -180,7 +180,7 @@ export function PhoneVerification({
     <div
       role="group"
       aria-label="توثيق رقم الهاتف"
-      className="space-y-4 rounded-2xl border border-border/70 bg-muted/15 p-4 sm:p-5"
+      className="space-y-4 rounded-xl border border-border/70 bg-background p-4"
     >
       {/* First, not last: space-y would leave a gap under the visible part. */}
       <p className="sr-only" role="status">

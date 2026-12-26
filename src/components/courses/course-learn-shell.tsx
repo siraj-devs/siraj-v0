@@ -12,6 +12,7 @@ import {
   ProgressRing,
   RatingInput,
 } from "@/components/courses/course-ui";
+import { KebabMenu } from "@/components/dashboard/kebab-menu";
 import { Rosette } from "@/components/islamic-motif";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
@@ -42,7 +43,6 @@ import {
   ChevronRight,
   ClipboardList,
   Lock,
-  MoreHorizontal,
   Paperclip,
   Trash2,
   Trophy,
@@ -388,40 +388,23 @@ export function CourseLearnShell({
 
           {allowUnenroll && (
             <div className="relative flex shrink-0 justify-end">
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                aria-label="خيارات الدورة"
-                aria-expanded={menuOpen}
-                onClick={() => setMenuOpen((open) => !open)}
-              >
-                <MoreHorizontal className="size-4" />
-              </Button>
-              {menuOpen && (
-                <>
-                  <button
-                    type="button"
-                    aria-label="إغلاق القائمة"
-                    className="fixed inset-0 z-10 cursor-default"
-                    onClick={() => setMenuOpen(false)}
-                  />
-                  <div className="absolute end-0 top-11 z-20 w-52 overflow-hidden rounded-xl border border-border bg-background py-1 shadow-lg">
-                    <button
-                      type="button"
-                      disabled={pending}
-                      onClick={() => {
-                        setMenuOpen(false);
-                        setConfirmUnenroll(true);
-                      }}
-                      className="flex w-full items-center gap-2 px-3 py-2.5 text-start text-sm text-destructive transition-colors hover:bg-destructive/10 disabled:opacity-50"
-                    >
-                      <Trash2 className="size-4" />
-                      إلغاء الالتحاق بالدورة
-                    </button>
-                  </div>
-                </>
-              )}
+            <KebabMenu
+              items={[
+                {
+                  key: "unenroll",
+                  label: "إلغاء الالتحاق",
+                  icon: <Trash2 className="size-3.5" />,
+                  variant: "destructive",
+                  disabled: pending,
+                  onClick: () => setConfirmUnenroll(true),
+                },
+              ]}
+              open={menuOpen}
+              onToggle={() => setMenuOpen((open) => !open)}
+              onClose={() => setMenuOpen(false)}
+              ariaLabel="خيارات الدورة"
+              buttonClassName="flex size-9 items-center justify-center rounded-md border border-input bg-background text-muted-foreground shadow-sm transition hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+            />
             </div>
           )}
         </div>

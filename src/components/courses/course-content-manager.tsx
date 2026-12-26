@@ -17,6 +17,7 @@ import { ClassEnrollmentsPanel } from "@/components/courses/class-enrollments-pa
 import { ClassTasksPanel } from "@/components/courses/class-tasks-panel";
 import { CourseClassesPanel } from "@/components/courses/course-classes-panel";
 import { ExamQuestionsDialog } from "@/components/courses/exam-questions-dialog";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import type { KebabMenuItem } from "@/components/dashboard/kebab-menu";
@@ -29,11 +30,13 @@ import {
 } from "@/components/courses/course-ui";
 import { ReadingViewer } from "@/components/courses/reading-viewer";
 import { VideoViewer } from "@/components/courses/video-viewer";
+import { PublishBadge, StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, REQUIRED_MARK } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
@@ -81,7 +84,6 @@ import {
   Clock,
   Copy,
   Eye,
-  EyeOff,
   Globe,
   GripVertical,
   Pencil,
@@ -89,7 +91,6 @@ import {
   Shield,
   Trash2,
   Users,
-  X,
 } from "lucide-react";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -102,9 +103,6 @@ import {
   type DragEvent,
 } from "react";
 import { toast } from "sonner";
-
-const REQUIRED_MARK =
-  "after:ms-0.5 after:text-destructive after:content-['*']";
 
 export function CourseContentManager({
   course,
@@ -386,17 +384,6 @@ export function CourseContentManager({
     });
   }
 
-  useEffect(() => {
-    if (!previewing && !examState) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (previewing) setPreviewing(null);
-      if (examState && !pending) setExamState(null);
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [previewing, examState, pending]);
-
   function openCreate() {
     setEditing(null);
     setType("watching");
@@ -544,7 +531,7 @@ export function CourseContentManager({
     event.preventDefault();
     if (!selectedClassId) return;
     const memberId = Number(enrollMemberId);
-    if (!Number.isFinite(memberId)) {
+    if (!enrollMemberId || !Number.isFinite(memberId)) {
       toast.error("اختر عضواً");
       return;
     }
@@ -567,15 +554,37 @@ export function CourseContentManager({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
-      <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
-        <div className="relative flex min-w-0 flex-col gap-5 sm:flex-row sm:items-start">
-          <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-2xl border border-primary/25 sm:w-64 md:w-80 lg:w-88">
+      <DashboardHeader
+        back={{ href: "/dashboard/courses", label: "الدورات" }}
+        title={course.title}
+        description={course.description ?? undefined}
+        badge={
+          <span className="flex flex-wrap items-center gap-2">
+            <PublishBadge published={course.is_published} />
+            <StatusBadge
+              tone={course.visibility === "private" ? "violet" : "slate"}
+              icon={
+                course.visibility === "private" ? (
+                  <Shield className="size-3.5" />
+                ) : (
+                  <Globe className="size-3.5" />
+                )
+              }
+              label={VISIBILITY_LABELS[course.visibility ?? "public"]}
+            />
+          </span>
+        }
+        meta={
+          <StarRating value={course.rating_avg} count={course.rating_count} />
+        }
+        media={
+          <div className="relative aspect-video w-full shrink-0 overflow-hidden rounded-2xl border border-primary/25 sm:w-64 md:w-72">
             {course.thumbnail_url ? (
               <Image
                 src={course.thumbnail_url}
-                alt={course.title}
+                alt=""
                 fill
-                sizes="(min-width: 1024px) 352px, (min-width: 768px) 320px, (min-width: 640px) 256px, 100vw"
+                sizes="(min-width: 768px) 288px, (min-width: 640px) 256px, 100vw"
                 className="object-cover"
                 priority
               />
@@ -585,58 +594,8 @@ export function CourseContentManager({
               </div>
             )}
           </div>
-
-          <div className="min-w-0 space-y-3">
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
-                  course.is_published
-                    ? "bg-emerald-50 text-emerald-800 ring-emerald-200"
-                    : "bg-amber-50 text-amber-800 ring-amber-200"
-                }`}
-              >
-                {course.is_published ? (
-                  <Eye className="size-3.5" />
-                ) : (
-                  <EyeOff className="size-3.5" />
-                )}
-                {course.is_published ? "منشور" : "مخفي"}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-medium ring-1 ring-inset ${
-                  course.visibility === "private"
-                    ? "bg-violet-50 text-violet-800 ring-violet-200"
-                    : "bg-slate-50 text-slate-700 ring-slate-200"
-                }`}
-              >
-                {course.visibility === "private" ? (
-                  <Shield className="size-3.5" />
-                ) : (
-                  <Globe className="size-3.5" />
-                )}
-                {VISIBILITY_LABELS[course.visibility ?? "public"]}
-              </span>
-            </div>
-            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              {course.title}
-            </h1>
-            {course.description && (
-              <p className="max-w-xl text-base leading-8 text-foreground/65">
-                {course.description}
-              </p>
-            )}
-            <div className="flex flex-wrap items-center gap-2 pt-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/2.5 px-3 py-1 text-xs font-medium text-foreground ring-1 ring-primary/20 ring-inset">
-                <StarRating
-                  value={course.rating_avg}
-                  count={course.rating_count}
-                />
-              </span>
-            </div>
-          </div>
-        </div>
-
-      </header>
+        }
+      />
 
       <CourseClassesPanel
         courseId={course.id}
@@ -655,9 +614,7 @@ export function CourseContentManager({
               {selectedClass ? `الدفعة ${selectedClassNumber}` : "اختر دفعة"}
             </h2>
             {selectedClass && isClassOpen(selectedClass) && (
-              <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-200">
-                التسجيل مفتوح
-              </span>
+              <StatusBadge tone="sky" size="sm" label="التسجيل مفتوح" />
             )}
           </div>
           <p className="text-sm text-muted-foreground">
@@ -821,9 +778,7 @@ export function CourseContentManager({
                         {content.title}
                       </p>
                       {content.type === "exam" && (
-                        <span className="rounded-full bg-muted px-2 py-0.5 text-xs text-muted-foreground">
-                          {questionCount} سؤال
-                        </span>
+                        <Badge variant="muted">{questionCount} سؤال</Badge>
                       )}
                     </div>
                     <LessonMetaChips
@@ -879,9 +834,9 @@ export function CourseContentManager({
                         <div className="flex flex-wrap items-center justify-between gap-2">
                           <p className="font-kufam text-sm text-foreground">
                             الأسئلة
-                            <span className="ms-2 rounded-md bg-muted px-1.5 py-0.5 text-xs text-muted-foreground">
+                            <Badge variant="muted" className="ms-2">
                               {questionCount}
-                            </span>
+                            </Badge>
                           </p>
                           <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                             {questionCount > 1 && (
@@ -937,15 +892,15 @@ export function CourseContentManager({
                                     >
                                       {q.question_text}
                                     </p>
-                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-muted-foreground">
-                                      <span className="rounded-md border border-border px-2 py-0.5">
+                                    <div className="flex flex-wrap items-center gap-1.5">
+                                      <Badge variant="muted">
                                         {
                                           EXAM_QUESTION_TYPE_LABELS[
                                             q.question_type
                                           ]
                                         }
-                                      </span>
-                                      <span className="rounded-md border border-border px-2 py-0.5">
+                                      </Badge>
+                                      <Badge variant="muted">
                                         {q.points === 0
                                           ? "بدون نقاط"
                                           : q.points === 1
@@ -953,17 +908,17 @@ export function CourseContentManager({
                                             : q.points === 2
                                               ? "نقطتان"
                                               : `${q.points} نقاط`}
-                                      </span>
+                                      </Badge>
                                       {q.is_optional && (
-                                        <span className="rounded-md border border-border px-2 py-0.5">
+                                        <Badge variant="muted">
                                           اختياري
-                                        </span>
+                                        </Badge>
                                       )}
                                       {isChoiceQuestionType(q.question_type) &&
                                         q.correct_option_ids.length === 0 && (
-                                          <span className="rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 text-amber-900">
+                                          <Badge variant="warning">
                                             بدون تصحيح آلي
-                                          </span>
+                                          </Badge>
                                         )}
                                     </div>
                                   </div>
@@ -1108,150 +1063,113 @@ export function CourseContentManager({
       />
 
       {previewing && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/35 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-          <div
-            className="absolute inset-0"
-            onClick={() => setPreviewing(null)}
-            aria-hidden
-          />
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="lesson-preview-title"
-            className="relative z-10 flex max-h-[92vh] w-full max-w-3xl flex-col overflow-hidden rounded-t-3xl border border-border bg-background shadow-2xl sm:rounded-3xl"
-          >
-            <div className="flex items-start justify-between gap-4 border-b border-border/70 px-5 py-4 sm:px-6">
-              <div className="min-w-0">
-                <div className="flex min-w-0 items-center gap-1.5">
-                  <p className="mt-1 font-kufam text-muted-foreground">
-                    {previewing.order_sequence}.
-                  </p>
-                  <h2
-                    id="lesson-preview-title"
-                    className="truncate text-xl text-foreground"
-                  >
-                    {previewing.title}
-                  </h2>
-                </div>
-                {previewing.author && (
-                  <p className="truncate text-sm text-muted-foreground">
-                    {previewing.author}
-                  </p>
-                )}
-              </div>
-              <button
-                type="button"
-                onClick={() => setPreviewing(null)}
-                className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted"
-                aria-label="إغلاق"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
-
-            <div className="overflow-y-auto p-5 sm:p-6">
-              {previewing.type === "watching" && previewing.content_url ? (
-                <VideoViewer
-                  title={previewing.title}
-                  url={previewing.content_url}
-                  timestamps={previewing.metadata.timestamps ?? []}
-                />
-              ) : previewing.type === "listening" && previewing.content_url ? (
-                <AudioViewer
-                  title={previewing.title}
-                  url={previewing.content_url}
-                />
-              ) : previewing.type === "reading" && previewing.content_url ? (
-                <ReadingViewer
-                  title={previewing.title}
-                  url={previewing.content_url}
-                />
-              ) : previewing.type === "exam" ? (
-                <div className="space-y-4">
-                  <p className="font-kufam text-lg text-foreground">
-                    أسئلة التقويم
-                  </p>
-                  {(questionsByContent[previewing.id] ?? []).length > 0 ? (
-                    <ol className="space-y-3">
-                      {(questionsByContent[previewing.id] ?? []).map(
-                        (q, index) => (
-                          <li
-                            key={q.id}
-                            className="rounded-2xl border border-border/70 bg-background/70 p-4"
-                          >
-                            <div className="flex flex-wrap items-start justify-between gap-2">
-                              <p className="font-medium text-foreground">
-                                <span className="me-2 font-kufam text-sm text-muted-foreground">
-                                  {index + 1}.
-                                </span>
-                                {q.question_text}
-                              </p>
-                              <div className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
-                                <span className="rounded-full border border-border/70 px-2 py-0.5">
-                                  {EXAM_QUESTION_TYPE_LABELS[q.question_type]}
-                                </span>
-                                <span className="rounded-full border border-border/70 px-2 py-0.5">
-                                  {q.points}{" "}
-                                  {q.points === 1
-                                    ? "نقطة"
-                                    : q.points === 2
-                                      ? "نقطتان"
-                                      : `${q.points} نقاط`}
-                                </span>
-                              </div>
-                            </div>
-                            {isChoiceQuestionType(q.question_type) ? (
-                              <ul className="mt-3 space-y-1.5" dir="rtl">
-                                {q.options.map((option) => {
-                                  const correct =
-                                    q.correct_option_ids.includes(option.id);
-                                  return (
-                                    <li
-                                      key={option.id}
-                                      className={`rounded-xl border px-3 py-2 text-start text-sm ${
-                                        correct
-                                          ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900"
-                                          : "border-border/70 text-foreground/75"
-                                      }`}
-                                    >
-                                      {option.text}
-                                      {correct && (
-                                        <span className="ms-2 text-xs text-emerald-700">
-                                          (صحيحة)
-                                        </span>
-                                      )}
-                                    </li>
-                                  );
-                                })}
-                                {q.correct_option_ids.length === 0 && (
-                                  <li className="text-xs text-amber-800">
-                                    بدون إجابة صحيحة — لا يُحتسب في النقاط
-                                  </li>
-                                )}
-                              </ul>
-                            ) : (
-                              <p className="mt-3 text-xs text-muted-foreground">
-                                إجابة نصية — تُراجع يدوياً لاحقاً
-                              </p>
+        <FormDialog
+          title={previewing.title}
+          description={previewing.author || undefined}
+          onClose={() => setPreviewing(null)}
+          cancelLabel="إغلاق"
+          maxWidthClassName="max-w-3xl"
+        >
+          {previewing.type === "watching" && previewing.content_url ? (
+            <VideoViewer
+              title={previewing.title}
+              url={previewing.content_url}
+              timestamps={previewing.metadata.timestamps ?? []}
+            />
+          ) : previewing.type === "listening" && previewing.content_url ? (
+            <AudioViewer
+              title={previewing.title}
+              url={previewing.content_url}
+            />
+          ) : previewing.type === "reading" && previewing.content_url ? (
+            <ReadingViewer
+              title={previewing.title}
+              url={previewing.content_url}
+            />
+          ) : previewing.type === "exam" ? (
+            <div className="space-y-4">
+              <p className="font-kufam text-lg text-foreground">
+                أسئلة التقويم
+              </p>
+              {(questionsByContent[previewing.id] ?? []).length > 0 ? (
+                <ol className="space-y-3">
+                  {(questionsByContent[previewing.id] ?? []).map(
+                    (q, index) => (
+                      <li
+                        key={q.id}
+                        className="rounded-2xl border border-border/70 bg-background/70 p-4"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <p className="font-medium text-foreground">
+                            <span className="me-2 font-kufam text-sm text-muted-foreground">
+                              {index + 1}.
+                            </span>
+                            {q.question_text}
+                          </p>
+                          <div className="flex flex-wrap gap-1.5">
+                            <Badge variant="muted">
+                              {EXAM_QUESTION_TYPE_LABELS[q.question_type]}
+                            </Badge>
+                            <Badge variant="muted">
+                              {q.points}{" "}
+                              {q.points === 1
+                                ? "نقطة"
+                                : q.points === 2
+                                  ? "نقطتان"
+                                  : `${q.points} نقاط`}
+                            </Badge>
+                          </div>
+                        </div>
+                        {isChoiceQuestionType(q.question_type) ? (
+                          <ul className="mt-3 space-y-1.5" dir="rtl">
+                            {q.options.map((option) => {
+                              const correct =
+                                q.correct_option_ids.includes(option.id);
+                              return (
+                                <li
+                                  key={option.id}
+                                  className={`rounded-xl border px-3 py-2 text-start text-sm ${
+                                    correct
+                                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900"
+                                      : "border-border/70 text-foreground/75"
+                                  }`}
+                                >
+                                  {option.text}
+                                  {correct && (
+                                    <span className="ms-2 text-xs text-emerald-700">
+                                      (صحيحة)
+                                    </span>
+                                  )}
+                                </li>
+                              );
+                            })}
+                            {q.correct_option_ids.length === 0 && (
+                              <li className="text-xs text-amber-800">
+                                بدون إجابة صحيحة — لا يُحتسب في النقاط
+                              </li>
                             )}
-                          </li>
-                        ),
-                      )}
-                    </ol>
-                  ) : (
-                    <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                      لا أسئلة بعد لهذا التقويم.
-                    </p>
+                          </ul>
+                        ) : (
+                          <p className="mt-3 text-xs text-muted-foreground">
+                            إجابة نصية — تُراجع يدوياً لاحقاً
+                          </p>
+                        )}
+                      </li>
+                    ),
                   )}
-                </div>
+                </ol>
               ) : (
                 <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                  لا يوجد محتوى للمعاينة. أضف رابطاً أولاً.
+                  لا أسئلة بعد لهذا التقويم.
                 </p>
               )}
             </div>
-          </div>
-        </div>
+          ) : (
+            <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+              لا يوجد محتوى للمعاينة. أضف رابطاً أولاً.
+            </p>
+          )}
+        </FormDialog>
       )}
 
       {enrollOpen && selectedClassId && (
@@ -1278,23 +1196,21 @@ export function CourseContentManager({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="enroll-member">العضو</Label>
-            <select
-              id="enroll-member"
-              required
-              value={enrollMemberId}
-              onChange={(e) => setEnrollMemberId(e.target.value)}
-              className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-            >
-              <option value="">اختر عضواً…</option>
-              {enrollCandidates.map((member) => (
-                <option key={member.id} value={member.id}>
-                  {member.name}
-                  {member.login ? ` · ${member.login}` : ""}
-                  {member.phone ? ` · ${member.phone}` : ""}
-                </option>
-              ))}
-            </select>
+            <Label htmlFor="enroll-member" className={REQUIRED_MARK}>العضو</Label>
+            <Select value={enrollMemberId} onValueChange={setEnrollMemberId}>
+              <SelectTrigger id="enroll-member">
+                <SelectValue placeholder="اختر عضواً…" />
+              </SelectTrigger>
+              <SelectContent className="max-h-72">
+                {enrollCandidates.map((member) => (
+                  <SelectItem key={member.id} value={String(member.id)}>
+                    {[member.name, member.login, member.phone]
+                      .filter(Boolean)
+                      .join(" · ")}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             {enrollCandidates.length === 0 && (
               <p className="text-xs text-muted-foreground">
                 {members.length === 0
@@ -1305,12 +1221,17 @@ export function CourseContentManager({
           </div>
 
           <div className="space-y-2">
-            <Label>الدور في الدفعة</Label>
-            <div className="grid grid-cols-2 gap-2">
+            <Label id="enroll-role-label">الدور في الدفعة</Label>
+            <div
+              role="group"
+              aria-labelledby="enroll-role-label"
+              className="grid grid-cols-2 gap-2"
+            >
               {(["participant", "supervisor"] as const).map((role) => (
                 <button
                   key={role}
                   type="button"
+                  aria-pressed={enrollClassRole === role}
                   onClick={() => setEnrollClassRole(role)}
                   className={cn(
                     "rounded-xl border px-3 py-2.5 text-sm transition",
@@ -1351,7 +1272,7 @@ export function CourseContentManager({
                     <label
                       key={key}
                       className={cn(
-                        "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition",
+                        "flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2.5 transition has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                         selected
                           ? "border-primary/50 bg-primary/8 ring-1 ring-primary/20"
                           : "border-border bg-background hover:bg-muted/40",

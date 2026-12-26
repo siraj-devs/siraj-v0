@@ -14,6 +14,8 @@ import {
   type ListEntryPriority,
 } from "@/lib/list-entry";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardToolbar } from "@/components/dashboard/dashboard-toolbar";
 import { KebabMenu, type KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
@@ -39,7 +41,6 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -65,11 +66,7 @@ function EntryAvatar({
       alt={entry.name}
       className={`${size} shrink-0 rounded-2xl object-cover`}
       fallback={
-        <div
-          className={`flex ${size} shrink-0 items-center justify-center rounded-2xl bg-foreground font-kufam text-background`}
-        >
-          {entry.name.slice(0, 1)}
-        </div>
+        <InitialsAvatar name={entry.name} className={`${size} text-lg`} />
       }
     />
   );
@@ -258,27 +255,15 @@ export function ListDetail({
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
-      <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-3">
-            <p className="text-sm text-gold-800">
-              <Link href="/dashboard/lists" className="transition hover:underline">
-                اللوائح
-              </Link>
-            </p>
-            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              {list.name}
-            </h1>
-            <p className="max-w-lg text-foreground/65">
-              ابحث عن حساب 42، ثم أكّد إضافته إلى هذه اللائحة. يمكنك تعيين أولوية
-              وإضافة ملاحظات تعاونية لكل حساب.
-            </p>
-          </div>
-        </div>
+      <DashboardHeader
+        back={{ href: "/dashboard/lists", label: "اللوائح" }}
+        title={list.name}
+        description="ابحث عن حساب 42، ثم أكّد إضافته إلى هذه اللائحة. يمكنك تعيين أولوية وإضافة ملاحظات تعاونية لكل حساب."
+      >
         {canManage && (
           <form
             onSubmit={onSearch}
-            className="relative mt-8 flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="flex flex-col gap-3 sm:flex-row sm:items-end"
           >
             <div className="min-w-0 flex-1 space-y-2">
               <Label htmlFor="list-login">حساب 42</Label>
@@ -290,7 +275,7 @@ export function ListDetail({
                 dir="ltr"
                 required
                 autoComplete="off"
-                className="bg-background"
+                className="h-11 bg-background"
               />
             </div>
             <Button type="submit" disabled={pending}>
@@ -298,7 +283,7 @@ export function ListDetail({
             </Button>
           </form>
         )}
-      </header>
+      </DashboardHeader>
 
       <DashboardToolbar
         query={query}
@@ -362,7 +347,7 @@ export function ListDetail({
             {filtered.map((entry) => (
               <li
                 key={entry.id}
-                className={`relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-background/70 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+                className={`relative flex flex-col gap-4 rounded-2xl border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
                   openMenuId === entry.id ? "z-50" : "z-0"
                 }`}
               >
@@ -380,12 +365,9 @@ export function ListDetail({
                       <PriorityBadge priority={entry.priority} size="sm" />
                     </div>
                     <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-                      <span
-                        dir="ltr"
-                        className="text-sm text-muted-foreground"
-                      >
+                      <bdi className="text-sm text-muted-foreground">
                         @{entry.login}
-                      </span>
+                      </bdi>
                       <EntryMeta entry={entry} />
                     </div>
                     <NotesCountChip count={entry.notes.length} size="sm" />
@@ -409,16 +391,16 @@ export function ListDetail({
             ))}
           </ul>
         ) : (
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+          <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7 xl:grid-cols-4">
             {filtered.map((entry) => (
               <article
                 key={entry.id}
-                className={`group relative flex flex-col rounded-3xl border border-border/80 bg-background/70 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_50px_-28px_color-mix(in_oklch,var(--primary)_28%,transparent)] ${
+                className={`group relative flex flex-col rounded-3xl border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 p-4 ${
                   openMenuId === entry.id ? "z-50" : "z-0"
                 }`}
               >
                 {canManage && (
-                  <div className="absolute top-3 left-3 z-20">
+                  <div className="absolute end-3 top-3 z-20">
                     <KebabMenu
                       items={itemsFor(entry)}
                       open={openMenuId === entry.id}
@@ -438,17 +420,15 @@ export function ListDetail({
                   className="flex flex-1 flex-col items-center px-2 pt-4 pb-2 text-center"
                 >
                   <EntryAvatar entry={entry} className="mb-4 size-20" />
-                  <div dir="ltr" className="mb-1 flex flex-wrap items-center justify-center gap-2">
+                  <div className="mb-1 flex flex-wrap items-center justify-center gap-2">
                     <h3 className="font-kufam text-xl font-medium text-foreground">
                       {entry.name}
                     </h3>
                     <PriorityBadge priority={entry.priority} />
                   </div>
-                  <span
-                    className="mb-2 text-sm text-muted-foreground"
-                  >
+                  <bdi className="mb-2 text-sm text-muted-foreground">
                     @{entry.login}
-                  </span>
+                  </bdi>
                   <EntryMeta
                     entry={entry}
                     className="mb-3 flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1 text-xs text-muted-foreground"

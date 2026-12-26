@@ -43,7 +43,7 @@ export const WHATSAPP_STATUS_STYLE: Record<
   not_invited: {
     tone: "slate",
     icon: UserRound,
-    active: "border-slate-300 bg-slate-50 text-slate-800",
+    active: "border-border bg-muted text-foreground",
   },
   invited: {
     tone: "amber",

@@ -148,17 +148,6 @@ export function CoursesManager({
   }
 
   useEffect(() => {
-    if (!modal && !openMenuId) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setOpenMenuId(null);
-      if (!pending) closeModal();
-    };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [modal, openMenuId, pending]);
-
-  useEffect(() => {
     if (!thumbnail) {
       setThumbnailPreview(null);
       return;

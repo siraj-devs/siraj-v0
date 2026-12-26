@@ -8,6 +8,7 @@ import {
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { SocialIcon } from "@/components/social-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -157,7 +158,11 @@ export function CourseClassesPanel({
             والإغلاق، وبداية التعلم منفصلة.
           </p>
         </div>
-        <Button onClick={openCreate} className="shrink-0 gap-2">
+        <Button
+          onClick={openCreate}
+          variant={classes.length === 0 ? "default" : "outline"}
+          className="shrink-0 gap-2"
+        >
           <Plus className="size-4" />
           دفعة جديدة
         </Button>
@@ -183,7 +188,7 @@ export function CourseClassesPanel({
                   className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition ${
                     selected
                       ? "border-primary/40 bg-primary/5 shadow-sm"
-                      : "border-border/80 bg-background/70 hover:border-primary/20"
+                      : "border-border/70 bg-background/80 hover:border-primary/30"
                   }`}
                 >
                   <button
@@ -194,9 +199,11 @@ export function CourseClassesPanel({
                     <p className="flex flex-wrap items-center gap-2 font-kufam text-lg text-foreground">
                       الدفعة {number}
                       {openNow && (
-                        <span className="rounded-full bg-sky-50 px-2 py-0.5 text-xs font-medium text-sky-800 ring-1 ring-sky-200">
-                          التسجيل مفتوح
-                        </span>
+                        <StatusBadge
+                          tone="sky"
+                          size="sm"
+                          label="التسجيل مفتوح"
+                        />
                       )}
                     </p>
                     <p className="text-sm text-muted-foreground">
@@ -225,6 +232,7 @@ export function CourseClassesPanel({
                       variant="ghost"
                       size="icon"
                       aria-label="تعديل الدفعة"
+                      title="تعديل الدفعة"
                       onClick={() => openEdit(courseClass)}
                     >
                       <Pencil className="size-4" />
@@ -234,6 +242,7 @@ export function CourseClassesPanel({
                       variant="ghost"
                       size="icon"
                       aria-label="حذف الدفعة"
+                      title="حذف الدفعة"
                       onClick={() => setDeleting(courseClass)}
                     >
                       <Trash2 className="size-4" />

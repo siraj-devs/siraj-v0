@@ -168,7 +168,7 @@ Close / kebab buttons: `rounded-lg p-1.5 text-muted-foreground hover:bg-muted ho
 - **Notice**: `rounded-xl border border-{tone}-200 bg-{tone}-50 px-4 py-3 text-sm text-{tone}-900`, leading icon `size-4`, `role="status"`.
 
 ### Dashboard page anatomy (every `*-manager.tsx`)
-1. **`DashboardHeader`**: `rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10`. Contains an eyebrow, a Kufam H1, a `max-w-lg text-foreground/65` description and the primary action. Detail pages pass `back` (a link to the parent list, in place of the eyebrow) and `badge` (a `StatusBadge` beside the title). Below it, a stat row (`grid-cols-2 sm:grid-cols-3 gap-3`) of `rounded-2xl border border-primary/25 bg-background/70 px-4 py-3` tiles. Tiles can act as filters or switch between a page's sections (`/dashboard/content`); the active one is `border-primary/40 shadow-sm`.
+1. **`DashboardHeader`**: `rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10`. Contains an eyebrow, a Kufam H1, a `max-w-lg text-foreground/65` description and the primary action. Detail pages pass `back` (a link to the parent list, in place of the eyebrow) and `badge` (a `StatusBadge` beside the title). They can also pass `media` (a thumbnail or avatar), `meta` (details under the description, e.g. a phone number or a rating) and children (e.g. a search form). Below it, a stat row (`grid-cols-2 sm:grid-cols-3 gap-3`) of `rounded-2xl border border-primary/25 bg-background/70 px-4 py-3` tiles. Tiles can act as filters or switch between a page's sections (`/dashboard/content`); the active one is `border-primary/40 shadow-sm`.
 2. **`DashboardToolbar` / `SearchFilterBar`**: search input (`sm:max-w-sm`, leading search icon at `right-3`) plus an outline icon filter button (count bubble `bg-primary`) plus a `LayoutToggle`. The filter panel is a `rounded-2xl shadow-xl p-4` popover containing toggle chips.
 3. **List or grid** of rows/cards. Row actions use `ListRowActions`: outline icon buttons at `lg+`, a `KebabMenu` (⋯) below that. The kebab menu is portaled: `rounded-xl border bg-background py-1 shadow-lg`, with `px-3 py-2.5 text-sm` items.
 4. **`FormDialog`** for create and edit (see Overlays).
@@ -183,18 +183,19 @@ Close / kebab buttons: `rounded-lg p-1.5 text-muted-foreground hover:bg-muted ho
 - `Switch`: `h-5 w-9 rounded-full`, on `bg-primary`, off `bg-input`, with an RTL-aware thumb.
 - Published / hidden and other either-or choices saved with a form: `SegmentedChoiceField`. Settings that apply at once (e.g. disabling a public page): `Switch`. Don't use bare radio inputs or a native `<select>`.
 - `Checkbox`: `size-5 rounded-md`, on `bg-primary` with a dark check, `indeterminate` for a partly selected list. Use it instead of a bare `<input type="checkbox">`.
-- `Label` above the field; group related fields in a `FormSection`.
+- `Label` above the field; group related fields in a `FormSection`. Required fields get the red star from `REQUIRED_MARK` (`@/components/ui/label`).
+- `Select` items can't have an empty value: use a sentinel such as `"none"` for "no choice".
 - **(suggested)** Error text: `text-xs text-destructive` under the field, with `aria-invalid` + `border-destructive` on the input. Submit errors go to a toast (Arabic message from the server action's `error`).
 
 ### Badges and chips
-There are two implementations today:
+There are two components, with different jobs:
 - `ui/badge.tsx`: `rounded-md border px-2 py-0.5 text-xs`, variants `default | outline | muted | success | warning | info`.
 - `dashboard/status-badge.tsx` (`StatusBadge`, `PublishBadge`): `rounded-full ring-1 ring-inset` pastel pills with an optional icon, sizes `sm | md`, and `iconOnly`.
 
-**(suggested)** Treat `StatusBadge` (pill + ring + tone) as the canonical status chip, because it is the more widely used and matches the filter chips. Use `ui/badge` only for small neutral metadata tags (counts, "جديد" (new), the login provider with its brand icon). Don't create a third style.
+`StatusBadge` (pill + ring + tone) is the status chip; it matches the filter chips. Phone verification has its own wrapper, `PhoneStatusBadge`. Use `ui/badge` only for small neutral metadata tags (counts, "جديد" (new), the login provider with its brand icon). Don't create a third style.
 
 ### Tables
-Standard table (see `games/game-sessions.tsx`; `courses/class-tasks-panel.tsx` still has the older `slate-*` look):
+Standard table (see `games/game-sessions.tsx` and `courses/class-tasks-panel.tsx`):
 - Wrapper: `overflow-x-auto rounded-2xl border border-border/70`. Give the table a `min-w-[640px]` so it scrolls horizontally on mobile instead of squashing.
 - Header: `bg-muted/40 text-xs font-medium text-muted-foreground`. Use theme tokens instead of `slate-*`.
 - Rows: `divide-y divide-border/70`, `hover:bg-muted/30`; cells `px-4 py-3`; numbers `tabular-nums`.
@@ -218,7 +219,7 @@ Use the shared `EmptyState` (`src/components/empty-state.tsx`) for every list, g
 `Skeleton`: `animate-pulse rounded-md bg-muted`. Route-level `loading.tsx` files (e.g. `portal/tasks/loading.tsx`) render skeletons shaped like the final layout. **(suggested)** Match the skeleton radius to the component it stands in for (`rounded-3xl` for cards, `rounded-2xl` for the header).
 
 ### Overlays
-- **`FormDialog`**: scrim `bg-foreground/35 backdrop-blur-sm`. A bottom sheet on mobile (`rounded-t-3xl`, `items-end`); a centered card on desktop at `sm:` (`rounded-3xl`, `max-w-md` by default). `shadow-2xl`, `animate-[fade-up_0.25s_ease-out]`, `max-h-[92vh]`. Sticky header (`p-6 sm:p-8`, Kufam `text-2xl` title, X button), scrollable `space-y-4` body, and a sticky footer with **Cancel (outline) and Submit (primary) at equal width (`flex-1`)**. While pending: "جاري الحفظ…" (saving…); body scroll is locked. It is announced as a modal dialog (`role="dialog"`, labelled by its title) and takes focus when it opens. A dialog that isn't one form (e.g. meeting attendees) leaves out `onSubmit`; it can then hold small forms of its own. When a dialog contains a `Select`, its Escape handler must skip events with `defaultPrevented`, so Escape closes the select first.
+- **`FormDialog`**: scrim `bg-foreground/35 backdrop-blur-sm`. A bottom sheet on mobile (`rounded-t-3xl`, `items-end`); a centered card on desktop at `sm:` (`rounded-3xl`, `max-w-md` by default). `shadow-2xl`, `animate-[fade-up_0.25s_ease-out]`, `max-h-[92vh]`. Sticky header (`p-6 sm:p-8`, Kufam `text-2xl` title, X button), scrollable `space-y-4` body, and a sticky footer with **Cancel (outline) and Submit (primary) at equal width (`flex-1`)**. While pending: "جاري الحفظ…" (saving…); body scroll is locked. It is announced as a modal dialog (`role="dialog"`, labelled by its title) and takes focus when it opens. A dialog that isn't one form (e.g. meeting attendees) leaves out `onSubmit`; it can then hold small forms of its own. `media` puts a picture before the title. Escape is built in, so pages don't add their own handler: it closes an open `Select` first, then only the topmost dialog, and does nothing while pending.
 - **Confirm delete**: `confirm-delete-modal.tsx`.
 - **Popovers / menus**: `rounded-xl`–`rounded-2xl border bg-background shadow-lg`–`shadow-xl`, closed by Escape or an outside click.
 - **Toasts**: sonner, `top-center`, `richColors`, `closeButton`, 4s. Neutral toasts take their colors from the tokens through sonner's `--normal-*` variables in `toast-provider.tsx`. Don't set colors in `toastOptions.style`: it overrides the `richColors` success and error tones.
@@ -275,7 +276,7 @@ Translucent surfaces: the header uses `bg-background/80 backdrop-blur-sm`; cards
 
 ### Do
 - Use `bg-primary text-primary-foreground` for primary actions: gold with dark brown text.
-- Keep **one** primary button per view or dialog. Everything else is outline, ghost or secondary.
+- Keep **one** primary button per view or dialog. Everything else is outline, ghost or secondary. On a page with several "add" buttons, only the main one is gold (on the course page: "درس جديد").
 - Use Kufam for every heading and title, Tajawal for body, and Amiri only for verses.
 - Build every dashboard page from `DashboardHeader` → `DashboardToolbar` → list/grid + `ListRowActions` → `FormDialog` + `FormSection`.
 - Tint with primary opacity steps (`/5`, `/8`, `/10`, `/15`, `/25`, `/40`) instead of inventing new colors.
