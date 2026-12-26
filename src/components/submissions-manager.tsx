@@ -6,21 +6,38 @@ import {
   SUBMISSION_TEAM_LABELS,
   type SubmissionRow,
 } from "@/lib/submission-labels";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
 import {
   Check,
   ChevronDown,
-  Clock,
-  GraduationCap,
-  MessageCircle,
-  Users,
   ClipboardList,
+  Clock,
+  ExternalLink,
+  Users,
 } from "lucide-react";
+import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import {
+  DiscordIcon,
+  FortyTwoIcon,
+  GoogleIcon,
+} from "@/components/member-brand-icons";
 import { RemoteAvatar } from "@/components/remote-avatar";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
+
+const PROVIDERS: Record<
+  NonNullable<SubmissionRow["provider"]>,
+  { label: string; icon: ReactNode }
+> = {
+  "42": { label: "42", icon: <FortyTwoIcon /> },
+  discord: { label: "ديسكورد", icon: <DiscordIcon /> },
+  google: { label: "Google", icon: <GoogleIcon /> },
+};
 
 export function SubmissionsManager({
   submissions,
@@ -68,34 +85,32 @@ export function SubmissionsManager({
     });
   }, [submissions, query, providers, mail, teams]);
 
+  const sentCount = submissions.filter((s) => s.email_sent).length;
+
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
-      <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
-        <div className="relative space-y-3">
-          <p className="text-sm text-gold-800">إدارة الموقع</p>
-          <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-            التقديمات
-          </h1>
-          <p className="max-w-lg text-foreground/65">
-            طلبات الانضمام الواردة من نموذج التسجيل العام.
-          </p>
-        </div>
-
-        <div className="relative mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="rounded-2xl border border-primary/40 bg-background px-4 py-3 shadow-sm">
-            <p className="text-xs text-muted-foreground">إجمالي التقديمات</p>
-            <p className="mt-1 font-kufam text-2xl text-foreground">
-              {submissions.length}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-transparent bg-background/50 px-4 py-3">
-            <p className="text-xs text-muted-foreground">تم إرسال البريد</p>
-            <p className="mt-1 font-kufam text-2xl text-foreground">
-              {submissions.filter((s) => s.email_sent).length}
-            </p>
-          </div>
-        </div>
-      </header>
+      <DashboardHeader
+        eyebrow="إدارة الموقع"
+        title="التقديمات"
+        description="طلبات الانضمام الواردة من نموذج التسجيل العام."
+        activeStats={mail.length > 0 ? mail : ["all"]}
+        onStatClick={(key) => setMail(key === "all" ? [] : [key])}
+        stats={[
+          {
+            key: "all",
+            label: "الإجمالي",
+            value: submissions.length,
+            icon: <ClipboardList />,
+          },
+          { key: "sent", label: "أُرسل البريد", value: sentCount, icon: <Check /> },
+          {
+            key: "pending",
+            label: "لم يُرسل البريد",
+            value: submissions.length - sentCount,
+            icon: <Clock />,
+          },
+        ]}
+      />
 
       <SearchFilterBar
         query={query}
@@ -113,8 +128,9 @@ export function SubmissionsManager({
             selected: providers,
             onChange: setProviders,
             options: [
-              { key: "42", label: "42", tone: "sky", icon: <GraduationCap /> },
-              { key: "discord", label: "ديسكورد", tone: "violet", icon: <MessageCircle /> },
+              { key: "42", ...PROVIDERS["42"], tone: "sky" },
+              { key: "discord", ...PROVIDERS.discord, tone: "violet" },
+              { key: "google", ...PROVIDERS.google, tone: "emerald" },
             ],
           },
           {
@@ -144,6 +160,10 @@ export function SubmissionsManager({
         <ul className="space-y-3">
           {filtered.map((submission) => {
             const open = openId === submission.id;
+            const panelId = `submission-${submission.id}`;
+            const provider = submission.provider
+              ? PROVIDERS[submission.provider]
+              : null;
             const handle =
               submission.provider === "42"
                 ? submission.connection_login
@@ -166,71 +186,65 @@ export function SubmissionsManager({
             return (
               <li
                 key={submission.id}
-                className="overflow-hidden rounded-2xl border border-border/80 bg-background/70 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)]"
+                className="overflow-hidden rounded-2xl border border-border/70 bg-background/80"
               >
                 <button
                   type="button"
+                  aria-expanded={open}
+                  aria-controls={panelId}
                   onClick={() => setOpenId(open ? null : submission.id)}
-                  className="flex w-full items-center gap-4 p-4 text-right transition hover:bg-muted/40 sm:px-5"
+                  className="flex w-full items-center gap-4 p-4 text-start transition-colors hover:bg-muted/40 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset sm:px-5"
                 >
                   <RemoteAvatar
                     src={submission.connection_avatar}
                     alt=""
-                    className="size-12 shrink-0 rounded-full object-cover"
+                    className="size-12 shrink-0 rounded-xl object-cover"
                     fallback={
-                      <div className="flex size-12 shrink-0 items-center justify-center rounded-full bg-muted font-kufam text-lg text-muted-foreground">
-                        {submission.name.charAt(0)}
-                      </div>
+                      <InitialsAvatar
+                        name={submission.name}
+                        className="size-12 rounded-xl text-sm"
+                      />
                     }
                   />
 
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h3 className="truncate font-kufam text-lg text-foreground">
+                  <span className="min-w-0 flex-1 space-y-1">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="truncate font-kufam text-lg text-foreground">
                         {submission.name}
-                      </h3>
-                      {profileHref ? (
-                        <Link
-                          href={profileHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          onClick={(e) => e.stopPropagation()}
-                          className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground transition hover:bg-primary/15 hover:text-primary"
-                          title="فتح ملف 42"
-                        >
-                          42
-                        </Link>
-                      ) : (
-                        <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
-                          {submission.provider === "42"
-                            ? "42"
-                            : submission.provider === "discord"
-                              ? "ديسكورد"
-                              : submission.provider === "google"
-                                ? "Google"
-                                : "اتصال"}
-                        </span>
-                      )}
-                      <span
-                        className={`rounded-full px-2.5 py-0.5 text-xs ${
-                          submission.email_sent
-                            ? "bg-emerald-500/10 text-emerald-800"
-                            : "bg-amber-500/10 text-amber-800"
-                        }`}
-                      >
-                        {submission.email_sent ? "تم إرسال البريد" : "بريد معلّق"}
                       </span>
-                    </div>
-                    <p className="truncate text-sm text-foreground/70" dir="ltr">
-                      {handle}
-                    </p>
-                    <p className="text-xs text-muted-foreground">
+                      {provider && (
+                        <Badge variant="muted">
+                          {provider.icon}
+                          {provider.label}
+                        </Badge>
+                      )}
+                      <StatusBadge
+                        size="sm"
+                        tone={submission.email_sent ? "emerald" : "amber"}
+                        icon={
+                          submission.email_sent ? (
+                            <Check className="size-3" />
+                          ) : (
+                            <Clock className="size-3" />
+                          )
+                        }
+                        label={
+                          submission.email_sent
+                            ? "أُرسل البريد"
+                            : "لم يُرسل البريد"
+                        }
+                      />
+                    </span>
+                    <span className="block truncate text-sm text-foreground/70">
+                      <bdi>{handle}</bdi>
+                    </span>
+                    <span className="block text-xs text-muted-foreground">
                       {new Date(submission.submitted_at).toLocaleString("ar-MA", {
                         dateStyle: "medium",
                         timeStyle: "short",
                       })}
-                    </p>
-                  </div>
+                    </span>
+                  </span>
 
                   <ChevronDown
                     className={`size-5 shrink-0 text-muted-foreground transition ${
@@ -240,69 +254,66 @@ export function SubmissionsManager({
                 </button>
 
                 {open && (
-                  <div className="space-y-4 border-t border-border px-4 py-5 sm:px-5">
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <p className="text-sm">
-                        <span className="text-muted-foreground">البريد: </span>
+                  <div
+                    id={panelId}
+                    className="space-y-5 border-t border-border/70 px-4 py-5 sm:px-5"
+                  >
+                    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                      <Detail label="البريد">
                         <a
                           href={`mailto:${submission.email}`}
-                          className="text-foreground hover:text-primary"
+                          className="break-all transition-colors hover:text-primary hover:underline"
                         >
-                          {submission.email}
+                          <bdi>{submission.email}</bdi>
                         </a>
-                      </p>
-                      <p className="text-sm">
-                        <span className="text-muted-foreground">الهاتف: </span>
+                      </Detail>
+                      <Detail label="الهاتف">
                         <a
                           href={`tel:${submission.tel}`}
-                          className="text-foreground hover:text-primary"
-                          dir="ltr"
+                          className="transition-colors hover:text-primary hover:underline"
                         >
-                          {submission.tel}
+                          <bdi dir="ltr">{submission.tel}</bdi>
                         </a>
-                      </p>
-                      <p className="text-sm">
-                        <span className="text-muted-foreground">الفريق: </span>
+                      </Detail>
+                      <Detail label="الفريق">
                         {getSubmissionTeamLabel(submission.team)}
-                      </p>
-                      <p className="text-sm">
-                        <span className="text-muted-foreground">التوفر: </span>
+                      </Detail>
+                      <Detail label="التوفر">
                         {getSubmissionAvailabilityLabel(submission.availability)}
-                      </p>
-                    </div>
+                      </Detail>
+                    </dl>
 
-                    <div>
-                      <p className="mb-2 text-sm text-muted-foreground">
-                        المهارات
-                      </p>
-                      <div className="flex flex-wrap gap-2">
-                        {submission.skills.map((skill) => (
-                          <span
-                            key={skill}
-                            className="rounded-full bg-muted px-2.5 py-1 text-xs text-foreground"
-                          >
-                            {skill}
-                          </span>
-                        ))}
-                      </div>
-                    </div>
-
-                    <div>
-                      <p className="mb-1 text-sm text-muted-foreground">نبذة</p>
-                      <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
-                        {submission.about}
-                      </p>
-                    </div>
-
-                    {submission.notes && (
+                    {submission.skills.length > 0 && (
                       <div>
-                        <p className="mb-1 text-sm text-muted-foreground">
-                          ملاحظات
+                        <p className="mb-2 text-xs text-muted-foreground">
+                          المهارات
                         </p>
-                        <p className="whitespace-pre-wrap text-sm leading-relaxed text-foreground/80">
-                          {submission.notes}
-                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {submission.skills.map((skill) => (
+                            <Badge key={skill} variant="muted">
+                              {skill}
+                            </Badge>
+                          ))}
+                        </div>
                       </div>
+                    )}
+
+                    <LongText label="نبذة" text={submission.about} />
+                    {submission.notes && (
+                      <LongText label="ملاحظات" text={submission.notes} />
+                    )}
+
+                    {profileHref && (
+                      <Button asChild size="sm" variant="outline">
+                        <Link
+                          href={profileHref}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                        >
+                          <ExternalLink />
+                          ملف 42
+                        </Link>
+                      </Button>
                     )}
                   </div>
                 )}
@@ -339,6 +350,26 @@ export function SubmissionsManager({
           }
         />
       )}
+    </div>
+  );
+}
+
+function Detail({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 text-sm">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 text-foreground">{children}</dd>
+    </div>
+  );
+}
+
+function LongText({ label, text }: { label: string; text: string }) {
+  return (
+    <div>
+      <p className="mb-1 text-xs text-muted-foreground">{label}</p>
+      <p className="max-w-3xl text-sm leading-7 whitespace-pre-wrap text-foreground/80">
+        {text}
+      </p>
     </div>
   );
 }

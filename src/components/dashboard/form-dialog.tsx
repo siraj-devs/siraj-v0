@@ -17,8 +17,9 @@ import {
  * socials, content, and finance-tracker so every create/edit dialog in the
  * dashboard looks and behaves the same way.
  *
- * Read-only dialogs leave out `onSubmit` and `submitLabel`: the footer then
- * only has the cancel button (pass `cancelLabel="إغلاق"`).
+ * Dialogs that are not one form leave out `onSubmit` and `submitLabel`: the
+ * footer then only has the cancel button (pass `cancelLabel="إغلاق"`), and the
+ * children may hold their own small `<form>`s.
  */
 export function FormDialog({
   title,
@@ -73,6 +74,9 @@ export function FormDialog({
     };
   }, []);
 
+  // Forms can't be nested, so only the dialog that submits is one itself.
+  const Shell = onSubmit ? "form" : "div";
+
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/35 p-0 backdrop-blur-sm sm:items-center sm:p-4">
       <div
@@ -89,11 +93,8 @@ export function FormDialog({
         tabIndex={-1}
         className={`relative z-10 w-full ${maxWidthClassName} outline-none`}
       >
-        <form
-          onSubmit={(event) => {
-            if (onSubmit) onSubmit(event);
-            else event.preventDefault();
-          }}
+        <Shell
+          onSubmit={onSubmit}
           className="flex max-h-[92vh] animate-[fade-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-3xl border border-border bg-background shadow-2xl sm:rounded-3xl"
         >
           <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border p-6 sm:p-8 sm:pb-5">
@@ -144,7 +145,7 @@ export function FormDialog({
               </Button>
             )}
           </div>
-        </form>
+        </Shell>
       </div>
     </div>
   );

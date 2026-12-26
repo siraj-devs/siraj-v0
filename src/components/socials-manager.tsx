@@ -11,6 +11,8 @@ import {
   type KebabMenuItem,
 } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-field";
+import { PublishBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { LayoutToggle, type ViewLayout } from "@/components/layout-toggle";
 import { SocialIcon } from "@/components/social-icon";
@@ -18,12 +20,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
   getSocialDisplayName,
   SOCIAL_PLATFORM_OPTIONS,
   type SocialLabel,
   type SocialLink,
 } from "@/lib/social-platforms";
-import { Pencil, Plus, Trash2, Link2 } from "lucide-react";
+import { Eye, EyeOff, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState, useTransition } from "react";
@@ -64,7 +73,8 @@ export function SocialsManager({
   useEffect(() => {
     if (!modal && !openMenuLabel) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // An open select closes itself first and marks the event as handled.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       setOpenMenuLabel(null);
       if (!pending) closeModal();
     };
@@ -169,21 +179,21 @@ export function SocialsManager({
         <ul
           className={
             layout === "grid"
-              ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              ? "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7"
               : "space-y-3"
           }
         >
           {socials.map((social) => (
             <li
               key={social.label}
-              className={`rounded-2xl border border-border/80 bg-background/70 p-4 ${
+              className={`border border-border/70 bg-background/80 p-4 ${
                 openMenuLabel === social.label ? "z-50" : "z-0"
               } ${
-                !social.is_published ? "opacity-70" : ""
+                !social.is_published ? "opacity-75" : ""
               } ${
                 layout === "grid"
-                  ? "relative flex flex-col gap-4"
-                  : "relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  ? "relative flex flex-col gap-4 rounded-3xl pt-8"
+                  : "relative flex flex-col gap-4 rounded-2xl sm:flex-row sm:items-center sm:justify-between sm:px-5"
               }`}
             >
               <div
@@ -191,7 +201,7 @@ export function SocialsManager({
                   layout === "grid" ? "flex-col text-center" : ""
                 }`}
               >
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-muted text-foreground">
+                <div className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-muted text-foreground">
                   <SocialIcon
                     label={social.label}
                     title={getSocialDisplayName(social.label)}
@@ -210,25 +220,16 @@ export function SocialsManager({
                     <p className="font-kufam text-lg text-foreground">
                       {getSocialDisplayName(social.label)}
                     </p>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs ${
-                        social.is_published
-                          ? "bg-primary/10 text-gold-800"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {social.is_published ? "منشور" : "مخفي"}
-                    </span>
+                    <PublishBadge published={social.is_published} size="sm" />
                   </div>
                   <Link
                     href={social.link}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="block truncate font-mono text-sm text-muted-foreground transition hover:text-primary hover:underline"
-                    dir="ltr"
                     onClick={(e) => e.stopPropagation()}
                   >
-                    {social.link}
+                    <bdi dir="ltr">{social.link}</bdi>
                   </Link>
                 </div>
               </div>
@@ -237,7 +238,7 @@ export function SocialsManager({
                 <div
                   className={
                     layout === "grid"
-                      ? "absolute top-3 left-3 z-20"
+                      ? "absolute end-3 top-3 z-20"
                       : "relative shrink-0 self-end sm:self-center"
                   }
                 >
@@ -305,7 +306,7 @@ export function SocialsManager({
             canManage && (
               <Button size="sm" onClick={openCreate}>
                 <Plus />
-                إضافة رابط
+                رابط جديد
               </Button>
             )
           }
@@ -339,23 +340,25 @@ export function SocialsManager({
         >
           <div className="space-y-2">
             <Label htmlFor="social-label">المنصة</Label>
-            <select
-              id="social-label"
+            <Select
               value={label}
               disabled={modal === "edit"}
-              onChange={(e) => setLabel(e.target.value as SocialLabel)}
-              className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-50"
-              required
+              onValueChange={(value) => setLabel(value as SocialLabel)}
             >
-              {(modal === "edit"
-                ? SOCIAL_PLATFORM_OPTIONS.filter((o) => o.label === label)
-                : availableLabels
-              ).map((option) => (
-                <option key={option.label} value={option.label}>
-                  {option.name}
-                </option>
-              ))}
-            </select>
+              <SelectTrigger id="social-label">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(modal === "edit"
+                  ? SOCIAL_PLATFORM_OPTIONS.filter((o) => o.label === label)
+                  : availableLabels
+                ).map((option) => (
+                  <SelectItem key={option.label} value={option.label}>
+                    {option.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           </div>
           <div className="space-y-2">
             <Label htmlFor="social-link">الرابط</Label>
@@ -370,45 +373,26 @@ export function SocialsManager({
               autoFocus
             />
           </div>
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium leading-none">
-              الظهور في الموقع
-            </legend>
-            <div className="grid grid-cols-2 gap-2">
-              <label
-                className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                  isPublished
-                    ? "border-primary/40 bg-primary/10 text-foreground"
-                    : "border-border bg-background text-muted-foreground"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="social-form-publish"
-                  className="accent-primary"
-                  checked={isPublished}
-                  onChange={() => setIsPublished(true)}
-                />
-                منشور
-              </label>
-              <label
-                className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                  !isPublished
-                    ? "border-border bg-muted text-foreground"
-                    : "border-border bg-background text-muted-foreground"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="social-form-publish"
-                  className="accent-primary"
-                  checked={!isPublished}
-                  onChange={() => setIsPublished(false)}
-                />
-                مخفي
-              </label>
-            </div>
-          </fieldset>
+          <SegmentedChoiceField
+            legend="الظهور في الموقع"
+            name="social-form-publish"
+            value={isPublished ? "published" : "hidden"}
+            onChange={(value) => setIsPublished(value === "published")}
+            options={[
+              {
+                value: "published",
+                label: "منشور",
+                icon: <Eye />,
+                activeClassName: "border-emerald-400/50 bg-emerald-50 text-emerald-900",
+              },
+              {
+                value: "hidden",
+                label: "مخفي",
+                icon: <EyeOff />,
+                activeClassName: "border-amber-400/50 bg-amber-50 text-amber-900",
+              },
+            ]}
+          />
         </FormDialog>
       )}
     </section>

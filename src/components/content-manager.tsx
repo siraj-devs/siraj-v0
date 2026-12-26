@@ -14,14 +14,21 @@ import {
   type KebabMenuItem,
 } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import { FormSection } from "@/components/dashboard/form-section";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-field";
+import { PublishBadge } from "@/components/dashboard/status-badge";
+import { ThumbnailField } from "@/components/dashboard/thumbnail-field";
 import { EmptyState } from "@/components/empty-state";
+import { Rosette } from "@/components/islamic-motif";
 import type { ViewLayout } from "@/components/layout-toggle";
 import { SocialIcon } from "@/components/social-icon";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Eye, EyeOff, Globe, Pencil, Plus, Trash2 } from "lucide-react";
+import { Textarea } from "@/components/ui/textarea";
+import { Eye, EyeOff, FileText, Globe, Link2, Pencil, Plus, Trash2 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -116,7 +123,7 @@ function ProgramCardLinks({
           rel="noopener noreferrer"
           aria-label={field.label}
           title={field.label}
-          className="flex size-8 items-center justify-center rounded-full border border-border/80 text-muted-foreground transition hover:border-primary/40 hover:text-primary"
+          className="flex size-8 items-center justify-center rounded-full border border-border/80 text-muted-foreground transition hover:border-primary/40 hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
           onClick={(e) => e.stopPropagation()}
         >
           {field.icon === "website" ? (
@@ -336,21 +343,21 @@ export function ContentManager({
         <ul
           className={
             layout === "grid"
-              ? "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3"
+              ? "grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7"
               : "space-y-3"
           }
         >
           {filtered.map((program) => (
             <li
               key={program.id}
-              className={`rounded-2xl border border-border/80 bg-background/70 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 ${
+              className={`border border-border/70 bg-background/80 p-4 ${
                 openMenuId === program.id ? "z-50" : "z-0"
               } ${
-                !program.is_published ? "opacity-70" : ""
+                !program.is_published ? "opacity-75" : ""
               } ${
                 layout === "grid"
-                  ? "relative flex flex-col gap-4"
-                  : "relative flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+                  ? "relative flex flex-col gap-4 rounded-3xl pt-8"
+                  : "relative flex flex-col gap-4 rounded-2xl sm:flex-row sm:items-center sm:justify-between sm:px-5"
               }`}
             >
               <div
@@ -370,11 +377,11 @@ export function ContentManager({
                   />
                 ) : (
                   <div
-                    className={`flex shrink-0 items-center justify-center rounded-xl bg-muted font-kufam text-lg text-muted-foreground ${
+                    className={`flex shrink-0 items-center justify-center rounded-xl bg-linear-to-b from-primary/5 to-primary/2 text-primary/35 ${
                       layout === "grid" ? "size-24" : "size-16"
                     }`}
                   >
-                    {program.order + 1}
+                    <Rosette className="size-8" />
                   </div>
                 )}
                 <div
@@ -390,18 +397,8 @@ export function ContentManager({
                     <h3 className="truncate font-kufam text-lg text-foreground">
                       {program.name}
                     </h3>
-                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
-                      ترتيب {program.order}
-                    </span>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs ${
-                        program.is_published
-                          ? "bg-primary/10 text-gold-800"
-                          : "bg-muted text-muted-foreground"
-                      }`}
-                    >
-                      {program.is_published ? "منشور" : "مخفي"}
-                    </span>
+                    <PublishBadge published={program.is_published} size="sm" />
+                    <Badge variant="muted">الترتيب {program.order}</Badge>
                   </div>
                   <p
                     className={`text-sm text-foreground/70 ${
@@ -421,7 +418,7 @@ export function ContentManager({
                 <div
                   className={
                     layout === "grid"
-                      ? "absolute top-3 left-3 z-20"
+                      ? "absolute end-3 top-3 z-20"
                       : "relative shrink-0 self-end sm:self-center"
                   }
                 >
@@ -490,7 +487,7 @@ export function ContentManager({
               canManage && (
                 <Button size="sm" onClick={openCreate}>
                   <Plus />
-                  إضافة برنامج
+                  برنامج جديد
                 </Button>
               )
             ) : (
@@ -529,154 +526,143 @@ export function ContentManager({
       {canManage && modal && (
         <FormDialog
           title={modal === "create" ? "برنامج جديد" : "تعديل البرنامج"}
-          description="الاسم، الوصف، الصورة، الروابط والترتيب."
+          description="تظهر هذه المعلومات في الصفحة الرئيسية."
           onClose={closeModal}
           onSubmit={onSubmit}
           pending={pending}
           submitLabel="حفظ"
           maxWidthClassName="max-w-lg"
         >
-          <div className="space-y-2">
-            <Label htmlFor="program-name">الاسم</Label>
-            <Input
-              id="program-name"
-              required
-              autoFocus
-              value={form.name}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, name: e.target.value }))
-              }
-            />
-          </div>
+          <FormSection icon={<FileText />} title="تفاصيل البرنامج">
+            <div className="space-y-2">
+              <Label htmlFor="program-name">الاسم</Label>
+              <Input
+                id="program-name"
+                required
+                autoFocus
+                value={form.name}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, name: e.target.value }))
+                }
+                className="bg-background"
+              />
+            </div>
 
-          <div className="space-y-2">
-            <Label htmlFor="program-desc">الوصف</Label>
-            <textarea
-              id="program-desc"
-              required
-              rows={4}
-              value={form.description}
-              onChange={(e) =>
+            <div className="space-y-2">
+              <Label htmlFor="program-desc">الوصف</Label>
+              <Textarea
+                id="program-desc"
+                required
+                rows={4}
+                value={form.description}
+                onChange={(e) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
+                className="bg-background"
+              />
+            </div>
+
+            <ThumbnailField
+              label="الصورة"
+              shape="circle"
+              hint="JPEG، PNG، WebP، SVG — صورة مربّعة"
+              imageUrl={currentImage}
+              onChange={setImageFile}
+              removable={imageFile !== null}
+            />
+          </FormSection>
+
+          <FormSection icon={<Eye />} title="الظهور في الموقع">
+            <SegmentedChoiceField
+              legend="الحالة"
+              name="program-form-publish"
+              value={form.is_published ? "published" : "hidden"}
+              onChange={(value) =>
                 setForm((prev) => ({
                   ...prev,
-                  description: e.target.value,
+                  is_published: value === "published",
                 }))
               }
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
+              options={[
+                {
+                  value: "published",
+                  label: "منشور",
+                  icon: <Eye />,
+                  activeClassName: "border-emerald-400/50 bg-emerald-50 text-emerald-900",
+                },
+                {
+                  value: "hidden",
+                  label: "مخفي",
+                  icon: <EyeOff />,
+                  activeClassName: "border-amber-400/50 bg-amber-50 text-amber-900",
+                },
+              ]}
             />
-          </div>
-
-          <div className="space-y-2">
-            <Label htmlFor="program-order">الترتيب</Label>
-            <Input
-              id="program-order"
-              type="number"
-              required
-              value={form.order}
-              onChange={(e) =>
-                setForm((prev) => ({ ...prev, order: e.target.value }))
-              }
-            />
-          </div>
-
-          <fieldset className="space-y-2">
-            <legend className="text-sm font-medium leading-none">
-              الظهور في الموقع
-            </legend>
-            <div className="grid grid-cols-2 gap-2">
-              <label
-                className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                  form.is_published
-                    ? "border-primary/40 bg-primary/10 text-foreground"
-                    : "border-border bg-background text-muted-foreground"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="program-form-publish"
-                  className="accent-primary"
-                  checked={form.is_published}
-                  onChange={() =>
-                    setForm((prev) => ({ ...prev, is_published: true }))
-                  }
-                />
-                منشور
-              </label>
-              <label
-                className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                  !form.is_published
-                    ? "border-border bg-muted text-foreground"
-                    : "border-border bg-background text-muted-foreground"
-                }`}
-              >
-                <input
-                  type="radio"
-                  name="program-form-publish"
-                  className="accent-primary"
-                  checked={!form.is_published}
-                  onChange={() =>
-                    setForm((prev) => ({ ...prev, is_published: false }))
-                  }
-                />
-                مخفي
-              </label>
-            </div>
-          </fieldset>
-
-          <div className="space-y-2">
-            <Label htmlFor="program-image">الصورة</Label>
-            {currentImage && (
-              <Image
-                src={currentImage}
-                alt=""
-                width={96}
-                height={96}
-                className="size-24 rounded-xl object-cover"
+            <div className="space-y-2">
+              <Label htmlFor="program-order">الترتيب</Label>
+              <Input
+                id="program-order"
+                type="number"
+                inputMode="numeric"
+                required
+                value={form.order}
+                onChange={(e) =>
+                  setForm((prev) => ({ ...prev, order: e.target.value }))
+                }
+                className="bg-background"
               />
-            )}
-            <Input
-              id="program-image"
-              type="file"
-              accept="image/jpeg,image/png,image/webp,image/gif,image/svg+xml"
-              onChange={(e) => setImageFile(e.target.files?.[0] ?? null)}
-            />
-          </div>
+              <p className="text-xs text-muted-foreground">
+                الرقم الأصغر يظهر أولاً.
+              </p>
+            </div>
+          </FormSection>
 
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-            {LINK_FIELDS.map((field) => (
-              <div key={field.key} className="space-y-2">
-                <Label
-                  htmlFor={`link-${field.key}`}
-                  className="flex items-center gap-2"
-                >
-                  <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
-                    {field.icon === "website" ? (
-                      <Globe className="size-4" aria-hidden />
-                    ) : (
-                      <SocialIcon
-                        label={field.icon}
-                        title={field.label}
-                        className="size-4"
-                      />
-                    )}
-                  </span>
-                  {field.label}
-                </Label>
-                <Input
-                  id={`link-${field.key}`}
-                  type="url"
-                  placeholder="https://"
-                  value={form[field.key]}
-                  onChange={(e) =>
-                    setForm((prev) => ({
-                      ...prev,
-                      [field.key]: e.target.value,
-                    }))
-                  }
-                />
-              </div>
-            ))}
-          </div>
+          <FormSection
+            icon={<Link2 />}
+            title="الروابط"
+            hint="كلها اختيارية."
+          >
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {LINK_FIELDS.map((field) => (
+                <div key={field.key} className="space-y-2">
+                  <Label
+                    htmlFor={`link-${field.key}`}
+                    className="flex items-center gap-2"
+                  >
+                    <span className="flex size-5 shrink-0 items-center justify-center text-muted-foreground">
+                      {field.icon === "website" ? (
+                        <Globe className="size-4" aria-hidden />
+                      ) : (
+                        <SocialIcon
+                          label={field.icon}
+                          title={field.label}
+                          className="size-4"
+                        />
+                      )}
+                    </span>
+                    {field.label}
+                  </Label>
+                  <Input
+                    id={`link-${field.key}`}
+                    type="url"
+                    dir="ltr"
+                    placeholder="https://"
+                    className="bg-background"
+                    value={form[field.key]}
+                    onChange={(e) =>
+                      setForm((prev) => ({
+                        ...prev,
+                        [field.key]: e.target.value,
+                      }))
+                    }
+                  />
+                </div>
+              ))}
+            </div>
+          </FormSection>
         </FormDialog>
       )}
     </section>

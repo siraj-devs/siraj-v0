@@ -4,8 +4,10 @@ import {
   setPublicPageDisabledState,
 } from "@/app/actions/disabled-pages";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import type { PublicPageStatus } from "@/lib/disabled-pages";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -62,8 +64,7 @@ export function DisabledPagesManager({
             الصفحات العامة
           </h2>
           <p className="max-w-xl text-sm text-foreground/65">
-            هذه القائمة تُبنى تلقائياً من صفحات التطبيق العامة. الصفحة تكون
-            معطّلة فقط إذا كان مسارها موجوداً في قاعدة البيانات.
+            الصفحة المعطّلة تظهر للزوار كأنها غير موجودة حتى تعيد تفعيلها.
           </p>
         </div>
       </div>
@@ -92,55 +93,32 @@ export function DisabledPagesManager({
           {filteredPages.map((page) => (
             <li
               key={page.path}
-              className="relative flex flex-col gap-4 rounded-2xl border border-border/80 bg-background/70 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 sm:flex-row sm:items-center sm:justify-between sm:px-5"
+              className="flex items-center justify-between gap-4 rounded-2xl border border-border/70 bg-background/80 p-4 sm:px-5"
             >
-              <div className="min-w-0">
-                <p
-                  className="truncate font-mono text-base text-foreground"
-                  dir="ltr"
-                >
-                  {page.path}
-                </p>
-              </div>
+              <p className="min-w-0 truncate font-mono text-base text-foreground">
+                <bdi dir="ltr">{page.path}</bdi>
+              </p>
 
-              <fieldset
-                className="grid grid-cols-2 gap-2 self-end sm:min-w-72 sm:self-center"
-                disabled={!canManage || pending}
-              >
-                <legend className="sr-only">حالة الصفحة</legend>
-                <label
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                    !page.disabled
-                      ? "border-primary/40 bg-primary/10 text-foreground"
-                      : "border-border bg-background text-muted-foreground"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`page-state-${page.path}`}
-                    className="accent-primary"
-                    checked={!page.disabled}
-                    onChange={() => onStateChange(page, false)}
-                  />
-                  مفعّلة
-                </label>
-                <label
-                  className={`flex cursor-pointer items-center justify-center gap-2 rounded-xl border px-3 py-2 text-sm transition ${
-                    page.disabled
-                      ? "border-destructive/40 bg-destructive/10 text-foreground"
-                      : "border-border bg-background text-muted-foreground"
-                  }`}
-                >
-                  <input
-                    type="radio"
-                    name={`page-state-${page.path}`}
-                    className="accent-red-700"
-                    checked={page.disabled}
-                    onChange={() => onStateChange(page, true)}
-                  />
-                  معطّلة
-                </label>
-              </fieldset>
+              <div className="flex shrink-0 items-center gap-3">
+                <StatusBadge
+                  size="sm"
+                  tone={page.disabled ? "amber" : "emerald"}
+                  icon={
+                    page.disabled ? (
+                      <EyeOff className="size-3" />
+                    ) : (
+                      <Eye className="size-3" />
+                    )
+                  }
+                  label={page.disabled ? "معطّلة" : "مفعّلة"}
+                />
+                <Switch
+                  checked={!page.disabled}
+                  disabled={!canManage || pending}
+                  aria-label={`تفعيل الصفحة ${page.path}`}
+                  onCheckedChange={(enabled) => onStateChange(page, !enabled)}
+                />
+              </div>
             </li>
           ))}
         </ul>

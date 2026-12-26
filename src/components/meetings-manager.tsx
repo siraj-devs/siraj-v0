@@ -12,13 +12,25 @@ import {
   type MeetingMemberOption,
 } from "@/app/actions/meetings";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { FormDialog } from "@/components/dashboard/form-dialog";
+import { FormSection } from "@/components/dashboard/form-section";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-field";
+import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import { EmptyState } from "@/components/empty-state";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   CalendarClock,
   History,
@@ -26,14 +38,17 @@ import {
   Plus,
   Trash2,
   UserPlus,
+  UserRound,
   Users,
-  X,
 } from "lucide-react";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
+
+/** Select items can't have an empty value. */
+const NO_FT = "none";
 
 type MeetingFormState = {
   name: string;
@@ -113,7 +128,8 @@ export function MeetingsManager({
   useEffect(() => {
     if (!openMenuId && !modal) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
+      // An open select closes itself first and marks the event as handled.
+      if (e.key !== "Escape" || e.defaultPrevented) return;
       setOpenMenuId(null);
       closeModal();
     };
@@ -285,57 +301,47 @@ export function MeetingsManager({
   }
 
   const MAX_ATTENDEES = 7;
+  const attendeeCount = meetings.reduce((sum, m) => sum + m.attendees.length, 0);
+  const guestCount = meetings.reduce(
+    (sum, m) => sum + m.attendees.filter((a) => a.kind === "guest").length,
+    0,
+  );
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
-      <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="space-y-3">
-            <p className="text-sm text-gold-800">تنظيم النادي</p>
-            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              اللقاءات
-            </h1>
-            <p className="max-w-lg text-foreground/65">
-              أنشئ اللقاءات، حدّد الوقت، وسجّل حضور الأعضاء والضيوف.
-            </p>
-          </div>
-
-          {canManage && (
-            <Button
-              onClick={openCreate}
-              className="shrink-0 gap-2 self-start md:self-auto"
-            >
-              <Plus className="size-4" />
+      <DashboardHeader
+        eyebrow="تنظيم النادي"
+        title="اللقاءات"
+        description="أنشئ اللقاءات، حدّد الوقت، وسجّل حضور الأعضاء والضيوف."
+        action={
+          canManage && (
+            <Button onClick={openCreate}>
+              <Plus />
               لقاء جديد
             </Button>
-          )}
-        </div>
-
-        <div className="relative mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <div className="rounded-2xl border border-primary/40 bg-background px-4 py-3 shadow-sm">
-            <p className="text-xs text-muted-foreground">الإجمالي</p>
-            <p className="mt-1 font-kufam text-2xl text-foreground">
-              {meetings.length}
-            </p>
-          </div>
-          <div className="rounded-2xl border border-transparent bg-background/50 px-4 py-3">
-            <p className="text-xs text-muted-foreground">الحضور الكلي</p>
-            <p className="mt-1 font-kufam text-2xl text-foreground">
-              {meetings.reduce((sum, m) => sum + m.attendees.length, 0)}
-            </p>
-          </div>
-          <div className="col-span-2 rounded-2xl border border-transparent bg-background/50 px-4 py-3 sm:col-span-1">
-            <p className="text-xs text-muted-foreground">الضيوف</p>
-            <p className="mt-1 font-kufam text-2xl text-foreground">
-              {meetings.reduce(
-                (sum, m) =>
-                  sum + m.attendees.filter((a) => a.kind === "guest").length,
-                0,
-              )}
-            </p>
-          </div>
-        </div>
-      </header>
+          )
+        }
+        stats={[
+          {
+            key: "all",
+            label: "اللقاءات",
+            value: meetings.length,
+            icon: <CalendarClock />,
+          },
+          {
+            key: "attendees",
+            label: "مجموع الحضور",
+            value: attendeeCount,
+            icon: <Users />,
+          },
+          {
+            key: "guests",
+            label: "منهم ضيوف",
+            value: guestCount,
+            icon: <UserPlus />,
+          },
+        ]}
+      />
 
       <SearchFilterBar
         query={query}
@@ -349,7 +355,7 @@ export function MeetingsManager({
             selected: timing,
             onChange: setTiming,
             options: [
-              { key: "upcoming", label: "قادمة", tone: "emerald", icon: <CalendarClock /> },
+              { key: "upcoming", label: "قادمة", tone: "sky", icon: <CalendarClock /> },
               { key: "past", label: "منتهية", tone: "slate", icon: <History /> },
             ],
           },
@@ -361,24 +367,25 @@ export function MeetingsManager({
           {filtered.map((meeting) => (
             <li
               key={meeting.id}
-              className="relative rounded-2xl border border-border/80 bg-background/70 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)] transition-all duration-300 hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-[0_18px_50px_-28px_color-mix(in_oklch,var(--primary)_28%,transparent)] sm:px-5 sm:py-5"
+              className="relative rounded-2xl border border-border/70 bg-background/80 p-4 sm:px-5 sm:py-5"
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0 space-y-2">
                   <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-kufam text-xl text-foreground">
+                    <h3 className="font-kufam text-lg text-foreground">
                       {meeting.name}
                     </h3>
-                    <span className="rounded-full bg-muted px-2.5 py-0.5 text-xs text-muted-foreground">
+                    <Badge variant="muted">
+                      <Users />
                       {meeting.attendees.length} حضور
-                    </span>
+                    </Badge>
                   </div>
                   <p className="text-sm text-muted-foreground">
                     {formatDate(meeting.date)} · {formatTime(meeting.start_time)}{" "}
                     – {formatTime(meeting.end_time)}
                   </p>
                   {meeting.description ? (
-                    <p className="text-sm text-foreground/70">
+                    <p className="max-w-3xl text-sm leading-7 text-foreground/70">
                       {meeting.description}
                     </p>
                   ) : null}
@@ -426,7 +433,7 @@ export function MeetingsManager({
               </div>
 
               {meeting.attendees.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-2 border-t border-border/60 pt-4">
+                <div className="mt-4 flex flex-wrap gap-2 border-t border-border/70 pt-4">
                   {meeting.attendees.slice(0, MAX_ATTENDEES).map((a) => (
                     <div
                       key={a.id}
@@ -438,7 +445,7 @@ export function MeetingsManager({
                         alt=""
                         className="size-5 rounded-full object-cover"
                         fallback={
-                          <span className="flex size-5 items-center justify-center rounded-full bg-muted text-[10px]">
+                          <span className="flex size-5 items-center justify-center rounded-full bg-primary/10 text-[10px] text-gold-800">
                             {a.name.charAt(0)}
                           </span>
                         }
@@ -588,203 +595,196 @@ export function MeetingsManager({
       />
 
       {modal === "attendees" && activeMeeting && (
-        <div className="fixed inset-0 z-50 flex items-end justify-center bg-foreground/35 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-          <div className="absolute inset-0" onClick={closeModal} aria-hidden />
-          <div className="relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-border bg-background shadow-2xl sm:rounded-3xl">
-            <div className="flex items-start justify-between gap-4 border-b border-border p-6 sm:p-8 sm:pb-5">
-              <div>
-                <h2 className="font-kufam text-2xl font-semibold text-foreground">
-                  حضور اللقاء
-                </h2>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  {activeMeeting.name}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-                aria-label="إغلاق"
-              >
-                <X className="size-5" />
-              </button>
-            </div>
+        <FormDialog
+          title="حضور اللقاء"
+          description={activeMeeting.name}
+          onClose={closeModal}
+          pending={pending}
+          cancelLabel="إغلاق"
+          maxWidthClassName="max-w-lg"
+        >
+          {canManage && (
+            <FormSection icon={<UserPlus />} title="إضافة حضور">
+              <SegmentedChoiceField
+                legend="من الحاضر؟"
+                name="attendee-kind"
+                value={attendeeTab}
+                onChange={setAttendeeTab}
+                options={[
+                  {
+                    value: "member",
+                    label: "عضو",
+                    icon: <UserRound />,
+                    activeClassName:
+                      "border-primary/40 bg-primary/10 text-foreground",
+                  },
+                  {
+                    value: "guest",
+                    label: "ضيف",
+                    icon: <UserPlus />,
+                    activeClassName:
+                      "border-primary/40 bg-primary/10 text-foreground",
+                  },
+                ]}
+              />
 
-            <div className="space-y-5 overflow-y-auto p-6 sm:p-8 sm:pt-5">
-              {canManage && (
-                <>
+              {attendeeTab === "member" ? (
+                <form onSubmit={onAddMember} className="space-y-2">
+                  <Label htmlFor="add-member">العضو</Label>
                   <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setAttendeeTab("member")}
-                      className={`flex-1 rounded-xl border px-3 py-2.5 text-sm transition-all ${
-                        attendeeTab === "member"
-                          ? "border-primary/50 bg-primary/10 font-medium text-foreground"
-                          : "border-border text-muted-foreground hover:bg-muted/50"
-                      }`}
+                    <Select
+                      value={selectedMemberId}
+                      onValueChange={setSelectedMemberId}
                     >
-                      عضو
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setAttendeeTab("guest")}
-                      className={`flex-1 rounded-xl border px-3 py-2.5 text-sm transition-all ${
-                        attendeeTab === "guest"
-                          ? "border-primary/50 bg-primary/10 font-medium text-foreground"
-                          : "border-border text-muted-foreground hover:bg-muted/50"
-                      }`}
+                      <SelectTrigger
+                        id="add-member"
+                        className="min-w-0 bg-background"
+                      >
+                        <SelectValue placeholder="اختر عضواً…" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {availableMembers.map((m) => (
+                          <SelectItem key={m.id} value={String(m.id)}>
+                            {m.name}
+                            {m.login ? ` (@${m.login})` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      type="submit"
+                      size="sm"
+                      disabled={pending || !selectedMemberId}
+                      className="shrink-0"
                     >
-                      ضيف
-                    </button>
+                      <Plus />
+                      إضافة
+                    </Button>
                   </div>
-
-                  {attendeeTab === "member" ? (
-                    <form onSubmit={onAddMember} className="space-y-3">
-                      <Label htmlFor="add-member">إضافة عضو</Label>
-                      <div className="flex gap-2">
-                        <select
-                          id="add-member"
-                          value={selectedMemberId}
-                          onChange={(e) => setSelectedMemberId(e.target.value)}
-                          className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                          <option value="">اختر عضواً…</option>
-                          {availableMembers.map((m) => (
-                            <option key={m.id} value={m.id}>
-                              {m.name}
-                              {m.login ? ` (@${m.login})` : ""}
-                            </option>
-                          ))}
-                        </select>
-                        <Button
-                          type="submit"
-                          disabled={pending || !selectedMemberId}
-                          className="shrink-0 gap-1"
-                        >
-                          <UserPlus className="size-4" />
-                          إضافة
-                        </Button>
-                      </div>
-                    </form>
-                  ) : (
-                    <form onSubmit={onAddGuest} className="space-y-3">
-                      <div className="space-y-2">
-                        <Label htmlFor="guest-name">اسم الضيف</Label>
-                        <Input
-                          id="guest-name"
-                          required
-                          value={guestForm.name}
-                          onChange={(e) =>
-                            setGuestForm((prev) => ({
-                              ...prev,
-                              name: e.target.value,
-                            }))
-                          }
-                          placeholder="اسم الضيف"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="guest-ft">حساب 42 (اختياري)</Label>
-                        <select
-                          id="guest-ft"
-                          value={guestForm.ft_connection}
-                          onChange={(e) =>
-                            setGuestForm((prev) => ({
-                              ...prev,
-                              ft_connection: e.target.value,
-                            }))
-                          }
-                          className="flex h-10 w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm focus-visible:ring-1 focus-visible:ring-ring focus-visible:outline-none"
-                        >
-                          <option value="">بدون ربط</option>
-                          {ftConnections.map((c) => (
-                            <option key={c.id} value={c.id}>
-                              {c.login}
-                              {c.name ? ` — ${c.name}` : ""}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                      <Button
-                        type="submit"
-                        disabled={pending}
-                        className="w-full gap-2"
-                      >
-                        <UserPlus className="size-4" />
-                        إضافة ضيف
-                      </Button>
-                    </form>
-                  )}
-                </>
+                </form>
+              ) : (
+                <form onSubmit={onAddGuest} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="guest-name">اسم الضيف</Label>
+                    <Input
+                      id="guest-name"
+                      required
+                      value={guestForm.name}
+                      onChange={(e) =>
+                        setGuestForm((prev) => ({
+                          ...prev,
+                          name: e.target.value,
+                        }))
+                      }
+                      className="bg-background"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="guest-ft">حساب 42 (اختياري)</Label>
+                    <Select
+                      value={guestForm.ft_connection || NO_FT}
+                      onValueChange={(value) =>
+                        setGuestForm((prev) => ({
+                          ...prev,
+                          ft_connection: value === NO_FT ? "" : value,
+                        }))
+                      }
+                    >
+                      <SelectTrigger id="guest-ft" className="bg-background">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value={NO_FT}>بدون ربط</SelectItem>
+                        {ftConnections.map((c) => (
+                          <SelectItem key={c.id} value={String(c.id)}>
+                            {c.login}
+                            {c.name ? ` — ${c.name}` : ""}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <Button type="submit" size="sm" disabled={pending}>
+                    <Plus />
+                    إضافة
+                  </Button>
+                </form>
               )}
+            </FormSection>
+          )}
 
-              <div className="space-y-2">
-                <p className="text-sm font-medium text-foreground">
-                  قائمة الحضور ({activeMeeting.attendees.length})
-                </p>
-                {activeMeeting.attendees.length === 0 ? (
-                  <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-                    لا يوجد حضور بعد.
-                  </p>
-                ) : (
-                  <ul className="space-y-2">
-                    {activeMeeting.attendees.map((a) => (
-                      <li
-                        key={a.id}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-border/70 px-3 py-2.5"
-                      >
-                        <div className="flex min-w-0 items-center gap-3">
-                          <RemoteAvatar
-                            src={a.avatar}
-                            alt=""
-                            className="size-9 rounded-lg object-cover"
-                            fallback={
-                              <div className="flex size-9 items-center justify-center rounded-lg bg-muted text-sm">
-                                {a.name.charAt(0)}
-                              </div>
-                            }
+          <FormSection
+            icon={<Users />}
+            title="قائمة الحضور"
+            aside={
+              <Badge variant="muted">{activeMeeting.attendees.length}</Badge>
+            }
+          >
+            {activeMeeting.attendees.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
+                لا حضور بعد.
+              </p>
+            ) : (
+              <ul className="space-y-2">
+                {activeMeeting.attendees.map((a) => (
+                  <li
+                    key={a.id}
+                    className="flex items-center justify-between gap-3 rounded-xl border border-border/70 bg-background px-3 py-2.5"
+                  >
+                    <div className="flex min-w-0 items-center gap-3">
+                      <RemoteAvatar
+                        src={a.avatar}
+                        alt=""
+                        className="size-9 shrink-0 rounded-xl object-cover"
+                        fallback={
+                          <InitialsAvatar
+                            name={a.name}
+                            className="size-9 rounded-xl text-xs"
                           />
-                          <div className="min-w-0">
-                            <p className="truncate text-sm font-medium text-foreground">
-                              {a.name}
-                            </p>
-                            <p className="truncate text-xs text-muted-foreground">
-                              {a.kind === "member" ? "عضو" : "ضيف"}
-                              {a.login ? (
-                                <>
-                                  {" · "}
-                                  <Link
-                                    href={`https://profile.intra.42.fr/users/${a.login}`}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="hover:text-primary"
-                                  >
-                                    @{a.login}
-                                  </Link>
-                                </>
-                              ) : null}
-                            </p>
-                          </div>
-                        </div>
-                        {canManage && (
-                          <button
-                            type="button"
-                            disabled={pending}
-                            onClick={() => onRemoveAttendee(a.id)}
-                            className="rounded-lg p-1.5 text-destructive transition hover:bg-destructive/10 disabled:opacity-40"
-                            aria-label="إزالة"
-                          >
-                            <Trash2 className="size-4" />
-                          </button>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
-            </div>
-          </div>
-        </div>
+                        }
+                      />
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-medium text-foreground">
+                          {a.name}
+                        </p>
+                        <p className="truncate text-xs text-muted-foreground">
+                          {a.kind === "member" ? "عضو" : "ضيف"}
+                          {a.login ? (
+                            <>
+                              {" · "}
+                              <Link
+                                href={`https://profile.intra.42.fr/users/${a.login}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="transition-colors hover:text-primary"
+                              >
+                                <bdi>@{a.login}</bdi>
+                              </Link>
+                            </>
+                          ) : null}
+                        </p>
+                      </div>
+                    </div>
+                    {canManage && (
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        disabled={pending}
+                        onClick={() => onRemoveAttendee(a.id)}
+                        aria-label={`إزالة ${a.name}`}
+                        title="إزالة"
+                        className="shrink-0 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <Trash2 />
+                      </Button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </FormSection>
+        </FormDialog>
       )}
     </div>
   );

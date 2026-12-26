@@ -20,12 +20,18 @@ export function ThumbnailField({
   onChange,
   accept = "image/jpeg,image/png,image/webp,image/gif,image/svg+xml",
   hint = "JPEG، PNG، WebP — يُفضّل نسبة 16:9",
+  shape = "wide",
+  removable = true,
 }: {
   label?: string;
   imageUrl: string | null;
   onChange: (file: File | null) => void;
   accept?: string;
   hint?: string;
+  /** Preview crop: `circle` for images shown round on the site. */
+  shape?: "wide" | "circle";
+  /** Turn off when the image on show can only be replaced, not cleared. */
+  removable?: boolean;
 }) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
@@ -64,7 +70,13 @@ export function ThumbnailField({
 
       {imageUrl ? (
         <div className="overflow-hidden rounded-2xl border border-border bg-muted/20">
-          <div className="relative aspect-video w-full">
+          <div
+            className={
+              shape === "circle"
+                ? "relative mx-auto my-5 size-28 overflow-hidden rounded-full border border-primary/20"
+                : "relative aspect-video w-full"
+            }
+          >
             <Image
               src={imageUrl}
               alt=""
@@ -86,16 +98,18 @@ export function ThumbnailField({
                 <ImagePlus className="size-3.5" />
                 تغيير
               </Button>
-              <Button
-                type="button"
-                size="sm"
-                variant="outline"
-                onClick={clear}
-                className="gap-1.5 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-              >
-                <Trash2 className="size-3.5" />
-                إزالة
-              </Button>
+              {removable && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  onClick={clear}
+                  className="gap-1.5 text-destructive hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                >
+                  <Trash2 className="size-3.5" />
+                  إزالة
+                </Button>
+              )}
             </div>
           </div>
         </div>

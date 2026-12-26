@@ -106,6 +106,7 @@ export function DashboardHeader<TKey extends string>({
               <button
                 key={stat.key}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => onStatClick(stat.key)}
                 className={className}
               >
