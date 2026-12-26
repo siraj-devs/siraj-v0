@@ -1,3 +1,4 @@
+import { getMyPhoneVerification } from "@/app/actions/phone-verification";
 import { CourseDetail } from "@/components/courses/course-detail";
 import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
@@ -20,6 +21,7 @@ import {
 } from "@/lib/members";
 import { getSession } from "@/lib/session";
 import { getActiveClassTasks } from "@/lib/tasks/queries";
+import { needsPhoneVerification } from "@/lib/whatsapp/config";
 import { notFound } from "next/navigation";
 
 export default async function CourseDetailPage({
@@ -103,6 +105,10 @@ export default async function CourseDetailPage({
       member?.gender ?? null,
     ),
   ]);
+  const phoneVerification =
+    member && canEnrollInOpenClass && needsPhoneVerification(member)
+      ? await getMyPhoneVerification()
+      : null;
   const learningStarted = enrolledClass
     ? hasLearningStarted(enrolledClass.learning_starts_at)
     : false;
@@ -140,6 +146,7 @@ export default async function CourseDetailPage({
         isLoggedIn={Boolean(session)}
         isMember={Boolean(member)}
         hasCompleteProfile={isMemberProfileComplete(member)}
+        phoneVerification={phoneVerification}
         profileFirstName={member?.first_name ?? ""}
         profileLastName={member?.last_name ?? ""}
         profilePhone={member?.phone ?? ""}

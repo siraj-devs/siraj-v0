@@ -13,6 +13,10 @@ import { MemberGenderField } from "@/components/member-gender-field";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  PHONE_VERIFICATION_ANCHOR,
+  isClassWhatsappGroupPath,
+} from "@/lib/learning-paths";
 import type { AppMember } from "@/lib/members";
 import {
   INVALID_PHONE_MESSAGE,
@@ -231,14 +235,23 @@ export function ProfileForm({
   const phoneVerified = verifiedPhone != null && !replacingPhone;
   const phoneInvalid = phone.trim() !== "" && !isValidPhone(phone);
 
+  // They were sent here on the way to their class's WhatsApp group.
+  const whatsappGroupPath =
+    redirectTo && isClassWhatsappGroupPath(redirectTo) ? redirectTo : null;
+
   const onPhoneVerified = useCallback(
     (verified: string) => {
       setPhone(verified);
       setJustVerified(verified);
       toast.success("تم توثيق رقمك");
+      if (whatsappGroupPath) {
+        // A full navigation: it ends in WhatsApp, outside the app.
+        window.location.assign(whatsappGroupPath);
+        return;
+      }
       router.refresh();
     },
-    [router],
+    [router, whatsappGroupPath],
   );
 
   function startLink(provider: "42" | "discord" | "google") {
@@ -519,20 +532,34 @@ export function ProfileForm({
         </div>
 
         {member && !phoneVerified && phoneVerification && (
-          <PhoneVerification
-            initialState={phoneVerification}
-            verifiedPhone={verifiedPhone}
-            formPhone={phone}
-            blocked={
-              !isValidPhone(phone)
-                ? "invalid"
-                : !verifiedPhone && phone.trim() !== (member.phone ?? "").trim()
-                  ? "unsaved"
-                  : null
-            }
-            onVerified={onPhoneVerified}
-            onKeepCurrent={() => setPhone(verifiedPhone ?? "")}
-          />
+          <div
+            id={PHONE_VERIFICATION_ANCHOR}
+            className="scroll-mt-28 space-y-3"
+          >
+            {whatsappGroupPath && !verifiedPhone && (
+              <p
+                role="status"
+                className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm leading-7 text-amber-900"
+              >
+                وثّق رقمك لتنضم إلى مجموعة واتساب. ستُفتح المجموعة تلقائياً بعد
+                التوثيق.
+              </p>
+            )}
+            <PhoneVerification
+              initialState={phoneVerification}
+              verifiedPhone={verifiedPhone}
+              formPhone={phone}
+              blocked={
+                !isValidPhone(phone)
+                  ? "invalid"
+                  : !verifiedPhone && phone.trim() !== (member.phone ?? "").trim()
+                    ? "unsaved"
+                    : null
+              }
+              onVerified={onPhoneVerified}
+              onKeepCurrent={() => setPhone(verifiedPhone ?? "")}
+            />
+          </div>
         )}
 
         <Button

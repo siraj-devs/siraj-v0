@@ -28,6 +28,14 @@ still change any number in `/dashboard/members`, which clears the verification.
 Every form saves numbers through `isValidPhone` in `src/lib/phone.ts`: a
 Moroccan number, or a foreign one with its country code.
 
+A verified number is required to enroll in a course (`enrollInCourse`) and to
+open a class's WhatsApp group, except for students already marked joined. The
+rule is `needsPhoneVerification`; it is off while the variables below are
+missing. Managers adding someone from the dashboard are not held to it.
+
+Editors of `/dashboard/members` can verify a number by hand, or undo it, from
+the member's menu; `members.phone_verified_by` records who did.
+
 ## Code
 
 - `src/lib/whatsapp/`: `code` (codes and message), `messages` (parses Meta's

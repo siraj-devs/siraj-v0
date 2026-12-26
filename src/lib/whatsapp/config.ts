@@ -1,4 +1,5 @@
 import env from "@/env";
+import type { AppMember } from "@/lib/members";
 
 export type WhatsappConfig = {
   /** The club's number, as members see it. */
@@ -21,4 +22,14 @@ export function getWhatsappConfig(): WhatsappConfig | null {
     return null;
   }
   return { number, phoneNumberId, accessToken, appSecret };
+}
+
+/**
+ * Whether this member must verify their number before joining a class or its
+ * WhatsApp group. Never while verification is off: nobody could do it.
+ */
+export function needsPhoneVerification(
+  member: Pick<AppMember, "phone_verified_at">,
+): boolean {
+  return !member.phone_verified_at && getWhatsappConfig() != null;
 }

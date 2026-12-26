@@ -15,6 +15,7 @@ import {
 } from "@/lib/members";
 import {
   INVALID_PHONE_MESSAGE,
+  canonicalPhone,
   cleanPhone,
   isValidPhone,
   samePhone,
@@ -38,6 +39,8 @@ export type MemberProfile = AppMember & {
   google_email: string | null;
   google_avatar: string | null;
   page_permissions: PageGrant[];
+  /** Who verified the number by hand; only on the member's own page. */
+  phone_verified_by_name?: string | null;
 };
 
 export type FtConnectionOption = {
@@ -233,7 +236,29 @@ export async function getClubMemberById(
     permissions,
   );
   if (member.role !== "owner" && profile.gender !== member.gender) return null;
-  return includePhones ? profile : withoutPhone(profile);
+  if (!includePhones) return withoutPhone(profile);
+  return {
+    ...profile,
+    phone_verified_by_name: profile.phone_verified_at
+      ? await getPhoneVerifierName(id)
+      : null,
+  };
+}
+
+async function getPhoneVerifierName(memberId: number): Promise<string | null> {
+  const supabase = await createClient();
+  const { data: row } = await supabase
+    .from("members")
+    .select("phone_verified_by")
+    .eq("id", memberId)
+    .maybeSingle();
+  if (!row?.phone_verified_by) return null;
+  const { data: verifier } = await supabase
+    .from("members")
+    .select("name")
+    .eq("id", row.phone_verified_by)
+    .maybeSingle();
+  return (verifier?.name as string | undefined) ?? null;
 }
 
 export async function getAvailableFtConnections(
@@ -548,6 +573,72 @@ export async function updateMember(input: {
       );
       if (!saved.success) return saved;
     }
+
+    revalidateMembers();
+    return { success: true };
+  } catch {
+    return { success: false, error: "غير مصرح" };
+  }
+}
+
+/**
+ * Marks a member's number verified by hand (or undoes it), for people who
+ * can't do it through WhatsApp. Editors of the members page only.
+ */
+export async function setMemberPhoneVerified(
+  id: number,
+  verified: boolean,
+): Promise<{ success: true } | { success: false; error: string }> {
+  try {
+    const { member: current } = await requirePageEdit(MEMBERS_PATH);
+    if (!Number.isInteger(id) || typeof verified !== "boolean")
+      return { success: false, error: "معرّف غير صالح" };
+
+    const supabase = await createClient();
+    const { data: existing } = await supabase
+      .from("members")
+      .select("phone, phone_verified_at, gender")
+      .eq("id", id)
+      .maybeSingle();
+    // Same rule as the list: non-owners only see their own gender.
+    if (
+      !existing ||
+      (current.role !== "owner" && existing.gender !== current.gender)
+    )
+      return { success: false, error: "العضو غير موجود" };
+    if ((existing.phone_verified_at != null) === verified)
+      return { success: true };
+
+    const phone = existing.phone as string | null;
+    if (!phone) return { success: false, error: "لا رقم هاتف لهذا العضو" };
+    if (verified && !isValidPhone(phone))
+      return { success: false, error: INVALID_PHONE_MESSAGE };
+
+    const { data: updated, error } = await supabase
+      .from("members")
+      .update(
+        verified
+          ? {
+              // One spelling, so a number is verified on one account only.
+              phone: canonicalPhone(phone),
+              phone_verified_at: new Date().toISOString(),
+              phone_verified_by: current.id,
+            }
+          : { phone_verified_at: null, phone_verified_by: null },
+      )
+      .eq("id", id)
+      // Not a number changed since we read it.
+      .eq("phone", phone)
+      .select("id");
+
+    if (error) {
+      if (error.code === "23505")
+        return { success: false, error: "هذا الرقم موثّق في حساب آخر" };
+      console.error("Error verifying member phone:", error);
+      return { success: false, error: "تعذر تحديث التوثيق" };
+    }
+    if (updated.length === 0)
+      return { success: false, error: "تغيّر الرقم للتو. حدّث الصفحة." };
 
     revalidateMembers();
     return { success: true };

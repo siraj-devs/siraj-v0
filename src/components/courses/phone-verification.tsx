@@ -73,7 +73,8 @@ export function PhoneVerification({
   blocked: "invalid" | "unsaved" | null;
   /** Keep it stable: a new function restarts the wait. */
   onVerified: (phone: string) => void;
-  onKeepCurrent: () => void;
+  /** Only while replacing a verified number. */
+  onKeepCurrent?: () => void;
 }) {
   const [current, setState] = useState(() => inProgress(initialState));
   const [started, setStarted] = useState<Started | null>(null);
@@ -118,6 +119,12 @@ export function PhoneVerification({
         verifiedPhone ? formPhone : undefined,
       );
       if (!result.success) {
+        // Verified meanwhile, from another tab or by a manager.
+        const now = await getMyPhoneVerification().catch(() => null);
+        if (now?.status === "verified" && now.phone !== verifiedPhone) {
+          onVerified(now.phone);
+          return;
+        }
         toast.error(result.error);
         return;
       }
@@ -151,7 +158,7 @@ export function PhoneVerification({
       }
       setStarted(null);
       setState({ status: "none" });
-      onKeepCurrent();
+      onKeepCurrent?.();
     });
   }
 
@@ -186,7 +193,7 @@ export function PhoneVerification({
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm leading-7 text-muted-foreground">
             {blocked === "invalid"
-              ? "أدخل رقماً صالحاً لتتمكن من توثيقه."
+              ? "رقمك غير صالح. غيّره لتتمكن من توثيقه."
               : blocked === "unsaved"
                 ? "احفظ رقمك الجديد أولاً، ثم وثّقه."
                 : expired

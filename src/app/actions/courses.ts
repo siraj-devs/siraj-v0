@@ -53,6 +53,7 @@ import {
 } from "@/lib/course-schedule";
 import { classSupervisorPath } from "@/lib/learning-paths";
 import { createClient } from "@/lib/supabase/server";
+import { needsPhoneVerification } from "@/lib/whatsapp/config";
 import {
   parseWhatsappGroupLink,
   type ClassWhatsappLinks,
@@ -963,6 +964,7 @@ export async function enrollInCourse(
         | "unauthenticated"
         | "not_member"
         | "incomplete_profile"
+        | "unverified_phone"
         | "closed"
         | "unpublished"
         | "forbidden";
@@ -1028,6 +1030,14 @@ export async function enrollInCourse(
     );
     if (existingInClass) {
       return { success: true, enrollment: existingInClass };
+    }
+
+    if (needsPhoneVerification(member)) {
+      return {
+        success: false,
+        error: "وثّق رقم هاتفك قبل الالتحاق",
+        code: "unverified_phone",
+      };
     }
 
     const supabase = await createClient();

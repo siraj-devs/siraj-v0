@@ -1,6 +1,7 @@
 "use client";
 
 import { enrollInCourse, unenrollFromCourse } from "@/app/actions/courses";
+import type { PhoneVerificationState } from "@/app/actions/phone-verification";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { EnrollProfileModal } from "@/components/courses/enroll-profile-modal";
 import {
@@ -67,6 +68,7 @@ export function CourseDetail({
   isLoggedIn,
   isMember,
   hasCompleteProfile,
+  phoneVerification = null,
   profileFirstName = "",
   profileLastName = "",
   profilePhone = "",
@@ -89,6 +91,8 @@ export function CourseDetail({
   isLoggedIn: boolean;
   isMember: boolean;
   hasCompleteProfile: boolean;
+  /** Set when they must verify their number before enrolling. */
+  phoneVerification?: PhoneVerificationState | null;
   profileFirstName?: string;
   profileLastName?: string;
   profilePhone?: string;
@@ -125,7 +129,7 @@ export function CourseDetail({
       router.push(`/login?next=/courses/${course.id}`);
       return;
     }
-    if (!isMember || !hasCompleteProfile) {
+    if (!isMember || !hasCompleteProfile || phoneVerification) {
       setProfileModalOpen(true);
       return;
     }
@@ -135,7 +139,8 @@ export function CourseDetail({
       if (!result.success) {
         if (
           result.code === "incomplete_profile" ||
-          result.code === "not_member"
+          result.code === "not_member" ||
+          result.code === "unverified_phone"
         ) {
           setProfileModalOpen(true);
           return;
@@ -349,6 +354,8 @@ export function CourseDetail({
                     ? "سجّل الدخول للالتحاق"
                     : !isMember || !hasCompleteProfile
                       ? "أكمل ملفك ثم التحق"
+                      : phoneVerification
+                        ? "وثّق رقمك ثم التحق"
                       : pending
                         ? "جاري الالتحاق…"
                         : closed
@@ -534,7 +541,7 @@ export function CourseDetail({
       )}
 
       <EnrollProfileModal
-        key={`${profileModalOpen}-${profileFirstName}-${profileLastName}-${profilePhone}-${profileGender}`}
+        key={String(profileModalOpen)}
         open={profileModalOpen}
         courseId={course.id}
         initialFirstName={
@@ -543,6 +550,8 @@ export function CourseDetail({
         initialLastName={
           isArabicNamePart(profileLastName) ? profileLastName : ""
         }
+        hasCompleteProfile={isMember && hasCompleteProfile}
+        phoneVerification={phoneVerification}
         initialPhone={profilePhone}
         initialGender={profileGender}
         learningStarted={

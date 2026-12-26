@@ -200,6 +200,11 @@ export function MemberDetail({
                   >
                     {phoneVerified ? "موثّق" : "غير موثّق"}
                   </span>
+                  {member.phone_verified_by_name && (
+                    <span className="text-xs">
+                      وثّقه {member.phone_verified_by_name}
+                    </span>
+                  )}
                 </p>
               )}
               {member.email && (

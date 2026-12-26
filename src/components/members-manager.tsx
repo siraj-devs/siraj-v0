@@ -3,6 +3,7 @@
 import {
   createMember,
   deleteMember,
+  setMemberPhoneVerified,
   updateMember,
   type DcConnectionOption,
   type FtConnectionOption,
@@ -58,6 +59,8 @@ import {
   Pencil,
   Plus,
   Search,
+  ShieldCheck,
+  ShieldX,
   Shield,
   Sparkles,
   Trash2,
@@ -166,6 +169,7 @@ export function MembersManager({
   const [genderFilter, setGenderFilter] = useState<MemberGender[]>([]);
   const [layout, setLayout] = useState<ViewLayout>("grid");
   const [deleting, setDeleting] = useState<MemberProfile | null>(null);
+  const [verifying, setVerifying] = useState<MemberProfile | null>(null);
 
   useEffect(() => {
     if (!openMenuId && !modal) return;
@@ -351,6 +355,21 @@ export function MembersManager({
     });
   }
 
+  function onConfirmVerify() {
+    if (!canManage || !verifying) return;
+    const verified = !verifying.phone_verified_at;
+    startTransition(async () => {
+      const result = await setMemberPhoneVerified(verifying.id, verified);
+      setVerifying(null);
+      if (!result.success) {
+        toast.error(result.error);
+        return;
+      }
+      toast.success(verified ? "تم توثيق الرقم" : "تم إلغاء التوثيق");
+      router.refresh();
+    });
+  }
+
   function onConfirmDelete() {
     if (!canManage || !deleting) return;
     startTransition(async () => {
@@ -510,6 +529,25 @@ export function MembersManager({
                 icon: <Pencil className="size-3.5" />,
                 onClick: () => openEdit(member),
               },
+              ...(member.phone
+                ? [
+                    {
+                      key: "verify-phone",
+                      label: member.phone_verified_at
+                        ? "إلغاء توثيق الرقم"
+                        : "توثيق الرقم",
+                      icon: member.phone_verified_at ? (
+                        <ShieldX className="size-3.5" />
+                      ) : (
+                        <ShieldCheck className="size-3.5" />
+                      ),
+                      onClick: () => {
+                        setOpenMenuId(null);
+                        setVerifying(member);
+                      },
+                    },
+                  ]
+                : []),
               {
                 key: "delete",
                 label: "حذف",
@@ -768,6 +806,26 @@ export function MembersManager({
           pageIcons={PAGE_ICONS}
         />
       )}
+
+      <ConfirmDeleteModal
+        open={Boolean(verifying)}
+        title={
+          verifying?.phone_verified_at ? "إلغاء توثيق الرقم" : "توثيق الرقم يدوياً"
+        }
+        description={
+          verifying
+            ? verifying.phone_verified_at
+              ? `سيحتاج ${verifying.name} إلى توثيق رقمه من جديد قبل الالتحاق بدورة.`
+              : `هل تأكدت أن الرقم \u2066${verifying.phone}\u2069 يخص ${verifying.name}؟ سيُسجَّل اسمك مع التوثيق.`
+            : ""
+        }
+        confirmLabel={verifying?.phone_verified_at ? "إلغاء التوثيق" : "توثيق"}
+        cancelLabel="تراجع"
+        confirmVariant={verifying?.phone_verified_at ? "destructive" : "default"}
+        pending={pending}
+        onCancel={() => setVerifying(null)}
+        onConfirm={onConfirmVerify}
+      />
 
       <ConfirmDeleteModal
         open={Boolean(deleting)}

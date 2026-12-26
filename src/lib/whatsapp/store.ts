@@ -118,7 +118,11 @@ export const verificationStore = {
     const supabase = await createClient();
     const update = supabase
       .from("members")
-      .update({ phone, phone_verified_at: new Date().toISOString() })
+      .update({
+        phone,
+        phone_verified_at: new Date().toISOString(),
+        phone_verified_by: null,
+      })
       .eq("id", request.memberId);
     // Only if the profile still has the number this was decided on.
     const { data, error } = await (

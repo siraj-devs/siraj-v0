@@ -1,9 +1,13 @@
 import { getWhatsappInviteUrl } from "@/lib/class-whatsapp-groups";
 import { getEnrollmentForClass } from "@/lib/courses";
-import { classWhatsappGroupPath } from "@/lib/learning-paths";
+import {
+  PHONE_VERIFICATION_ANCHOR,
+  classWhatsappGroupPath,
+} from "@/lib/learning-paths";
 import { getMemberForSession, isMemberProfileComplete } from "@/lib/members";
 import { getSession } from "@/lib/session";
 import { createClient } from "@/lib/supabase/server";
+import { needsPhoneVerification } from "@/lib/whatsapp/config";
 import { redirect } from "next/navigation";
 
 /**
@@ -38,6 +42,11 @@ export async function GET(
     enrollment.status === "dropped"
   ) {
     redirect(`/courses/${courseId}`);
+  }
+
+  // Supervisors match join requests by number, so it has to be a real one.
+  if (enrollment.whatsapp_status !== "joined" && needsPhoneVerification(member)) {
+    redirect(`/profile?next=${path}#${PHONE_VERIFICATION_ANCHOR}`);
   }
 
   const inviteUrl = await getWhatsappInviteUrl(classId, member.gender);

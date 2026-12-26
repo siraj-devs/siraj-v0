@@ -23,3 +23,10 @@ export function classWhatsappGroupPath(courseId: number, classId: number) {
 export function classSupervisorPath(courseId: number, classId: number) {
   return `/portal/learning/${courseId}/class/${classId}/supervisor`;
 }
+
+/** Where the profile page shows phone verification. */
+export const PHONE_VERIFICATION_ANCHOR = "phone-verification";
+
+export function isClassWhatsappGroupPath(path: string): boolean {
+  return /^\/portal\/learning\/\d+\/class\/\d+\/whatsapp$/.test(path);
+}
