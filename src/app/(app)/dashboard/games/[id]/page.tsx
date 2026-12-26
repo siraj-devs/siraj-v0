@@ -4,6 +4,7 @@ import {
   GAME_HISTORY_PATH,
   GameSessionsTable,
 } from "@/components/games/game-sessions";
+import { Button } from "@/components/ui/button";
 import { gateGamesPage } from "@/lib/dashboard-gate";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -31,20 +32,19 @@ export default async function GameTemplatePage({
 
       <section className="mx-auto w-full min-w-0 max-w-6xl space-y-4 pb-16">
         <div className="flex items-center justify-between gap-4">
-          <h2 className="text-lg font-bold text-slate-900">آخر الألعاب</h2>
+          <h2 className="font-kufam text-xl text-foreground">آخر الألعاب</h2>
           {recent.total > RECENT_SESSIONS && (
-            <Link
-              href={`${GAME_HISTORY_PATH}?template=${template.id}`}
-              className="text-sm font-medium text-violet-700 hover:underline"
-            >
-              عرض الكل ({recent.total})
-            </Link>
+            <Button asChild variant="ghost" size="sm">
+              <Link href={`${GAME_HISTORY_PATH}?template=${template.id}`}>
+                عرض الكل ({recent.total})
+              </Link>
+            </Button>
           )}
         </div>
         <GameSessionsTable
           sessions={recent.items}
           showTemplate={false}
-          emptyLabel="لم تبدأ أي لعبة من هذا القالب بعد."
+          emptyDescription="تظهر هنا كل لعبة تبدأ من هذا القالب."
         />
       </section>
     </div>

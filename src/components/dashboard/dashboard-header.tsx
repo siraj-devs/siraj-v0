@@ -1,5 +1,7 @@
 "use client";
 
+import { ArrowRight } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 
 export type DashboardStat<TKey extends string> = {
@@ -15,11 +17,14 @@ export type DashboardStat<TKey extends string> = {
 /**
  * Shared hero header used by every `/dashboard/*` manager: eyebrow + title +
  * description + primary action, followed by a row of stats. Stats can optionally
- * double as filters when `onStatClick` is provided.
+ * double as filters when `onStatClick` is provided. Detail pages pass `back`
+ * (it takes the eyebrow's place) and, when they have a status, `badge`.
  */
 export function DashboardHeader<TKey extends string>({
   eyebrow,
+  back,
   title,
+  badge,
   description,
   action,
   media,
@@ -29,9 +34,13 @@ export function DashboardHeader<TKey extends string>({
   onStatClick,
   statsClassName = "grid-cols-2 sm:grid-cols-3",
 }: {
-  eyebrow: string;
+  eyebrow?: string;
+  /** Link to the parent list, shown above the title. */
+  back?: { href: string; label: string };
   title: string;
-  description: string;
+  /** Status chip beside the title. */
+  badge?: ReactNode;
+  description?: string;
   action?: ReactNode;
   /** Optional image or visual shown beside the title (e.g. a course thumbnail). */
   media?: ReactNode;
@@ -52,11 +61,25 @@ export function DashboardHeader<TKey extends string>({
         <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center">
           {media}
           <div className="min-w-0 space-y-3">
-            <p className="text-sm text-gold-800">{eyebrow}</p>
-            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              {title}
-            </h1>
-            <p className="max-w-lg text-foreground/65">{description}</p>
+            {back && (
+              <Link
+                href={back.href}
+                className="inline-flex w-fit items-center gap-1.5 text-sm text-muted-foreground transition hover:text-foreground"
+              >
+                <ArrowRight className="size-4" />
+                {back.label}
+              </Link>
+            )}
+            {eyebrow && <p className="text-sm text-gold-800">{eyebrow}</p>}
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+              <h1 className="min-w-0 font-kufam text-3xl font-semibold tracking-tight break-words text-foreground md:text-4xl">
+                {title}
+              </h1>
+              {badge}
+            </div>
+            {description && (
+              <p className="max-w-lg text-foreground/65">{description}</p>
+            )}
           </div>
         </div>
         {action && (

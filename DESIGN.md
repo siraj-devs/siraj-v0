@@ -80,9 +80,9 @@ Used by `StatusBadge`, `FilterOptionButton`, inline notices and course-card corn
 | Tone | Meaning in the app |
 |---|---|
 | `emerald` | Published, done, success |
-| `amber` | Hidden, pending, warning, "left from yesterday" notices, 1st-place row |
+| `amber` | Hidden, pending, warning, "left from yesterday" notices |
 | `violet` | Restricted / role-gated (e.g. gender-restricted course) |
-| `sky` | Scheduled / info / upcoming |
+| `sky` | Scheduled / info / upcoming / live now (a running game) |
 | `rose` | Locked / closed |
 | `slate` | Neutral / archived |
 
@@ -168,7 +168,7 @@ Close / kebab buttons: `rounded-lg p-1.5 text-muted-foreground hover:bg-muted ho
 - **Notice**: `rounded-xl border border-{tone}-200 bg-{tone}-50 px-4 py-3 text-sm text-{tone}-900`, leading icon `size-4`, `role="status"`.
 
 ### Dashboard page anatomy (every `*-manager.tsx`)
-1. **`DashboardHeader`**: `rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10`. Contains an eyebrow, a Kufam H1, a `max-w-lg text-foreground/65` description and the primary action. Below it, a stat row (`grid-cols-2 sm:grid-cols-3 gap-3`) of `rounded-2xl border border-primary/25 bg-background/70 px-4 py-3` tiles. Tiles can act as filters; the active one is `border-primary/40 shadow-sm`.
+1. **`DashboardHeader`**: `rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10`. Contains an eyebrow, a Kufam H1, a `max-w-lg text-foreground/65` description and the primary action. Detail pages pass `back` (a link to the parent list, in place of the eyebrow) and `badge` (a `StatusBadge` beside the title). Below it, a stat row (`grid-cols-2 sm:grid-cols-3 gap-3`) of `rounded-2xl border border-primary/25 bg-background/70 px-4 py-3` tiles. Tiles can act as filters; the active one is `border-primary/40 shadow-sm`.
 2. **`DashboardToolbar` / `SearchFilterBar`**: search input (`sm:max-w-sm`, leading search icon at `right-3`) plus an outline icon filter button (count bubble `bg-primary`) plus a `LayoutToggle`. The filter panel is a `rounded-2xl shadow-xl p-4` popover containing toggle chips.
 3. **List or grid** of rows/cards. Row actions use `ListRowActions`: outline icon buttons at `lg+`, a `KebabMenu` (⋯) below that. The kebab menu is portaled: `rounded-xl border bg-background py-1 shadow-lg`, with `px-3 py-2.5 text-sm` items.
 4. **`FormDialog`** for create and edit (see Overlays).
@@ -193,14 +193,13 @@ There are two implementations today:
 **(suggested)** Treat `StatusBadge` (pill + ring + tone) as the canonical status chip, because it is the more widely used and matches the filter chips. Use `ui/badge` only for small neutral metadata tags (counts, "جديد" (new)). Don't create a third style.
 
 ### Tables
-Existing (`games/game-sessions.tsx`, `courses/class-tasks-panel.tsx`): `w-full text-sm`. Header row `bg-slate-50 text-xs font-semibold text-slate-500`, cells `px-4 py-3 text-start`, body `divide-y divide-slate-100`, row hover `hover:bg-slate-50/60`. A highlighted row (1st place) uses `bg-amber-50/50`.
-
-**(suggested)** Standard table (pattern from Miro / Cal, mapped to tokens):
+Standard table (see `games/game-sessions.tsx`; `courses/class-tasks-panel.tsx` still has the older `slate-*` look):
 - Wrapper: `overflow-x-auto rounded-2xl border border-border/70`. Give the table a `min-w-[640px]` so it scrolls horizontally on mobile instead of squashing.
 - Header: `bg-muted/40 text-xs font-medium text-muted-foreground`. Use theme tokens instead of `slate-*`.
 - Rows: `divide-y divide-border/70`, `hover:bg-muted/30`; cells `px-4 py-3`; numbers `tabular-nums`.
 - Alignment: `text-start` for text columns, `text-end` for the actions column (with a `sr-only` header label).
-- Selected or highlighted row: `bg-primary/5`.
+- Selected or highlighted row (e.g. 1st place): `bg-primary/5`, trophy in `text-primary`.
+- Row actions are `outline` or `ghost`, never gold.
 - Below `md`, prefer switching to the card list (via `LayoutToggle`) over a wide table.
 
 ### Scrollable panels
@@ -283,13 +282,14 @@ Translucent surfaces: the header uses `bg-background/80 backdrop-blur-sm`; cards
 - Use logical (RTL-aware) spacing and positioning.
 - Write all user-facing copy in Arabic, including `aria-label`s ("إغلاق" (close), "خيارات" (options), "تصفية" (filter)).
 - Give icon-only buttons an `aria-label` and a `title`.
-- Reuse the shared `EmptyState` instead of writing a local one. **(suggested)** Do the same with the table pattern from §4.
+- Reuse the shared `EmptyState` instead of writing a local one. Do the same with the table pattern from §4.
 
 ### Don't
 - Don't put white text on gold. It fails contrast and is off-brand.
 - Don't use gold for small body text on white (small gold text is `gold-800`).
 - Don't hard-code hex values or `slate-*` grays in new code. Use `foreground`, `muted`, `muted-foreground` and `border`.
 - Don't add `dark:` classes; the app is light-only.
+- Don't restyle the solid answer tiles in `games/game-question-preview.tsx`: they imitate the play app players see. They are the one exception to the palette.
 - Don't add a second accent color. Blue (`secondary-container`) is only for the secondary button.
 - Don't use sharp corners on containers. Nothing larger than a chip goes below `rounded-lg`, and cards and dialogs are `rounded-2xl`/`3xl`.
 - Don't use heavy, dark or colored drop shadows. Elevation is soft, and only the hover glow is gold.
@@ -338,7 +338,7 @@ Tailwind default breakpoints. Most adaptations happen at `sm` (640px) and `md` (
 - *New dashboard manager:* "Build `/dashboard/<x>` like `members-manager.tsx`: a `DashboardHeader` with Arabic eyebrow, title and description, a gold primary 'إضافة' (add) button, and 3 stat tiles that act as filters. Then a `DashboardToolbar` with search, filter groups using status tones, and a list/grid toggle. Rows show a Kufam title, a `text-sm text-muted-foreground` meta line, a `StatusBadge`, and `ListRowActions` (edit / delete). Create and edit go through a `FormDialog` with `FormSection` groups."
 - *Public catalog card:* "A `rounded-3xl border-border/70 bg-background/80 p-3` card with a `rounded-2xl aspect-video` image (fallback `from-primary/5` + faded rosette), a corner `StatusBadge`, a Kufam `text-xl` title, a `line-clamp-2 leading-7 text-foreground/65` description, and the hover lift with the gold glow."
 - *Empty state:* "`EmptyState` with a Lucide icon, a short title ('لا لقاءات بعد'), a description of what will appear here, and one `Button size='sm'`. When filters hide everything: title 'لا نتائج' and an outline 'مسح الفلاتر' button."
-- *Data table (suggested):* "`overflow-x-auto rounded-2xl border border-border/70` wrapper, `min-w-[640px]` table, `bg-muted/40 text-xs text-muted-foreground` header, `divide-y divide-border/70` rows, `px-4 py-3` cells, `text-start`, `tabular-nums` for numbers."
+- *Data table:* "`overflow-x-auto rounded-2xl border border-border/70` wrapper, `min-w-[640px]` table, `bg-muted/40 text-xs text-muted-foreground` header, `divide-y divide-border/70` rows, `px-4 py-3` cells, `text-start`, `tabular-nums` for numbers."
 
 ### Checklist before finishing UI work
 1. All copy is Arabic, and the layout is correct in RTL (logical classes, mirrored icons).

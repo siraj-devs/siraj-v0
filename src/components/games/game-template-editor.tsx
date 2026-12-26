@@ -6,9 +6,11 @@ import {
   uploadGameImage,
 } from "@/app/actions/games";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { FormSection } from "@/components/dashboard/form-section";
 import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-field";
 import { ThumbnailField } from "@/components/dashboard/thumbnail-field";
+import { EmptyState } from "@/components/empty-state";
 import {
   GameQuestionEditor,
   QUESTION_TYPE_ORDER,
@@ -40,9 +42,10 @@ import {
   type GameTemplateStatus,
 } from "@/lib/games";
 import {
-  ArrowRight,
   CheckCircle2,
+  Eye,
   Gauge,
+  ListChecks,
   Loader2,
   PencilLine,
   Play,
@@ -55,7 +58,6 @@ import {
   Type,
   Zap,
 } from "lucide-react";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition, type FormEvent } from "react";
 import { toast } from "sonner";
@@ -222,67 +224,56 @@ export function GameTemplateEditor({
 
   return (
     <form onSubmit={onSave} className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-6 pb-16">
-      <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
-        <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-          <div className="min-w-0 space-y-3">
-          <Link
-            href={GAMES_PATH}
-            className="inline-flex items-center gap-1 text-sm text-muted-foreground transition hover:text-foreground"
-          >
-            <ArrowRight className="size-4" />
-            قوالب الألعاب
-          </Link>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
-              {draft.title.trim() || (templateId ? "قالب بدون عنوان" : "قالب جديد")}
-            </h1>
-            {savedStatus && <GameStatusBadge status={savedStatus} />}
-          </div>
-          {version !== null && (
-            <p className="text-sm text-foreground/65">
-              الإصدار {version}
-              {dirty && " · تغييرات غير محفوظة"}
-            </p>
-          )}
-          </div>
-
-          {canManage && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2 self-start md:self-auto">
-            {templateId && (
+      <DashboardHeader
+        back={{ href: GAMES_PATH, label: "قوالب الألعاب" }}
+        title={draft.title.trim() || (templateId ? "قالب بدون عنوان" : "قالب جديد")}
+        badge={savedStatus && <GameStatusBadge status={savedStatus} />}
+        description={
+          version === null
+            ? "أضف الأسئلة واضبط الإعدادات، ثم احفظ القالب."
+            : `الإصدار ${version}${dirty ? " · تغييرات غير محفوظة" : ""}`
+        }
+        action={
+          canManage && (
+            <div className="flex flex-wrap items-center gap-2">
+              {templateId && (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  aria-label="حذف القالب"
+                  title="حذف القالب"
+                  className="hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
+                  onClick={() => setConfirmDelete(true)}
+                >
+                  <Trash2 />
+                </Button>
+              )}
               <Button
                 type="button"
                 variant="outline"
-                size="icon"
-                aria-label="حذف القالب"
-                title="حذف القالب"
-                className="hover:border-destructive/40 hover:bg-destructive/10 hover:text-destructive"
-                onClick={() => setConfirmDelete(true)}
+                disabled={!canStart || startingId !== null}
+                title={startHint}
+                onClick={() => templateId && void start(templateId)}
               >
-                <Trash2 />
+                {startingId ? <Loader2 className="animate-spin" /> : <Play />}
+                {startingId ? "جاري التشغيل…" : "بدء لعبة"}
               </Button>
-            )}
-            <Button
-              type="button"
-              variant="outline"
-              className="gap-2"
-              disabled={!canStart || startingId !== null}
-              title={startHint}
-              onClick={() => templateId && void start(templateId)}
-            >
-              {startingId ? <Loader2 className="animate-spin" /> : <Play />}
-              {startingId ? "جاري التشغيل…" : "بدء لعبة"}
-            </Button>
-            <Button type="submit" className="gap-2" disabled={saving || uploads > 0}>
-              {saving ? <Loader2 className="animate-spin" /> : <Save />}
-              {saving ? "جاري الحفظ…" : uploads > 0 ? "جاري رفع الصورة…" : "حفظ"}
-            </Button>
-          </div>
-        )}
-        </div>
-      </header>
+              <Button type="submit" disabled={saving || uploads > 0}>
+                {saving ? <Loader2 className="animate-spin" /> : <Save />}
+                {saving ? "جاري الحفظ…" : uploads > 0 ? "جاري رفع الصورة…" : "حفظ"}
+              </Button>
+            </div>
+          )
+        }
+      />
 
       {!canManage && (
-        <p className="rounded-xl bg-muted/50 px-4 py-3 text-sm text-muted-foreground">
+        <p
+          role="status"
+          className="flex items-center gap-2 rounded-xl border border-border/70 bg-muted/40 px-4 py-3 text-sm text-muted-foreground"
+        >
+          <Eye className="size-4 shrink-0" />
           لديك صلاحية المشاهدة فقط.
         </p>
       )}
@@ -291,7 +282,7 @@ export function GameTemplateEditor({
         {templateIssues.length > 0 && (
           <ul
             role="alert"
-            className="space-y-1 rounded-xl bg-destructive/10 px-4 py-3 text-sm text-destructive"
+            className="space-y-1 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
           >
             {templateIssues.map((issue) => (
               <li key={issue.message}>{issue.message}</li>
@@ -343,14 +334,14 @@ export function GameTemplateEditor({
             <div className="space-y-2">
               <Label htmlFor="game-time">مدة السؤال (ثانية)</Label>
               <div className="relative">
-                <Timer className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Timer className="pointer-events-none absolute top-1/2 start-3 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   id="game-time"
                   type="number"
                   inputMode="numeric"
                   min={GAME_LIMITS.timeMinSec}
                   max={GAME_LIMITS.timeMaxSec}
-                  className="pr-10"
+                  className="ps-10"
                   value={draft.settings.timePerQuestionSec || ""}
                   onChange={(event) =>
                     setDraft((prev) => ({
@@ -461,9 +452,15 @@ export function GameTemplateEditor({
         </div>
 
         {draft.questions.length === 0 && (
-          <p className="rounded-2xl border border-dashed border-border px-6 py-10 text-center text-sm text-muted-foreground">
-            لا توجد أسئلة بعد. أضف سؤالك الأول.
-          </p>
+          <EmptyState
+            icon={<ListChecks />}
+            title="لا أسئلة بعد"
+            description={
+              canManage
+                ? "اختر نوع السؤال من الأزرار أدناه لإضافة أول سؤال."
+                : "تظهر أسئلة القالب هنا فور إضافتها."
+            }
+          />
         )}
 
         <ol className="flex flex-col gap-4">

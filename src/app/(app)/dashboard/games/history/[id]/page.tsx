@@ -1,15 +1,18 @@
 import { getGameSessionDetail } from "@/app/actions/games";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { FormSection } from "@/components/dashboard/form-section";
 import {
   formatSessionDate,
   GAME_HISTORY_PATH,
   GameLeaderboard,
   GameSessionStatusBadge,
-  TemplateTitle,
 } from "@/components/games/game-sessions";
 import { RejoinGameButton } from "@/components/games/rejoin-game-button";
+import { Button } from "@/components/ui/button";
 import { canOpenDashboardPath } from "@/lib/dashboard-access";
 import { gateGamesPage } from "@/lib/dashboard-gate";
-import { ArrowRight } from "lucide-react";
+import { GAMES_PATH } from "@/lib/games-access";
+import { CircleHelp, Info, Trophy, Users, XCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
@@ -31,34 +34,83 @@ export default async function GameSessionPage({
     permissions,
     `${MEMBERS_PATH}/0`,
   );
+  const templateTitle = session.templateId ? session.templateTitle : null;
 
   return (
     <div className="min-w-0 py-6 md:py-10">
-      <div className="mx-auto flex w-full min-w-0 max-w-5xl flex-col gap-8 pb-16">
-        <Link
-          href={GAME_HISTORY_PATH}
-          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-slate-500 hover:text-violet-700"
-        >
-          <ArrowRight className="size-4" />
-          سجل الألعاب
-        </Link>
-
-        <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm md:p-8">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-2">
-              <p className="text-xs font-semibold text-violet-600">جلسة لعب</p>
-              <h1 className="text-2xl font-bold text-slate-900">
-                <TemplateTitle session={session} />
-              </h1>
-              <GameSessionStatusBadge status={session.status} />
+      <div className="mx-auto flex w-full max-w-6xl min-w-0 flex-col gap-8 pb-16">
+        <DashboardHeader
+          back={{ href: GAME_HISTORY_PATH, label: "سجل الألعاب" }}
+          title={templateTitle ?? "قالب محذوف"}
+          badge={<GameSessionStatusBadge status={session.status} />}
+          description={
+            session.hostName ? `المضيف: ${session.hostName}` : undefined
+          }
+          action={
+            <div className="flex flex-wrap gap-2">
+              {templateTitle !== null && (
+                <Button asChild variant="outline">
+                  <Link href={`${GAMES_PATH}/${session.templateId}`}>
+                    فتح القالب
+                  </Link>
+                </Button>
+              )}
+              {session.canRejoin && (
+                <RejoinGameButton
+                  sessionId={session.id}
+                  size="default"
+                  variant="default"
+                />
+              )}
             </div>
-            {session.canRejoin && (
-              <RejoinGameButton sessionId={session.id} size="default" />
-            )}
-          </div>
+          }
+          stats={[
+            {
+              key: "players",
+              label: "اللاعبون",
+              value: session.playerCount ?? "—",
+              icon: <Users />,
+            },
+            {
+              key: "questions",
+              label: "الأسئلة",
+              value: session.questionCount ?? "—",
+              icon: <CircleHelp />,
+            },
+            {
+              key: "winner",
+              label: "الفائز",
+              value: session.winnerName ?? "—",
+              icon: <Trophy />,
+              valueClassName: "break-words text-foreground",
+            },
+          ]}
+        />
 
-          <dl className="mt-6 grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
-            <Fact label="المضيف">{session.hostName ?? "—"}</Fact>
+        {session.status === "failed" && (
+          <div
+            role="status"
+            className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
+          >
+            <XCircle className="mt-0.5 size-4 shrink-0" />
+            <div className="min-w-0">
+              <p className="font-medium">
+                فشل التشغيل{session.errorCode ? ` (${session.errorCode})` : ""}
+              </p>
+              {session.errorMessage && (
+                <p
+                  className="mt-1 text-start font-mono text-xs break-words"
+                  dir="ltr"
+                >
+                  {session.errorMessage}
+                </p>
+              )}
+            </div>
+          </div>
+        )}
+
+        <FormSection icon={<Info />} title="تفاصيل اللعبة">
+          <dl className="grid grid-cols-2 gap-4 text-sm md:grid-cols-4">
             <Fact label="بدأت">{formatSessionDate(session.createdAt)}</Fact>
             <Fact label="انتهت">
               {session.finishedAt ? formatSessionDate(session.finishedAt) : "—"}
@@ -68,36 +120,23 @@ export default async function GameSessionPage({
                 {session.pin ?? "—"}
               </span>
             </Fact>
-            <Fact label="اللاعبون">{session.playerCount ?? "—"}</Fact>
-            <Fact label="الأسئلة">{session.questionCount ?? "—"}</Fact>
             <Fact label="إصدار القالب">{session.templateVersion}</Fact>
-            <Fact label="الفائز">{session.winnerName ?? "—"}</Fact>
           </dl>
+        </FormSection>
 
-          {session.status === "failed" && (
-            <div className="mt-6 rounded-2xl bg-rose-50 p-4 text-sm text-rose-800">
-              <p className="font-semibold">
-                فشل التشغيل{session.errorCode ? ` (${session.errorCode})` : ""}
-              </p>
-              {session.errorMessage && (
-                <p className="mt-1 break-words font-mono text-xs" dir="ltr">
-                  {session.errorMessage}
-                </p>
-              )}
-            </div>
-          )}
-        </section>
-
-        <section className="space-y-4">
-          <h2 className="text-lg font-bold text-slate-900">الترتيب النهائي</h2>
-          <GameLeaderboard
-            rows={session.leaderboard}
-            questionCount={session.questionCount}
-            memberHref={
-              canOpenMembers ? (memberId) => `${MEMBERS_PATH}/${memberId}` : null
-            }
-          />
-        </section>
+        {/* A game that never launched has no results to wait for. */}
+        {session.status !== "failed" && (
+          <section className="space-y-4">
+            <h2 className="font-kufam text-xl text-foreground">الترتيب النهائي</h2>
+            <GameLeaderboard
+              rows={session.leaderboard}
+              questionCount={session.questionCount}
+              memberHref={
+                canOpenMembers ? (memberId) => `${MEMBERS_PATH}/${memberId}` : null
+              }
+            />
+          </section>
+        )}
       </div>
     </div>
   );
@@ -105,9 +144,9 @@ export default async function GameSessionPage({
 
 function Fact({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-2xl bg-slate-50 px-4 py-3">
-      <dt className="text-xs text-slate-500">{label}</dt>
-      <dd className="mt-1 font-medium text-slate-900">{children}</dd>
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>
+      <dd className="mt-1 font-medium text-foreground">{children}</dd>
     </div>
   );
 }

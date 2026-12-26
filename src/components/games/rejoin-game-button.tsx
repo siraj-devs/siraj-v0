@@ -16,9 +16,12 @@ import { toast } from "sonner";
 export function RejoinGameButton({
   sessionId,
   size = "sm",
+  variant = "outline",
 }: {
   sessionId: string;
   size?: "sm" | "default";
+  /** `default` (gold) only where it is the page's main action. */
+  variant?: "default" | "outline";
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -48,6 +51,7 @@ export function RejoinGameButton({
     <Button
       type="button"
       size={size}
+      variant={variant}
       className="gap-2"
       disabled={pending}
       onClick={() => void rejoin()}

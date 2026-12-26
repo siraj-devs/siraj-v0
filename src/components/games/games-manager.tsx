@@ -262,17 +262,17 @@ export function GamesManager({
           }
         />
       ) : (
-        <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {filtered.map((template) => {
             const starting = startingId === template.id;
             return (
               <li
                 key={template.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-border/80 bg-background/70 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_8%,transparent)]"
+                className="group flex flex-col rounded-3xl border border-border/70 bg-background/80 p-3 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1"
               >
                 <Link
                   href={`${GAMES_PATH}/${template.id}`}
-                  className="relative block aspect-video bg-linear-to-br from-primary/15 to-primary/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="relative block aspect-video overflow-hidden rounded-2xl bg-linear-to-b from-primary/5 to-primary/2 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                   aria-label={template.title}
                 >
                   {template.cover_image_url ? (
@@ -280,23 +280,26 @@ export function GamesManager({
                       src={template.cover_image_url}
                       alt=""
                       fill
-                      className="object-cover"
+                      className="object-cover transition-transform duration-500 motion-safe:group-hover:scale-105"
                       sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
                     />
                   ) : (
-                    <span className="flex size-full items-center justify-center text-primary/50">
+                    <span className="flex size-full items-center justify-center text-primary/35">
                       <Gamepad2 className="size-10" />
                     </span>
                   )}
+                  <span className="absolute end-3 top-3">
+                    <GameStatusBadge status={template.status} />
+                  </span>
                 </Link>
 
-                <div className="flex flex-1 flex-col gap-3 p-5">
+                <div className="flex flex-1 flex-col gap-3 px-2 pt-4 pb-2">
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`${GAMES_PATH}/${template.id}`}
                       className="min-w-0 hover:underline"
                     >
-                      <h2 className="truncate font-kufam text-lg text-foreground">
+                      <h2 className="truncate font-kufam text-xl leading-8 font-medium text-foreground">
                         {template.title}
                       </h2>
                     </Link>
@@ -312,7 +315,6 @@ export function GamesManager({
                   </div>
 
                   <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                    <GameStatusBadge status={template.status} />
                     <span>{template.question_count} سؤال</span>
                     <span aria-hidden>·</span>
                     <span>آخر تعديل {formatDate(template.updated_at)}</span>
@@ -321,7 +323,7 @@ export function GamesManager({
                   {canManage && (
                     <Button
                       type="button"
-                      variant={template.status === "ready" ? "default" : "outline"}
+                      variant="outline"
                       size="sm"
                       className="mt-auto gap-2"
                       disabled={template.status !== "ready" || startingId !== null}

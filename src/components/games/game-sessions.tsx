@@ -5,6 +5,8 @@ import {
 } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { RejoinGameButton } from "@/components/games/rejoin-game-button";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import {
   GAME_SESSION_STATUS_LABELS,
   type GameSessionStatus,
@@ -13,24 +15,24 @@ import { GAMES_PATH } from "@/lib/games-access";
 import {
   CheckCircle2,
   Clock,
+  Gamepad2,
   Hourglass,
   Loader2,
   Radio,
   Trophy,
   XCircle,
-  Gamepad2,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 
 export const GAME_HISTORY_PATH = `${GAMES_PATH}/history`;
 
-const STATUS_STYLES: Record<
+export const GAME_SESSION_STATUS_STYLES: Record<
   GameSessionStatus,
   { tone: BadgeTone; icon: ReactNode }
 > = {
-  launching: { tone: "sky", icon: <Loader2 className="size-3" /> },
-  launched: { tone: "violet", icon: <Radio className="size-3" /> },
+  launching: { tone: "amber", icon: <Loader2 className="size-3" /> },
+  launched: { tone: "sky", icon: <Radio className="size-3" /> },
   failed: { tone: "rose", icon: <XCircle className="size-3" /> },
   finished: { tone: "emerald", icon: <CheckCircle2 className="size-3" /> },
   expired: { tone: "slate", icon: <Hourglass className="size-3" /> },
@@ -41,7 +43,7 @@ export function GameSessionStatusBadge({
 }: {
   status: GameSessionStatus;
 }) {
-  const style = STATUS_STYLES[status];
+  const style = GAME_SESSION_STATUS_STYLES[status];
   return (
     <StatusBadge
       tone={style.tone}
@@ -71,12 +73,12 @@ export function formatDuration(ms: number) {
 
 export function TemplateTitle({ session }: { session: GameSessionListItem }) {
   if (!session.templateId || session.templateTitle == null) {
-    return <span className="text-slate-400 italic">قالب محذوف</span>;
+    return <span className="text-muted-foreground">قالب محذوف</span>;
   }
   return (
     <Link
       href={`${GAMES_PATH}/${session.templateId}`}
-      className="font-medium text-slate-900 hover:text-violet-700 hover:underline"
+      className="font-medium text-foreground transition-colors hover:text-primary hover:underline"
     >
       {session.templateTitle}
     </Link>
@@ -86,49 +88,58 @@ export function TemplateTitle({ session }: { session: GameSessionListItem }) {
 export function GameSessionsTable({
   sessions,
   showTemplate = true,
-  emptyLabel = "لا توجد ألعاب بعد.",
+  emptyTitle = "لا ألعاب بعد",
+  emptyDescription,
+  emptyAction,
 }: {
   sessions: GameSessionListItem[];
   showTemplate?: boolean;
-  emptyLabel?: string;
+  emptyTitle?: string;
+  emptyDescription?: string;
+  emptyAction?: ReactNode;
 }) {
   if (sessions.length === 0) {
     return (
-      <EmptyState icon={<Gamepad2 />} title={emptyLabel} />
+      <EmptyState
+        icon={<Gamepad2 />}
+        title={emptyTitle}
+        description={emptyDescription}
+        action={emptyAction}
+      />
     );
   }
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="overflow-hidden rounded-2xl border border-border/70">
       {/* Desktop table */}
-      <div className="hidden md:block">
-        <table className="w-full text-sm">
-          <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
+      <div className="hidden overflow-x-auto md:block">
+        <table className="w-full min-w-[640px] text-sm">
+          <thead className="bg-muted/40 text-xs text-muted-foreground">
             <tr>
-              {showTemplate && <th className="px-4 py-3 text-start">القالب</th>}
-              <th className="px-4 py-3 text-start">المضيف</th>
-              <th className="px-4 py-3 text-start">الحالة</th>
-              <th className="px-4 py-3 text-start">التاريخ</th>
-              <th className="px-4 py-3 text-start">اللاعبون</th>
-              <th className="px-4 py-3 text-start">الفائز</th>
-              <th className="px-4 py-3 text-end">
+              {showTemplate && <th className="px-4 py-3 text-start font-medium">القالب</th>}
+              <th className="px-4 py-3 text-start font-medium">المضيف</th>
+              <th className="px-4 py-3 text-start font-medium">الحالة</th>
+              <th className="px-4 py-3 text-start font-medium">التاريخ</th>
+              <th className="px-4 py-3 text-start font-medium">اللاعبون</th>
+              <th className="px-4 py-3 text-start font-medium">الفائز</th>
+              <th className="px-4 py-3 text-end font-medium">
                 <span className="sr-only">إجراءات</span>
               </th>
             </tr>
           </thead>
 
-          <tbody className="divide-y divide-slate-100">
+          <tbody className="divide-y divide-border/70">
             {sessions.map((session) => (
-              <tr key={session.id} className="hover:bg-slate-50/60">
+              <tr key={session.id} className="transition-colors hover:bg-muted/30">
                 {showTemplate && (
                   <td className="px-4 py-3">
                     <TemplateTitle session={session} />
                   </td>
                 )}
 
-                <td className="px-4 py-3 text-slate-700">
+                <td className="px-4 py-3 text-foreground">
                   {session.hostName ?? (
-                    <span className="text-slate-400">—</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </td>
 
@@ -136,24 +147,24 @@ export function GameSessionsTable({
                   <GameSessionStatusBadge status={session.status} />
                 </td>
 
-                <td className="px-4 py-3 whitespace-nowrap text-slate-600">
+                <td className="px-4 py-3 whitespace-nowrap text-muted-foreground">
                   {formatSessionDate(session.createdAt)}
                 </td>
 
-                <td className="px-4 py-3 text-slate-700 tabular-nums">
+                <td className="px-4 py-3 text-foreground tabular-nums">
                   {session.playerCount ?? (
-                    <span className="text-slate-400">—</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </td>
 
                 <td className="px-4 py-3">
                   {session.winnerName ? (
-                    <span className="inline-flex items-center gap-1.5 text-slate-800">
-                      <Trophy className="size-3.5 text-amber-500" />
+                    <span className="inline-flex items-center gap-1.5 text-foreground">
+                      <Trophy className="size-3.5 text-primary" />
                       {session.winnerName}
                     </span>
                   ) : (
-                    <span className="text-slate-400">—</span>
+                    <span className="text-muted-foreground">—</span>
                   )}
                 </td>
 
@@ -163,12 +174,11 @@ export function GameSessionsTable({
                       <RejoinGameButton sessionId={session.id} />
                     )}
 
-                    <Link
-                      href={`${GAME_HISTORY_PATH}/${session.id}`}
-                      className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-50"
-                    >
-                      التفاصيل
-                    </Link>
+                    <Button asChild variant="ghost" size="sm">
+                      <Link href={`${GAME_HISTORY_PATH}/${session.id}`}>
+                        التفاصيل
+                      </Link>
+                    </Button>
                   </div>
                 </td>
               </tr>
@@ -178,14 +188,14 @@ export function GameSessionsTable({
       </div>
 
       {/* Mobile cards */}
-      <div className="divide-y divide-slate-100 md:hidden">
+      <div className="divide-y divide-border/70 md:hidden">
         {sessions.map((session) => (
           <div key={session.id} className="space-y-3 p-4">
             {showTemplate && <TemplateTitle session={session} />}
 
             <div className="flex items-center justify-between gap-3">
-              <span className="text-sm font-medium text-slate-800">
-                {session.hostName ?? <span className="text-slate-400">—</span>}
+              <span className="text-sm font-medium text-foreground">
+                {session.hostName ?? <span className="text-muted-foreground">—</span>}
               </span>
 
               <GameSessionStatusBadge status={session.status} />
@@ -193,25 +203,25 @@ export function GameSessionsTable({
 
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>
-                <p className="text-xs text-slate-400">التاريخ</p>
-                <p className="mt-1 text-slate-600">
+                <p className="text-xs text-muted-foreground">التاريخ</p>
+                <p className="mt-1 text-muted-foreground">
                   {formatSessionDate(session.createdAt)}
                 </p>
               </div>
 
               <div>
-                <p className="text-xs text-slate-400">اللاعبون</p>
-                <p className="mt-1 text-slate-600 tabular-nums">
+                <p className="text-xs text-muted-foreground">اللاعبون</p>
+                <p className="mt-1 text-muted-foreground tabular-nums">
                   {session.playerCount ?? "—"}
                 </p>
               </div>
 
               <div>
-                <p className="text-xs text-slate-400">الفائز</p>
-                <p className="mt-1 flex items-center gap-1.5 text-slate-700">
+                <p className="text-xs text-muted-foreground">الفائز</p>
+                <p className="mt-1 flex items-center gap-1.5 text-foreground">
                   {session.winnerName ? (
                     <>
-                      <Trophy className="size-3.5 text-amber-500" />
+                      <Trophy className="size-3.5 text-primary" />
                       {session.winnerName}
                     </>
                   ) : (
@@ -221,15 +231,14 @@ export function GameSessionsTable({
               </div>
             </div>
 
-            <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
+            <div className="flex items-center justify-end gap-2 border-t border-border/70 pt-3">
               {session.canRejoin && <RejoinGameButton sessionId={session.id} />}
 
-              <Link
-                href={`${GAME_HISTORY_PATH}/${session.id}`}
-                className="rounded-lg px-2.5 py-1.5 text-xs font-medium text-violet-700 hover:bg-violet-50"
-              >
-                التفاصيل
-              </Link>
+              <Button asChild variant="ghost" size="sm">
+                <Link href={`${GAME_HISTORY_PATH}/${session.id}`}>
+                  التفاصيل
+                </Link>
+              </Button>
             </div>
           </div>
         ))}
@@ -256,33 +265,37 @@ export function GameLeaderboard({
 }) {
   if (rows.length === 0) {
     return (
-      <EmptyState icon={<Trophy />} title="لم تصل نتائج هذه اللعبة" />
+      <EmptyState
+        icon={<Trophy />}
+        title="لا نتائج بعد"
+        description="يظهر ترتيب اللاعبين هنا فور وصول نتائج اللعبة."
+      />
     );
   }
 
   return (
-    <div className="max-w-full overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-sm">
+    <div className="max-w-full overflow-x-auto rounded-2xl border border-border/70">
       <table className="w-full min-w-[640px] text-sm">
-        <thead className="bg-slate-50 text-xs font-semibold text-slate-500">
+        <thead className="bg-muted/40 text-xs text-muted-foreground">
           <tr>
-            <th className="w-16 px-4 py-3 text-start">الترتيب</th>
-            <th className="px-4 py-3 text-start">اللاعب</th>
-            <th className="px-4 py-3 text-start">الحساب</th>
-            <th className="px-4 py-3 text-start">النقاط</th>
-            <th className="px-4 py-3 text-start">الإجابات الصحيحة</th>
-            <th className="px-4 py-3 text-start">الوقت الكلي</th>
+            <th className="w-16 px-4 py-3 text-start font-medium">الترتيب</th>
+            <th className="px-4 py-3 text-start font-medium">اللاعب</th>
+            <th className="px-4 py-3 text-start font-medium">الحساب</th>
+            <th className="px-4 py-3 text-start font-medium">النقاط</th>
+            <th className="px-4 py-3 text-start font-medium">الإجابات الصحيحة</th>
+            <th className="px-4 py-3 text-start font-medium">الوقت الكلي</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-slate-100">
+        <tbody className="divide-y divide-border/70">
           {rows.map((row) => (
             <tr
               key={`${row.provider}:${row.providerUserId}`}
-              className={row.rank === 1 ? "bg-amber-50/50" : undefined}
+              className={row.rank === 1 ? "bg-primary/5" : undefined}
             >
-              <td className="px-4 py-3 font-semibold text-slate-900 tabular-nums">
+              <td className="px-4 py-3 font-medium text-foreground tabular-nums">
                 <span className="inline-flex items-center gap-1">
                   {row.rank === 1 && (
-                    <Trophy className="size-3.5 text-amber-500" />
+                    <Trophy className="size-3.5 text-primary" />
                   )}
                   {row.rank}
                 </span>
@@ -291,36 +304,34 @@ export function GameLeaderboard({
                 {row.member && memberHref ? (
                   <Link
                     href={memberHref(row.member.id)}
-                    className="font-medium text-slate-900 hover:text-violet-700 hover:underline"
+                    className="font-medium text-foreground transition-colors hover:text-primary hover:underline"
                   >
                     {row.member.name}
                   </Link>
                 ) : (
-                  <span className="font-medium text-slate-900">
+                  <span className="font-medium text-foreground">
                     {row.member?.name ?? row.displayName}
                   </span>
                 )}
                 {row.member && row.member.name !== row.displayName && (
-                  <span className="ms-2 text-xs text-slate-400" dir="auto">
-                    {row.displayName}
+                  <span className="ms-2 text-xs text-muted-foreground">
+                    <bdi>{row.displayName}</bdi>
                   </span>
                 )}
               </td>
               <td className="px-4 py-3">
-                <span className="rounded-md bg-slate-100 px-2 py-0.5 text-xs text-slate-600">
-                  {PROVIDER_LABELS[row.provider]}
-                </span>
+                <Badge variant="muted">{PROVIDER_LABELS[row.provider]}</Badge>
               </td>
-              <td className="px-4 py-3 font-semibold text-slate-900 tabular-nums">
+              <td className="px-4 py-3 font-medium text-foreground tabular-nums">
                 {row.score}
               </td>
-              <td className="px-4 py-3 text-slate-700 tabular-nums">
+              <td className="px-4 py-3 text-foreground tabular-nums">
                 {row.correctCount}
                 {questionCount != null && ` / ${questionCount}`}
               </td>
-              <td className="px-4 py-3 text-slate-600 tabular-nums">
+              <td className="px-4 py-3 text-muted-foreground tabular-nums">
                 <span className="inline-flex items-center gap-1">
-                  <Clock className="size-3.5 text-slate-400" />
+                  <Clock className="size-3.5 text-muted-foreground" />
                   {formatDuration(row.totalAnswerTimeMs)}
                 </span>
               </td>

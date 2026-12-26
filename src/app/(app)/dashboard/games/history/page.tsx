@@ -1,7 +1,9 @@
 import { listGameSessions } from "@/app/actions/games";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { BADGE_TONE_CLASSES } from "@/components/dashboard/status-badge";
 import {
   GAME_HISTORY_PATH,
+  GAME_SESSION_STATUS_STYLES,
   GameSessionsTable,
 } from "@/components/games/game-sessions";
 import { Button } from "@/components/ui/button";
@@ -12,8 +14,9 @@ import {
   GAME_SESSION_STATUSES,
   type GameSessionStatus,
 } from "@/lib/games";
-import { ArrowRight, ChevronLeft, ChevronRight } from "lucide-react";
+import { ChevronLeft, ChevronRight, Layers, X } from "lucide-react";
 import Link from "next/link";
+import type { ReactNode } from "react";
 
 function firstParam(value: string | string[] | undefined) {
   return Array.isArray(value) ? value[0] : value;
@@ -21,6 +24,12 @@ function firstParam(value: string | string[] | undefined) {
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Same look as the chips in `SearchFilterBar`. */
+const FILTER_CHIP =
+  "inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-sm font-medium ring-1 ring-inset transition focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none [&_svg]:size-3.5 [&_svg]:shrink-0";
+const FILTER_CHIP_IDLE =
+  "bg-background text-muted-foreground ring-border hover:bg-muted/50 hover:text-foreground";
 
 function historyHref(
   status: GameSessionStatus | undefined,
@@ -60,11 +69,26 @@ export default async function GameHistoryPage({
     : null;
   const pageCount = Math.max(1, Math.ceil(result.total / result.pageSize));
 
-  const filters: { key: GameSessionStatus | undefined; label: string }[] = [
-    { key: undefined, label: "الكل" },
+  /** An empty page here means "no results", not "no games yet". */
+  const narrowed = Boolean(status || templateId || page > 1);
+
+  const filters: {
+    key: GameSessionStatus | undefined;
+    label: string;
+    icon: ReactNode;
+    activeClassName: string;
+  }[] = [
+    {
+      key: undefined,
+      label: "الكل",
+      icon: <Layers />,
+      activeClassName: "bg-primary/10 text-gold-800 ring-primary/30",
+    },
     ...GAME_SESSION_STATUSES.map((key) => ({
       key,
       label: GAME_SESSION_STATUS_LABELS[key],
+      icon: GAME_SESSION_STATUS_STYLES[key].icon,
+      activeClassName: BADGE_TONE_CLASSES[GAME_SESSION_STATUS_STYLES[key].tone],
     })),
   ];
 
@@ -72,17 +96,9 @@ export default async function GameHistoryPage({
     <div className="min-w-0 py-6 md:py-10">
       <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-8 pb-16">
         <DashboardHeader
-          eyebrow="الألعاب التفاعلية"
+          back={{ href: GAMES_PATH, label: "قوالب الألعاب" }}
           title="سجل الألعاب"
           description="كل الألعاب التي بدأت من القوالب: حالتها، عدد اللاعبين، والفائز."
-          action={
-            <Button asChild variant="outline" className="gap-2">
-              <Link href={GAMES_PATH}>
-                <ArrowRight className="size-4" />
-                القوالب
-              </Link>
-            </Button>
-          }
         />
 
         <nav aria-label="تصفية حسب الحالة" className="flex flex-wrap gap-2">
@@ -93,12 +109,11 @@ export default async function GameHistoryPage({
                 key={filter.key ?? "all"}
                 href={historyHref(filter.key, 1, templateId)}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-full px-3.5 py-1.5 text-sm font-medium ring-1 ring-inset transition ${
-                  active
-                    ? "bg-violet-600 text-white ring-violet-600"
-                    : "bg-white text-slate-600 ring-slate-200 hover:bg-slate-50"
+                className={`${FILTER_CHIP} ${
+                  active ? filter.activeClassName : FILTER_CHIP_IDLE
                 }`}
               >
+                {filter.icon}
                 {filter.label}
               </Link>
             );
@@ -106,22 +121,37 @@ export default async function GameHistoryPage({
           {templateId && (
             <Link
               href={historyHref(status)}
-              className="rounded-full bg-violet-50 px-3.5 py-1.5 text-sm font-medium text-violet-800 ring-1 ring-inset ring-violet-200 hover:bg-violet-100"
+              title="إزالة تصفية القالب"
+              className={`${FILTER_CHIP} ${FILTER_CHIP_IDLE}`}
             >
-              القالب: {filteredTitle ?? "محدد"} ✕
+              القالب: {filteredTitle ?? "محدد"}
+              <X />
+              <span className="sr-only">إزالة تصفية القالب</span>
             </Link>
           )}
         </nav>
 
         <GameSessionsTable
           sessions={result.items}
-          emptyLabel={status ? "لا توجد ألعاب بهذه الحالة." : "لم تبدأ أي لعبة بعد."}
+          emptyTitle={narrowed ? "لا نتائج" : undefined}
+          emptyDescription={
+            narrowed
+              ? "لا توجد لعبة تطابق التصفية."
+              : "تظهر هنا كل لعبة تبدأ من القوالب."
+          }
+          emptyAction={
+            narrowed && (
+              <Button asChild size="sm" variant="outline">
+                <Link href={GAME_HISTORY_PATH}>مسح الفلاتر</Link>
+              </Button>
+            )
+          }
         />
 
         {pageCount > 1 && (
           <nav
             aria-label="الصفحات"
-            className="flex items-center justify-between gap-4 text-sm text-slate-600"
+            className="flex items-center justify-between gap-4 text-sm text-muted-foreground"
           >
             <PageLink
               href={page > 1 ? historyHref(status, page - 1, templateId) : null}
@@ -152,7 +182,7 @@ function PageLink({
 }: {
   href: string | null;
   label: string;
-  icon: React.ReactNode;
+  icon: ReactNode;
   iconAfter?: boolean;
 }) {
   const content = iconAfter ? (

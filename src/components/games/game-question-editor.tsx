@@ -26,12 +26,16 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCheck,
+  Circle,
+  CircleCheck,
   CircleDot,
   Copy,
   ListChecks,
   Plus,
   Puzzle,
   SlidersHorizontal,
+  Square,
+  SquareCheck,
   Trash2,
   X,
 } from "lucide-react";
@@ -85,6 +89,18 @@ function OptionShape({ index }: { index: number }) {
       <Icon className="size-4 fill-white/90" />
     </span>
   );
+}
+
+/** Square for "pick several", circle for "pick one", like the native inputs. */
+function CorrectIcon({ multi, checked }: { multi: boolean; checked: boolean }) {
+  const Icon = multi
+    ? checked
+      ? SquareCheck
+      : Square
+    : checked
+      ? CircleCheck
+      : Circle;
+  return <Icon className="size-3.5 shrink-0" aria-hidden />;
 }
 
 function SliderFields({
@@ -234,7 +250,7 @@ export function GameQuestionEditor({
       aria-labelledby={fieldId("title")}
       className={cn(
         "rounded-2xl border bg-background/70 p-4 sm:p-5",
-        issues.length > 0 ? "border-destructive/40" : "border-border/80",
+        issues.length > 0 ? "border-destructive/40" : "border-border/70",
       )}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
@@ -298,7 +314,7 @@ export function GameQuestionEditor({
       {issues.length > 0 && (
         <ul
           role="alert"
-          className="mb-4 space-y-1 rounded-xl bg-destructive/10 px-3 py-2 text-sm text-destructive"
+          className="mb-4 space-y-1 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-900"
         >
           {issues.map((issue) => (
             <li key={issue}>{issue}</li>
@@ -417,6 +433,7 @@ export function GameQuestionEditor({
                             variant="ghost"
                             size="icon"
                             aria-label={`تحريك ${optionLabel} لأعلى`}
+                            title="لأعلى"
                             disabled={optionIndex === 0}
                             onClick={() => moveOption(optionIndex, -1)}
                           >
@@ -427,6 +444,7 @@ export function GameQuestionEditor({
                             variant="ghost"
                             size="icon"
                             aria-label={`تحريك ${optionLabel} لأسفل`}
+                            title="لأسفل"
                             disabled={optionIndex === question.options.length - 1}
                             onClick={() => moveOption(optionIndex, 1)}
                           >
@@ -436,7 +454,7 @@ export function GameQuestionEditor({
                       ) : (
                         <label
                           className={cn(
-                            "flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs transition focus-within:ring-1 focus-within:ring-ring",
+                            "relative flex shrink-0 cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-2 text-xs font-medium transition has-focus-visible:ring-2 has-focus-visible:ring-ring",
                             option.isCorrect
                               ? "border-emerald-400/60 bg-emerald-50 text-emerald-900"
                               : "border-border text-muted-foreground hover:bg-muted/40",
@@ -447,8 +465,12 @@ export function GameQuestionEditor({
                             name={fieldId("correct")}
                             checked={option.isCorrect}
                             onChange={() => toggleCorrect(option.id)}
-                            className="accent-emerald-600"
+                            className="sr-only"
                             aria-label={`${optionLabel} إجابة صحيحة`}
+                          />
+                          <CorrectIcon
+                            multi={isMulti}
+                            checked={option.isCorrect}
                           />
                           صحيحة
                         </label>
@@ -459,6 +481,7 @@ export function GameQuestionEditor({
                           variant="ghost"
                           size="icon"
                           aria-label={`حذف ${optionLabel}`}
+                          title="حذف"
                           onClick={() => removeOption(option.id)}
                         >
                           <X />
