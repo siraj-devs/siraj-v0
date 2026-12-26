@@ -149,7 +149,7 @@ export default async function ProposedPrograms() {
         eyebrow="ماذا نقترح؟"
         title="البرامج المقترحة"
       />
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:gap-7">
+      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
         {programs.map((program, i) => (
           <ProposedProgramCard
             key={program.id}

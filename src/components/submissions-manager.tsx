@@ -14,11 +14,11 @@ import {
   ClipboardList,
   Clock,
   ExternalLink,
-  Users,
 } from "lucide-react";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
+import { TeamIcon } from "@/components/team-icon";
 import {
   DiscordIcon,
   FortyTwoIcon,
@@ -150,7 +150,7 @@ export function SubmissionsManager({
               key,
               label,
               tone: "slate" as const,
-              icon: <Users />,
+              icon: <TeamIcon team={key} />,
             })),
           },
         ]}
@@ -276,7 +276,13 @@ export function SubmissionsManager({
                         </a>
                       </Detail>
                       <Detail label="الفريق">
-                        {getSubmissionTeamLabel(submission.team)}
+                        <span className="flex items-center gap-1.5">
+                          <TeamIcon
+                            team={submission.team}
+                            className="size-4 shrink-0 text-muted-foreground"
+                          />
+                          {getSubmissionTeamLabel(submission.team)}
+                        </span>
                       </Detail>
                       <Detail label="التوفر">
                         {getSubmissionAvailabilityLabel(submission.availability)}

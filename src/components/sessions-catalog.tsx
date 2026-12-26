@@ -58,7 +58,7 @@ function SessionCard({
     >
       <div
         className={`relative overflow-hidden rounded-2xl bg-muted/12 ${
-          featured ? "aspect-21/9" : "aspect-video"
+          featured ? "aspect-video sm:aspect-21/9" : "aspect-video"
         }`}
       >
         <SessionThumb
@@ -86,7 +86,7 @@ function SessionCard({
 
         <h3
           className={`w-full text-center font-kufam leading-8 font-medium text-foreground ${
-            featured ? "max-w-3xl text-2xl md:text-3xl" : "text-xl"
+            featured ? "text-xl sm:text-2xl md:text-3xl" : "text-xl"
           }`}
         >
           {session.title}

@@ -168,9 +168,9 @@ export function UserMenu({
           />
           <div
             id="user-menu"
-            className="absolute end-0 z-40 scrollbar-soft mt-2 max-h-[calc(100dvh-5.5rem)] w-56 overflow-y-auto rounded-2xl border border-border/70 bg-background shadow-lg motion-safe:animate-[fade-up_0.18s_ease-out]"
+            className="absolute end-0 z-40 mt-2 flex max-h-[calc(100dvh-5.5rem)] w-56 flex-col overflow-y-auto rounded-2xl border border-border/70 bg-background shadow-lg motion-safe:animate-[fade-up_0.18s_ease-out]"
           >
-            <div className="border-b border-border/70 px-4 py-3">
+            <div className="shrink-0 border-b border-border/70 px-4 py-3">
               <p className="truncate text-sm font-medium text-foreground">
                 {user?.name ?? user?.login}
               </p>
@@ -181,7 +181,12 @@ export function UserMenu({
               )}
             </div>
             {dashboardLinks.length > 0 && (
-              <>
+              // Only these links scroll; the name above and the personal links
+              // below stay in view. On a very short screen the whole menu scrolls.
+              <nav
+                aria-label="أقسام لوحة التحكم"
+                className="scrollbar-soft shrink-0 overscroll-contain border-b border-border/70 [@media(min-height:28rem)]:min-h-0 [@media(min-height:28rem)]:shrink [@media(min-height:28rem)]:overflow-y-auto"
+              >
                 {dashboardLinks.map((link) => (
                   <Link
                     key={link.href}
@@ -193,41 +198,42 @@ export function UserMenu({
                     {link.label}
                   </Link>
                 ))}
-                <hr className="border-border/70" />
-              </>
+              </nav>
             )}
-            <Link
-              href="/portal/learning"
-              className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
-              onClick={() => setIsOpen(false)}
-            >
-              <GraduationCap className="size-4 shrink-0 text-muted-foreground" />
-              تعلّمي
-            </Link>
-            <Link
-              href="/portal/tasks"
-              className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
-              onClick={() => setIsOpen(false)}
-            >
-              <ListTodo className="size-4 shrink-0 text-muted-foreground" />
-              مهامي
-            </Link>
-            <Link
-              href="/profile"
-              className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
-              onClick={() => setIsOpen(false)}
-            >
-              <UserRound className="size-4 shrink-0 text-muted-foreground" />
-              الملف الشخصي
-            </Link>
-            <button
-              type="button"
-              onClick={() => logout()}
-              className="flex w-full cursor-pointer items-center gap-2.5 border-t border-border/70 px-4 py-2.5 text-start text-sm text-destructive transition-colors hover:bg-destructive/10"
-            >
-              <LogOut className="size-4 shrink-0" />
-              تسجيل الخروج
-            </button>
+            <div className="shrink-0">
+              <Link
+                href="/portal/learning"
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
+                onClick={() => setIsOpen(false)}
+              >
+                <GraduationCap className="size-4 shrink-0 text-muted-foreground" />
+                تعلّمي
+              </Link>
+              <Link
+                href="/portal/tasks"
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
+                onClick={() => setIsOpen(false)}
+              >
+                <ListTodo className="size-4 shrink-0 text-muted-foreground" />
+                مهامي
+              </Link>
+              <Link
+                href="/profile"
+                className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
+                onClick={() => setIsOpen(false)}
+              >
+                <UserRound className="size-4 shrink-0 text-muted-foreground" />
+                الملف الشخصي
+              </Link>
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="flex w-full cursor-pointer items-center gap-2.5 border-t border-border/70 px-4 py-2.5 text-start text-sm text-destructive transition-colors hover:bg-destructive/10"
+              >
+                <LogOut className="size-4 shrink-0" />
+                تسجيل الخروج
+              </button>
+            </div>
           </div>
         </>
       )}

@@ -16,7 +16,7 @@ The UI is **Arabic and right-to-left** (`<html lang="ar" dir="rtl">`). Three typ
 - **Tajawal** is the body voice: everything else.
 - **Amiri** is reserved for sacred text: Quranic verses, hadith and the basmala.
 
-Shapes are **generously rounded**. Hero blocks, cards and dialogs sit at 16–24px corners, chips are full pills, and the marketing activity cards use an **arch** silhouette (`rounded-t-[6rem]`), a nod to Islamic architecture. Eight-point rosette stars (`Rosette`, the gold star tile in `Activities.tsx`) are the decorative motif.
+Shapes are **generously rounded**. Hero blocks, cards and dialogs sit at 16–24px corners, chips are full pills, and the marketing activity cards hold a pointed **arch**, a nod to Islamic architecture and to the lamp's niche. Eight-point rosette stars (`Rosette`) are the other decorative motif.
 
 The app has two registers that share one vocabulary:
 - **Public site** (`/`, `/courses`, `/sessions`, `/join`): airy, centered, editorial. It has fade-up entrance animations and cards that lift on hover.
@@ -163,7 +163,7 @@ Close / kebab buttons: `rounded-lg p-1.5 text-muted-foreground hover:bg-muted ho
 ### Cards
 - **Base `Card`**: `rounded-xl border bg-card shadow`, with `p-6` header, content and footer.
 - **Content card (catalog / grid)**: `rounded-3xl border border-border/70 bg-background/80 p-3`, resting shadow `shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)]`. On hover: `-translate-y-1 border-primary/35` plus the gold glow `shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)]`, `duration-300`. The image inside is `aspect-video rounded-2xl`, scales to `105` on hover, and falls back to a `from-primary/5` gradient with a faded rosette. Corner status chip at `end-3 top-3`.
-- **Arch card (marketing)**: `rounded-t-[6rem] rounded-b-2xl border-border/70 bg-background/60 px-6 pt-16 pb-10`, centered. Gold rosette icon tile on top (`fill-primary`, icon in `primary-foreground`), same hover lift. The home page has four, in one row from `xl` and two by two from `sm`, so none is left alone on a row.
+- **Activity card (marketing, `Activities.tsx`)**: a soft gold tint with the same `border-border/60` as the vision card above it, no shadow, `rounded-3xl`. Kufam title and body text lead; a **small pale arch** (`h-24 w-20`, `lg:h-32 lg:w-28`) stands in the bottom end corner: two pointed-arch layers sharing one base (`fill-primary/10`, `/20`) with a `size-6`–`7` Phosphor icon in `text-gold-800`. Keep it quiet: no solid gold fill and nothing larger, so it never competes with the text. Tints alternate between `gold-100` and `gold-50` so neighbours never match. One column on mobile, two from `sm`. The cards aren't links, so they have no hover effect.
 - **Form section** (`FormSection`): `rounded-2xl border border-border/70 bg-muted/15 p-4 sm:p-5`, with a `size-9 rounded-xl bg-primary/10 text-primary` icon tile before the title.
 - **Notice**: `rounded-xl border border-{tone}-200 bg-{tone}-50 px-4 py-3 text-sm text-{tone}-900`, leading icon `size-4`, `role="status"`.
 
@@ -228,11 +228,12 @@ A public page that is only a short message and a next step (log in, 404, "reques
 - **Toasts**: sonner, `top-center`, `richColors`, `closeButton`, 4s. Neutral toasts take their colors from the tokens through sonner's `--normal-*` variables in `toast-provider.tsx`. Don't set colors in `toastOptions.style`: it overrides the `richColors` success and error tones.
 
 ### Navigation
-- **Site header**: `fixed top-0 h-[73px] border-b bg-background/80 backdrop-blur-sm`, `max-w-7xl` row: logo `size-10`, centered links (`gap-8 text-base hover:text-primary`, `lg+`), and the user menu (`w-56 rounded-2xl`, scrolls when taller than the screen, closed by Escape) or a secondary log-in button. Below `lg`, a hamburger opens a full-width panel with a `bg-foreground/20` scrim.
+- **Site header**: `fixed top-0 h-[73px] border-b bg-background/80 backdrop-blur-sm`, `max-w-7xl` row: logo `size-10`, centered links (`gap-8 text-base hover:text-primary`, `lg+`), and the user menu (`w-56 rounded-2xl`, when taller than the screen only the dashboard links scroll, while the name and the personal links stay in view; closed by Escape) or a secondary log-in button. Below `lg`, a hamburger opens a full-width panel with a `bg-foreground/20` scrim.
 - **Footer**: white, `border-t py-12`, centered logo, link row, social icons (`text-muted-foreground hover:text-primary`), `text-xs` meta line.
 - There is **no dashboard sidebar**. The `--sidebar-*` tokens exist but are unused. Dashboard sections are reached from the user menu.
 
 ### Icons
+- Club teams have fixed icons: use `TeamIcon` (`src/components/team-icon.tsx`) beside a team name, never an emoji.
 - **Lucide** is the default in app and dashboard UI: `size-4` in buttons, `size-3`–`3.5` in chips, `size-5` for close and kebab.
 - **Phosphor** (`@phosphor-icons/react/ssr`, `weight="fill"`) is used for marketing illustrations (activity tiles).
 - Don't mix the two inside one component.
@@ -251,7 +252,7 @@ A public page that is only a short message and a next step (log in, 404, "reques
 - **RTL first**: use logical properties (`ms-`, `me-`, `ps-`, `pe-`, `start-`, `end-`, `text-start`, `text-end`). Physical `left`/`right` appear only where they're deliberate (e.g. the search icon at `right-3` is the RTL start). Mirror directional icons (chevrons, arrows) where needed. The `Switch` uses `rtl:-translate-x-4`.
 - **Spacing scale**: Tailwind default (4px). The most used steps are `gap-2`, `gap-3`, `gap-1.5`, `gap-4`, `px-3`/`px-4`/`px-6`, `py-3`, and `space-y-2`/`space-y-3`. Cards use `p-6` (base) or `p-3` plus an inner `px-2` (content cards). Dialogs use `p-6 sm:p-8`.
 - **Section rhythm**: marketing sections at `py-24` (hero `pt-24 lg:pt-32`). Dashboard blocks are stacked with `space-y-6`–`8`.
-- **Grids**: cards at `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7`. Stat tiles at `grid-cols-2 sm:grid-cols-3 gap-3`. Main plus side column at `lg:grid-cols-[minmax(0,1fr)_22rem] gap-6 lg:gap-8`, with a sticky aside at `lg:sticky lg:top-24`. On mobile the aside comes first in the DOM so it shows first.
+- **Grids**: cards at `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-7`. Stat tiles at `grid-cols-2 sm:grid-cols-3 gap-3`. Course cards stay at 3 columns on every wide screen, public and dashboard. Main plus side column at `lg:grid-cols-[minmax(0,1fr)_22rem] gap-6 lg:gap-8`, with a sticky aside at `lg:sticky lg:top-24`. On mobile the aside comes first in the DOM so it shows first.
 - **Text measure**: descriptions are capped with `max-w-md` / `max-w-lg` / `max-w-sm`.
 - **Overflow**: `min-w-0` on flex and grid children; `overflow-x-clip` on `<html>`.
 
@@ -265,7 +266,7 @@ The UI is mostly flat: borders (`border-border/70`) and tinted fills do most of 
 |---|---|---|
 | 0, flat | 1px `border-border/70`, no shadow | Rows, form sections, empty states |
 | 1, rest | `shadow-sm` / `shadow`, or the custom `0_4px_24px_-16px` foreground 8–10% | Buttons, inputs, base cards, content cards |
-| 2, hover | `-translate-y-1` + `border-primary/35` + gold glow `0_18–22px_60px_-28–30px` primary 28–35% | Interactive content and arch cards |
+| 2, hover | `-translate-y-1` + `border-primary/35` + gold glow `0_18–22px_60px_-28–30px` primary 28–35% | Interactive content cards |
 | 3, floating | `shadow-lg` / `shadow-xl` | Kebab menu, filter panel, mobile nav |
 | 4, modal | `shadow-2xl` + `bg-foreground/35 backdrop-blur-sm` scrim | `FormDialog`, confirm dialogs |
 

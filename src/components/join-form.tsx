@@ -3,6 +3,7 @@
 import { submitJoinForm } from "@/app/actions/submit-form";
 import DecorativeLines from "@/components/DecorativeLines";
 import { FormSection } from "@/components/dashboard/form-section";
+import { TeamIcon } from "@/components/team-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label, REQUIRED_MARK } from "@/components/ui/label";
@@ -210,9 +211,17 @@ export function JoinForm({ userData }: { userData?: UserData }) {
             <Select value={team} onValueChange={setTeam} required>
               <SelectTrigger
                 id="team"
-                className="h-10 cursor-pointer bg-background text-base md:text-sm"
+                className="h-10 cursor-pointer gap-2 bg-background text-base md:text-sm [&>span]:flex-1 [&>span]:text-start"
               >
-                <SelectValue placeholder="اختر الفريق" />
+                {team && (
+                  <TeamIcon
+                    team={team}
+                    className="size-4 shrink-0 text-primary"
+                  />
+                )}
+                <SelectValue placeholder="اختر الفريق">
+                  {SUBMISSION_TEAM_LABELS[team]}
+                </SelectValue>
               </SelectTrigger>
               <SelectContent>
                 {Object.entries(SUBMISSION_TEAM_LABELS).map(
@@ -222,7 +231,13 @@ export function JoinForm({ userData }: { userData?: UserData }) {
                       value={value}
                       className="cursor-pointer"
                     >
-                      {label}
+                      <span className="flex items-center gap-2.5">
+                        <TeamIcon
+                          team={value}
+                          className="size-4 shrink-0 text-primary"
+                        />
+                        {label}
+                      </span>
                     </SelectItem>
                   ),
                 )}

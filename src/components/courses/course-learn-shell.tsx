@@ -423,13 +423,13 @@ export function CourseLearnShell({
           <ArrowRight className="size-4" />
         </Link>
 
-        <div className="relative size-11 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-muted sm:size-12">
+        <div className="relative aspect-video h-11 shrink-0 overflow-hidden rounded-xl border border-border/70 bg-muted sm:h-14">
           {course.thumbnail_url ? (
             <Image
               src={course.thumbnail_url}
               alt=""
               fill
-              sizes="48px"
+              sizes="100px"
               className="object-cover"
             />
           ) : (
