@@ -337,6 +337,11 @@ export function SessionsManager({
         onEdit={openEdit}
         onDelete={setDeleting}
         onCreate={openCreate}
+        onClearFilters={() => {
+          setQuery("");
+          setStatusFilter([]);
+          setSeriesFilter([]);
+        }}
       />
 
       {modal && (

@@ -1,8 +1,10 @@
 "use client";
 
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
-import { GraduationCap, MessageCircle, Search } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { GraduationCap, MessageCircle, Search, Link2 } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState } from "react";
 
@@ -143,7 +145,7 @@ export function ConnectionsManager({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
       <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
         <div className="relative space-y-3">
-          <p className="text-sm text-primary">حسابات الدخول</p>
+          <p className="text-sm text-gold-800">حسابات الدخول</p>
           <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
             الاتصالات
           </h1>
@@ -291,17 +293,31 @@ export function ConnectionsManager({
           })}
         </ul>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-20 text-center">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-            <Search className="size-6" />
-          </div>
-          <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {total === 0
-              ? "لا توجد اتصالات بعد. ستظهر هنا بعد أول تسجيل دخول."
-              : "جرّب تغيير البحث أو فلتر المزود."}
-          </p>
-        </div>
+        <EmptyState
+          size="page"
+          icon={<Link2 />}
+          title={total === 0 ? "لا اتصالات بعد" : "لا نتائج"}
+          description={
+            total === 0
+              ? "تظهر هنا بعد أول تسجيل دخول."
+              : "لا يوجد اتصال يطابق البحث أو التصفية."
+          }
+          action={
+            total === 0 ? undefined : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setProviderFilter([]);
+                }}
+              >
+                مسح الفلاتر
+              </Button>
+            )
+          }
+        />
       )}
     </div>
   );

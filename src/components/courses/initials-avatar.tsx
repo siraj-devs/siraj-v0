@@ -22,7 +22,7 @@ export function InitialsAvatar({
     <span
       aria-hidden
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-2xl bg-primary/10 font-kufam text-primary",
+        "flex shrink-0 items-center justify-center rounded-2xl bg-primary/10 font-kufam text-gold-800",
         className,
       )}
     >

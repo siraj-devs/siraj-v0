@@ -1,6 +1,7 @@
 "use client";
 
 import { MetaChip, StarRating } from "@/components/courses/course-ui";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import {
   hasLearningStarted,
@@ -36,15 +37,11 @@ export function CoursesCatalog({
 
   if (courses.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-        <Rosette className="mb-4 size-10 text-primary/25" />
-        <p className="font-kufam text-lg text-foreground">
-          لا دورات منشورة بعد
-        </p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          ستظهر الدورات هنا عند نشرها من لوحة التحكم.
-        </p>
-      </div>
+      <EmptyState
+        size="page"
+        title="لا دورات منشورة بعد"
+        description="تظهر الدورات هنا فور نشرها."
+      />
     );
   }
 

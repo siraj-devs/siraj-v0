@@ -9,10 +9,11 @@ import {
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { FormDialog } from "@/components/dashboard/form-dialog";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, ListChecks } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useState, useTransition } from "react";
@@ -159,9 +160,20 @@ export function ListsManager({
           ))}
         </ul>
       ) : (
-        <p className="rounded-3xl border border-dashed border-border px-6 py-16 text-center text-sm text-muted-foreground">
-          لا توجد لوائح بعد.
-        </p>
+        <EmptyState
+          size="page"
+          icon={<ListChecks />}
+          title="لا لوائح بعد"
+          description="أنشئ لائحة لتجمع فيها حسابات 42."
+          action={
+            canManage && (
+              <Button size="sm" onClick={openCreate}>
+                <Plus />
+                لائحة جديدة
+              </Button>
+            )
+          }
+        />
       )}
 
       {modal && (

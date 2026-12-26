@@ -52,7 +52,7 @@ export function DashboardHeader<TKey extends string>({
         <div className="flex min-w-0 flex-col gap-5 sm:flex-row sm:items-center">
           {media}
           <div className="min-w-0 space-y-3">
-            <p className="text-sm text-primary">{eyebrow}</p>
+            <p className="text-sm text-gold-800">{eyebrow}</p>
             <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
               {title}
             </h1>

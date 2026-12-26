@@ -168,7 +168,7 @@ export function CalendarRangeEditor({
             <CalendarRange className="size-4 text-primary" />
             نطاق العرض
             {isCustom && (
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-normal text-primary">
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-normal text-gold-800">
                 مخصّص
               </span>
             )}

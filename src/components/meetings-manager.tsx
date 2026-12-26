@@ -15,6 +15,7 @@ import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,7 +24,6 @@ import {
   History,
   Pencil,
   Plus,
-  Search,
   Trash2,
   UserPlus,
   Users,
@@ -291,7 +291,7 @@ export function MeetingsManager({
       <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
         <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="space-y-3">
-            <p className="text-sm text-primary">تنظيم النادي</p>
+            <p className="text-sm text-gold-800">تنظيم النادي</p>
             <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
               اللقاءات
             </h1>
@@ -457,23 +457,38 @@ export function MeetingsManager({
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-20 text-center">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-            <Search className="size-6" />
-          </div>
-          <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {meetings.length === 0
-              ? "لم يُنشأ أي لقاء بعد. ابدأ بإضافة أول لقاء للنادي."
-              : "جرّب تغيير نص البحث."}
-          </p>
-          {canManage && meetings.length === 0 && (
-            <Button onClick={openCreate} className="mt-6 gap-2">
-              <Plus className="size-4" />
-              إضافة لقاء
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          size="page"
+          icon={<CalendarClock />}
+          title={meetings.length === 0 ? "لا لقاءات بعد" : "لا نتائج"}
+          description={
+            meetings.length === 0
+              ? "تظهر لقاءات النادي هنا فور إضافتها."
+              : "لا يوجد لقاء يطابق البحث أو التصفية."
+          }
+          action={
+            meetings.length === 0 ? (
+              canManage && (
+                <Button size="sm" onClick={openCreate}>
+                  <Plus />
+                  لقاء جديد
+                </Button>
+              )
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setTiming([]);
+                }}
+              >
+                مسح الفلاتر
+              </Button>
+            )
+          }
+        />
       )}
 
       {canManage && (modal === "create" || modal === "edit") && (

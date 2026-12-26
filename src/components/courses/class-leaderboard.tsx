@@ -1,6 +1,7 @@
 "use client";
 
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { EmptyState } from "@/components/empty-state";
 import type { ClassLeaderboardEntry } from "@/lib/course-types";
 import { classLeaderboardPath } from "@/lib/learning-paths";
 import { cn } from "@/lib/utils";
@@ -154,7 +155,7 @@ function PodiumCard({
         <p className="truncate text-base font-medium text-foreground">
           {entry.member.name}
           {isYou ? (
-            <span className="ms-1 text-xs font-normal text-primary">أنت</span>
+            <span className="ms-1 text-xs font-normal text-gold-800">أنت</span>
           ) : null}
         </p>
         <PodiumPoints value={entry.totalPoints} tone={tone} />
@@ -248,7 +249,7 @@ export function ClassLeaderboard({
             لوحة الصدارة
           </span>
           {boardHref ? (
-            <span className="inline-flex items-center gap-0.5 text-xs text-primary">
+            <span className="inline-flex items-center gap-0.5 text-xs text-gold-800">
               عرض الكل
               <ChevronLeft className="size-3.5" />
             </span>
@@ -287,7 +288,7 @@ export function ClassLeaderboard({
                     <p className="truncate text-sm font-medium text-foreground">
                       {entry.member.name}
                       {isYou ? (
-                        <span className="ms-1 text-[11px] font-normal text-primary">
+                        <span className="ms-1 text-[11px] font-normal text-gold-800">
                           أنت
                         </span>
                       ) : null}
@@ -357,7 +358,7 @@ export function ClassLeaderboard({
             </div>
           </div>
           {yourEntry.rank != null && (
-            <span className="font-kufam text-lg text-primary">
+            <span className="font-kufam text-lg text-gold-800">
               #{yourEntry.rank}
             </span>
           )}
@@ -365,12 +366,11 @@ export function ClassLeaderboard({
       )}
 
       {entries.length === 0 ? (
-        <div className="rounded-3xl border border-dashed border-border px-6 py-12 text-center">
-          <Trophy className="mx-auto mb-3 size-8 text-muted-foreground/40" />
-          <p className="text-sm text-muted-foreground">
-            لا مشاركين في لوحة الصدارة بعد.
-          </p>
-        </div>
+        <EmptyState
+          icon={<Trophy />}
+          title="لا مشاركين بعد"
+          description="يظهر هنا ترتيب الملتحقين بالدفعة."
+        />
       ) : (
         <div className="space-y-4">
           {podium.length > 0 && (
@@ -435,7 +435,7 @@ export function ClassLeaderboard({
                         <p className="truncate text-base font-medium text-foreground">
                           {entry.member.name}
                           {isYou ? (
-                            <span className="ms-1 text-xs font-normal text-primary">
+                            <span className="ms-1 text-xs font-normal text-gold-800">
                               أنت
                             </span>
                           ) : null}

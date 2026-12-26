@@ -123,7 +123,7 @@ export function HijriCalendarMonth({
           </p>
         </div>
         {monthEventCount > 0 && (
-          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-primary">
+          <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] text-gold-800">
             {monthEventCount} موعد
           </span>
         )}
@@ -135,7 +135,7 @@ export function HijriCalendarMonth({
             key={d}
             className={cn(
               "text-center text-[10px] font-medium sm:text-xs",
-              i === FRIDAY_COLUMN ? "text-primary" : "text-muted-foreground",
+              i === FRIDAY_COLUMN ? "text-gold-800" : "text-muted-foreground",
             )}
           >
             {d}
@@ -197,7 +197,7 @@ export function HijriCalendarMonth({
                 !isToday && !isSelected && "border-border/70 hover:bg-muted/50",
                 isPast && !isSelected && "opacity-55",
                 isToday &&
-                  "border-primary/50 bg-primary/10 font-bold text-primary",
+                  "border-primary/50 bg-primary/10 font-bold text-gold-800",
                 isSelected && "border-primary ring-2 ring-primary/30",
               )}
             >

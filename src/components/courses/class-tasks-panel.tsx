@@ -13,6 +13,7 @@ import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
 import type { KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -518,14 +519,11 @@ export function ClassTasksPanel({
           })}
         </ol>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-          <p className="font-kufam text-lg text-foreground">
-            لا مهام في هذه الدفعة
-          </p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            أضف مهمة لمرة واحدة، أو أياماً محددة، أو كل يوم.
-          </p>
-        </div>
+        <EmptyState
+          icon={<ClipboardList />}
+          title="لا مهام في هذه الدفعة"
+          description="أضف مهمة لمرة واحدة، أو أياماً محددة، أو كل يوم."
+        />
       )}
 
       {selected && classId != null && (

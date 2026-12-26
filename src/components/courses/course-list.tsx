@@ -1,5 +1,6 @@
 "use client";
 
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import type { ViewLayout } from "@/components/layout-toggle";
 import { Button } from "@/components/ui/button";
@@ -22,6 +23,7 @@ import {
   Plus,
   Trash2,
   Users,
+  GraduationCap,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -94,6 +96,7 @@ export function CourseList({
   onEdit,
   onDelete,
   onCreate,
+  onClearFilters,
   pending,
   canManage,
   canReorder = false,
@@ -113,6 +116,7 @@ export function CourseList({
   onEdit: (course: CourseWithMeta) => void;
   onDelete: (course: CourseWithMeta) => void;
   onCreate: () => void;
+  onClearFilters: () => void;
   pending: boolean;
   canManage: boolean;
   canReorder?: boolean;
@@ -125,20 +129,35 @@ export function CourseList({
 }) {
   if (courses.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-        <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          {allCoursesCount === 0
-            ? "ابدأ بإنشاء أول دورة لتظهر هنا وعند النشر للزوار."
-            : "جرّب تغيير نص البحث أو التصفية."}
-        </p>
-        {canManage && allCoursesCount === 0 && (
-          <Button onClick={onCreate} className="mt-6 gap-2">
-            <Plus className="size-4" />
-            إنشاء دورة
-          </Button>
-        )}
-      </div>
+      <EmptyState
+        size="page"
+        icon={<GraduationCap />}
+        title={allCoursesCount === 0 ? "لا دورات بعد" : "لا نتائج"}
+        description={
+          allCoursesCount === 0
+            ? "أنشئ أول دورة لتظهر هنا، وللزوار عند نشرها."
+            : "لا توجد دورة تطابق البحث أو التصفية."
+        }
+        action={
+          allCoursesCount === 0 ? (
+            canManage && (
+              <Button size="sm" onClick={onCreate}>
+                <Plus />
+                دورة جديدة
+              </Button>
+            )
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onClearFilters}
+            >
+              مسح الفلاتر
+            </Button>
+          )
+        }
+      />
     );
   }
 

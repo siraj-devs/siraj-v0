@@ -15,6 +15,7 @@ import {
   WhatsappGroupButton,
   WhatsappGroupHint,
 } from "@/components/courses/whatsapp-group-link";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
 import type {
@@ -447,22 +448,23 @@ export function CourseDetail({
             })}
           </ol>
         ) : (
-          <div className="rounded-3xl border border-dashed border-border px-6 py-12 text-center">
-            <p className="font-kufam text-lg text-foreground">
-              {previewKind === "upcoming"
+          <EmptyState
+            icon={<BookOpen />}
+            title={
+              previewKind === "upcoming"
                 ? "لا دروس في الفترة القادمة بعد"
                 : previewKind === "none"
                   ? "لا توجد دفعة لعرض دروسها"
-                  : "لا دروس بعد"}
-            </p>
-            {previewKind !== "none" && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {previewKind === "upcoming" && previewClass
+                  : "لا دروس بعد"
+            }
+            description={
+              previewKind === "none"
+                ? undefined
+                : previewKind === "upcoming" && previewClass
                   ? `تبدأ فترة التسجيل ${formatRegistrationWindow(previewClass)}.`
-                  : "ستظهر الدروس هنا عند إضافتها لهذه الفترة."}
-              </p>
-            )}
-          </div>
+                  : "ستظهر الدروس هنا عند إضافتها لهذه الفترة."
+            }
+          />
         )}
       </section>
 

@@ -3,6 +3,8 @@ import {
   WhatsappGroupButton,
   WhatsappGroupHint,
 } from "@/components/courses/whatsapp-group-link";
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
 import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
   getClassLeaderboard,
@@ -26,6 +28,7 @@ import {
 } from "@/lib/members";
 import { getSession } from "@/lib/session";
 import { getActiveClassTasks } from "@/lib/tasks/queries";
+import { BookOpen } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
@@ -98,25 +101,30 @@ export default async function ClassLearningPage({
           ) : null
         }
       >
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border/80 px-6 py-16 text-center">
-          <p className="font-kufam text-xl text-foreground">اختر درساً للبدء</p>
-          <p className="mt-2 text-sm text-muted-foreground">
-            التسجيل {formatRegistrationWindow(courseClass)}
-            {" · بداية التعلم "}
-            {formatClassDate(courseClass.learning_starts_at)}
-          </p>
-          <p className="mt-2 max-w-sm text-sm text-muted-foreground">
-            هذه دروس هذه الدفعة فقط.
-          </p>
-          {resumeTarget && (
-            <Link
-              href={lessonLearningPath(id, classId, resumeTarget.id)}
-              className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground transition hover:brightness-110"
-            >
-              متابعة التعلم
-            </Link>
-          )}
-        </div>
+        <EmptyState
+          size="page"
+          icon={<BookOpen />}
+          title="اختر درساً للبدء"
+          description={
+            <>
+              <p>
+                التسجيل {formatRegistrationWindow(courseClass)}
+                {" · بداية التعلم "}
+                {formatClassDate(courseClass.learning_starts_at)}
+              </p>
+              <p>هذه دروس هذه الدفعة فقط.</p>
+            </>
+          }
+          action={
+            resumeTarget && (
+              <Button asChild>
+                <Link href={lessonLearningPath(id, classId, resumeTarget.id)}>
+                  متابعة التعلم
+                </Link>
+              </Button>
+            )
+          }
+        />
       </CourseLearnShell>
     </div>
   );

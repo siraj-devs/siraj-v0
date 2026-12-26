@@ -14,6 +14,7 @@ import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { KebabMenu, type KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import type { ViewLayout } from "@/components/layout-toggle";
 import { DiscordIcon, FortyTwoIcon } from "@/components/member-brand-icons";
 import {
@@ -58,7 +59,6 @@ import {
   Package,
   Pencil,
   Plus,
-  Search,
   ShieldCheck,
   ShieldX,
   Shield,
@@ -415,7 +415,7 @@ export function MembersManager({
       <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
         <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="space-y-3">
-            <p className="text-sm text-primary">إدارة الفريق</p>
+            <p className="text-sm text-gold-800">إدارة الفريق</p>
             <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
               الأعضاء
             </h1>
@@ -769,23 +769,39 @@ export function MembersManager({
           })}
         </div>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-20 text-center">
-          <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-muted text-muted-foreground">
-            <Search className="size-6" />
-          </div>
-          <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {members.length === 0
-              ? "لم يُضف أي عضو بعد. ابدأ بإضافة أول عضو للنادي."
-              : "جرّب تغيير البحث أو فلتر الدور."}
-          </p>
-          {canManage && members.length === 0 && (
-            <Button onClick={openCreate} className="mt-6 gap-2">
-              <Plus className="size-4" />
-              إضافة عضو
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          size="page"
+          icon={<Users />}
+          title={members.length === 0 ? "لا أعضاء بعد" : "لا نتائج"}
+          description={
+            members.length === 0
+              ? "يظهر أعضاء النادي هنا فور إضافتهم."
+              : "لا يوجد عضو يطابق البحث أو التصفية."
+          }
+          action={
+            members.length === 0 ? (
+              canManage && (
+                <Button size="sm" onClick={openCreate}>
+                  <Plus />
+                  عضو جديد
+                </Button>
+              )
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setRoleFilter([]);
+                  setGenderFilter([]);
+                }}
+              >
+                مسح الفلاتر
+              </Button>
+            )
+          }
+        />
       )}
 
       {modal && (

@@ -4,6 +4,7 @@ import {
   gradeExamAnswer,
   publishExamGrade,
 } from "@/app/actions/courses";
+import { EmptyState } from "@/components/empty-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -29,6 +30,7 @@ import {
   Plus,
   Send,
   XCircle,
+  ClipboardCheck,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
@@ -207,7 +209,7 @@ function SubmissionCard({
             alt={enrollment.member.name}
             className="size-11 shrink-0 rounded-2xl object-cover"
             fallback={
-              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/8 font-kufam text-sm text-primary">
+              <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/8 font-kufam text-sm text-gold-800">
                 {enrollment.member.name.trim().charAt(0) || "؟"}
               </div>
             }
@@ -681,14 +683,11 @@ export function ExamGradebook({
           ))}
         </ul>
       ) : (
-        <div className="rounded-3xl border border-dashed border-border px-6 py-14 text-center">
-          <p className="font-kufam text-lg text-foreground">
-            لا توجد إجابات بعد
-          </p>
-          <p className="mt-1 text-sm text-muted-foreground">
-            ستظهر هنا إجابات الأعضاء بعد إرسالهم للتقويم.
-          </p>
-        </div>
+        <EmptyState
+          icon={<ClipboardCheck />}
+          title="لا إجابات بعد"
+          description="تظهر هنا إجابات الأعضاء بعد إرسالهم للتقويم."
+        />
       )}
     </div>
   );

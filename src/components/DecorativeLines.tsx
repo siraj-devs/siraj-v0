@@ -14,7 +14,7 @@ export default function DecorativeLines({
   return (
     <div className="flex flex-col items-center gap-1.5 text-center">
       {(eyebrow || index !== undefined) && (
-        <span className="font-kufam text-sm text-primary/70">
+        <span className="font-kufam text-sm text-gold-800">
           {index !== undefined && `${index} — `}
           {eyebrow}
         </span>

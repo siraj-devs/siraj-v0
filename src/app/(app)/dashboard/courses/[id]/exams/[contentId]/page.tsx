@@ -54,7 +54,7 @@ export default async function ExamAnswersPage({
           {course.title}
         </Link>
         <header className="rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-7 md:px-8">
-          <p className="text-xs font-medium text-primary">تصحيح التقويم</p>
+          <p className="text-xs font-medium text-gold-800">تصحيح التقويم</p>
           <h1 className="mt-1 font-kufam text-3xl font-semibold text-foreground">
             {content.title}
           </h1>

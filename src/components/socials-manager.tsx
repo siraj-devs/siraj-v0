@@ -11,6 +11,7 @@ import {
   type KebabMenuItem,
 } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import { EmptyState } from "@/components/empty-state";
 import { LayoutToggle, type ViewLayout } from "@/components/layout-toggle";
 import { SocialIcon } from "@/components/social-icon";
 import { Button } from "@/components/ui/button";
@@ -22,7 +23,7 @@ import {
   type SocialLabel,
   type SocialLink,
 } from "@/lib/social-platforms";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Link2 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useMemo, useState, useTransition } from "react";
@@ -212,7 +213,7 @@ export function SocialsManager({
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs ${
                         social.is_published
-                          ? "bg-primary/10 text-primary"
+                          ? "bg-primary/10 text-gold-800"
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
@@ -295,18 +296,20 @@ export function SocialsManager({
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-          <p className="font-kufam text-lg text-foreground">لا روابط بعد</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            أضف روابط منصات التواصل لتظهر في تذييل الموقع.
-          </p>
-          {canManage && (
-            <Button onClick={openCreate} className="mt-6 gap-2">
-              <Plus className="size-4" />
-              إضافة رابط
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          size="page"
+          icon={<Link2 />}
+          title="لا روابط بعد"
+          description="أضف روابط منصات التواصل لتظهر في تذييل الموقع."
+          action={
+            canManage && (
+              <Button size="sm" onClick={openCreate}>
+                <Plus />
+                إضافة رابط
+              </Button>
+            )
+          }
+        />
       )}
 
       <ConfirmDeleteModal

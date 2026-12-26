@@ -7,12 +7,13 @@ import {
 } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { PublishBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import type { ViewLayout } from "@/components/layout-toggle";
 import { Button } from "@/components/ui/button";
 import { formatSessionDueDate } from "@/lib/session-date";
 import { YoutubeLogoIcon } from "@phosphor-icons/react/dist/ssr";
-import { Pencil, Plus, Trash2 } from "lucide-react";
+import { Pencil, Plus, Trash2, Clapperboard } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { SessionPeopleSummary } from "./session-people";
@@ -84,6 +85,7 @@ export function SessionList({
   onEdit,
   onDelete,
   onCreate,
+  onClearFilters,
 }: {
   sessions: ClubSession[];
   allSessionsCount: number;
@@ -95,24 +97,39 @@ export function SessionList({
   onEdit: (session: ClubSession) => void;
   onDelete: (session: ClubSession) => void;
   onCreate: () => void;
+  onClearFilters: () => void;
 }) {
   if (sessions.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-        <Rosette className="mb-4 size-10 text-primary/25" />
-        <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          {allSessionsCount === 0
-            ? "ابدأ بإنشاء أول أمسية لتظهر هنا وعند النشر للأعضاء."
-            : "جرّب تغيير نص البحث أو التصفية."}
-        </p>
-        {canManage && allSessionsCount === 0 && (
-          <Button onClick={onCreate} className="mt-6 gap-2">
-            <Plus className="size-4" />
-            إنشاء أمسية
-          </Button>
-        )}
-      </div>
+      <EmptyState
+        size="page"
+        icon={<Clapperboard />}
+        title={allSessionsCount === 0 ? "لا أمسيات بعد" : "لا نتائج"}
+        description={
+          allSessionsCount === 0
+            ? "أنشئ أول أمسية لتظهر هنا، وللأعضاء عند نشرها."
+            : "لا توجد أمسية تطابق البحث أو التصفية."
+        }
+        action={
+          allSessionsCount === 0 ? (
+            canManage && (
+              <Button size="sm" onClick={onCreate}>
+                <Plus />
+                أمسية جديدة
+              </Button>
+            )
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onClearFilters}
+            >
+              مسح الفلاتر
+            </Button>
+          )
+        }
+      />
     );
   }
 

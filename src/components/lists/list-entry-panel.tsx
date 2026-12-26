@@ -373,7 +373,7 @@ export function ListEntryPanel({
                                 alt={note.member_name}
                                 className="size-8 shrink-0 rounded-xl object-cover"
                                 fallback={
-                                  <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-kufam text-xs text-primary">
+                                  <div className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-kufam text-xs text-gold-800">
                                     {note.member_name.slice(0, 1)}
                                   </div>
                                 }
@@ -382,7 +382,7 @@ export function ListEntryPanel({
                                 <p className="truncate text-sm font-medium text-foreground">
                                   {note.member_name}
                                   {isMine ? (
-                                    <span className="ms-1 text-[11px] font-normal text-primary">
+                                    <span className="ms-1 text-[11px] font-normal text-gold-800">
                                       أنت
                                     </span>
                                   ) : null}

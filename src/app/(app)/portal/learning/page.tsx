@@ -2,7 +2,9 @@ import { ProgressRing } from "@/components/courses/course-ui";
 import { WhatsappGroupButton } from "@/components/courses/whatsapp-group-link";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
+import { Button } from "@/components/ui/button";
 import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
   formatClassDate,
@@ -164,18 +166,17 @@ export default async function PortalLearningPage() {
           })}
         </ul>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-          <p className="font-kufam text-lg text-foreground">لا التحاق بعد</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            انضم عندما تكون فترة التسجيل مفتوحة.
-          </p>
-          <Link
-            href="/courses"
-            className="mt-6 inline-flex h-11 items-center justify-center rounded-xl bg-primary px-5 text-sm font-medium text-primary-foreground"
-          >
-            تصفّح
-          </Link>
-        </div>
+        <EmptyState
+          size="page"
+          icon={<BookOpen />}
+          title="لم تلتحق بأي دورة بعد"
+          description="اختر دورة والتحق بها عندما يكون التسجيل مفتوحاً."
+          action={
+            <Button asChild size="sm">
+              <Link href="/courses">تصفّح الدورات</Link>
+            </Button>
+          }
+        />
       )}
     </div>
   );

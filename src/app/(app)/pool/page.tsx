@@ -68,7 +68,7 @@ export default function PoolPage() {
     <article className="relative overflow-hidden py-8 md:py-12">
       {/* Hero */}
       <header className="mx-auto mb-16 max-w-3xl animate-[fade-up_0.7s_ease-out] text-center md:mb-24">
-        <p className="mb-6 inline-block rounded-full border border-primary/30 px-4 py-1.5 text-sm text-primary">
+        <p className="mb-6 inline-block rounded-full border border-primary/30 px-4 py-1.5 text-sm text-gold-800">
           لـ ex-pooler را كنشوفكم
         </p>
         <h1 className="mb-4 font-kufam text-3xl leading-snug font-bold text-foreground md:text-4xl lg:text-5xl">

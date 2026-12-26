@@ -3,6 +3,7 @@ import {
   StatusBadge,
   type BadgeTone,
 } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { RejoinGameButton } from "@/components/games/rejoin-game-button";
 import {
   GAME_SESSION_STATUS_LABELS,
@@ -17,6 +18,7 @@ import {
   Radio,
   Trophy,
   XCircle,
+  Gamepad2,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
@@ -92,9 +94,7 @@ export function GameSessionsTable({
 }) {
   if (sessions.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-500">
-        {emptyLabel}
-      </div>
+      <EmptyState icon={<Gamepad2 />} title={emptyLabel} />
     );
   }
 
@@ -256,9 +256,7 @@ export function GameLeaderboard({
 }) {
   if (rows.length === 0) {
     return (
-      <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-10 text-center text-sm text-slate-500">
-        لم تصل نتائج هذه اللعبة.
-      </div>
+      <EmptyState icon={<Trophy />} title="لم تصل نتائج هذه اللعبة" />
     );
   }
 

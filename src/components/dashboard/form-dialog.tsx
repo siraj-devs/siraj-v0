@@ -2,7 +2,13 @@
 
 import { Button } from "@/components/ui/button";
 import { X } from "lucide-react";
-import { useEffect, type FormEvent, type ReactNode } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  type FormEvent,
+  type ReactNode,
+} from "react";
 
 /**
  * Shared shell for every "add/edit" dashboard modal: bottom-sheet on mobile,
@@ -37,6 +43,19 @@ export function FormDialog({
   maxWidthClassName?: string;
   children: ReactNode;
 }) {
+  const titleId = useId();
+  const descriptionId = useId();
+  const dialogRef = useRef<HTMLDivElement>(null);
+
+  // Screen readers announce a dialog when focus enters it. Forms with an
+  // `autoFocus` field already did that, so leave their focus alone.
+  useEffect(() => {
+    const dialog = dialogRef.current;
+    if (dialog && !dialog.contains(document.activeElement)) {
+      dialog.focus({ preventScroll: true });
+    }
+  }, []);
+
   useEffect(() => {
     const previousOverflow = document.body.style.overflow;
     const previousPaddingRight = document.body.style.paddingRight;
@@ -61,56 +80,72 @@ export function FormDialog({
         onClick={() => !pending && onClose()}
         aria-hidden
       />
-      <form
-        onSubmit={(event) => {
-          if (onSubmit) onSubmit(event);
-          else event.preventDefault();
-        }}
-        className={`relative z-10 flex max-h-[92vh] w-full ${maxWidthClassName} animate-[fade-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-3xl border border-border bg-background shadow-2xl sm:rounded-3xl`}
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby={titleId}
+        aria-describedby={description ? descriptionId : undefined}
+        tabIndex={-1}
+        className={`relative z-10 w-full ${maxWidthClassName} outline-none`}
       >
-        <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border p-6 sm:p-8 sm:pb-5">
-          <div>
-            <h2 className="font-kufam text-2xl font-semibold text-foreground">
-              {title}
-            </h2>
-            {description && (
-              <p className="mt-1 text-sm text-muted-foreground">
-                {description}
-              </p>
+        <form
+          onSubmit={(event) => {
+            if (onSubmit) onSubmit(event);
+            else event.preventDefault();
+          }}
+          className="flex max-h-[92vh] animate-[fade-up_0.25s_ease-out] flex-col overflow-hidden rounded-t-3xl border border-border bg-background shadow-2xl sm:rounded-3xl"
+        >
+          <div className="flex shrink-0 items-start justify-between gap-4 border-b border-border p-6 sm:p-8 sm:pb-5">
+            <div>
+              <h2
+                id={titleId}
+                className="font-kufam text-2xl font-semibold text-foreground"
+              >
+                {title}
+              </h2>
+              {description && (
+                <p
+                  id={descriptionId}
+                  className="mt-1 text-sm text-muted-foreground"
+                >
+                  {description}
+                </p>
+              )}
+            </div>
+            <button
+              type="button"
+              onClick={onClose}
+              disabled={pending}
+              className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
+              aria-label="إغلاق"
+            >
+              <X className="size-5" />
+            </button>
+          </div>
+
+          <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-6 sm:p-8 sm:py-5">
+            {children}
+          </div>
+
+          <div className="flex shrink-0 gap-3 border-t border-border p-6 sm:px-8">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={onClose}
+              disabled={pending}
+              className="flex-1"
+            >
+              {cancelLabel}
+            </Button>
+            {submitLabel && (
+              <Button type="submit" disabled={pending} className="flex-1">
+                {pending ? pendingLabel : submitLabel}
+              </Button>
             )}
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            disabled={pending}
-            className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-muted hover:text-foreground disabled:opacity-40"
-            aria-label="إغلاق"
-          >
-            <X className="size-5" />
-          </button>
-        </div>
-
-        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-6 sm:p-8 sm:py-5">
-          {children}
-        </div>
-
-        <div className="flex shrink-0 gap-3 border-t border-border p-6 sm:px-8">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            disabled={pending}
-            className="flex-1"
-          >
-            {cancelLabel}
-          </Button>
-          {submitLabel && (
-            <Button type="submit" disabled={pending} className="flex-1">
-              {pending ? pendingLabel : submitLabel}
-            </Button>
-          )}
-        </div>
-      </form>
+        </form>
+      </div>
     </div>
   );
 }

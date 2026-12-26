@@ -17,6 +17,7 @@ import {
   matchesSelection,
 } from "@/components/dashboard/search-filter-bar";
 import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-field";
+import { EmptyState } from "@/components/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -302,41 +303,40 @@ export function FinanceTracker({
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Wallet className="size-5" />
-          </span>
-          <p className="mt-4 font-kufam text-lg text-foreground">
-            {hasFilters ? "لا نتائج" : "لا معاملات بعد"}
-          </p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {hasFilters
+        <EmptyState
+          size="page"
+          icon={<Wallet />}
+          title={hasFilters ? "لا نتائج" : "لا معاملات بعد"}
+          description={
+            hasFilters
               ? "لا توجد معاملة تطابق البحث أو التصفية."
               : canManage
                 ? "أضف أول دخل أو مصروف للنادي."
-                : "تظهر المعاملات هنا فور تسجيلها."}
-          </p>
-          {hasFilters ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-5"
-              onClick={() => {
-                setQuery("");
-                setTypeFilter([]);
-              }}
-            >
-              مسح الفلاتر
-            </Button>
-          ) : (
-            canManage && (
-              <Button size="sm" className="mt-5" onClick={openCreate}>
-                <Plus />
-                معاملة جديدة
+                : "تظهر المعاملات هنا فور تسجيلها."
+          }
+          action={
+            hasFilters ? (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setTypeFilter([]);
+                }}
+              >
+                مسح الفلاتر
               </Button>
+            ) : (
+              canManage && (
+                <Button size="sm" onClick={openCreate}>
+                  <Plus />
+                  معاملة جديدة
+                </Button>
+              )
             )
-          )}
-        </div>
+          }
+        />
       )}
 
       {canManage && modalOpen && (

@@ -11,6 +11,7 @@ import {
   matchesSelection,
   SearchFilterBar,
 } from "@/components/dashboard/search-filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import {
   InventoryHistoryDialog,
   InventoryItemDialog,
@@ -323,42 +324,32 @@ export function InventoryManager({
       {filtered.length > 0 ? (
         renderItems(filtered)
       ) : (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-16 text-center">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Package className="size-5" />
-          </span>
-          <p className="mt-4 font-kufam text-lg text-foreground">
-            {hasFilters ? "لا نتائج" : "المخزن فارغ"}
-          </p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {hasFilters
+        <EmptyState
+          size="page"
+          icon={<Package />}
+          title={hasFilters ? "لا نتائج" : "المخزن فارغ"}
+          description={
+            hasFilters
               ? "لا يوجد عنصر يطابق البحث أو التصفية."
               : canManage
                 ? "أضف عنصراً مع كميته الحالية."
-                : "تظهر العناصر هنا فور إضافتها."}
-          </p>
-          {hasFilters ? (
-            <Button
-              size="sm"
-              variant="outline"
-              className="mt-5"
-              onClick={clearFilters}
-            >
-              مسح الفلاتر
-            </Button>
-          ) : (
-            canManage && (
-              <Button
-                size="sm"
-                className="mt-5"
-                onClick={() => setDialog({ type: "create" })}
-              >
-                <Plus />
-                عنصر جديد
+                : "تظهر العناصر هنا فور إضافتها."
+          }
+          action={
+            hasFilters ? (
+              <Button size="sm" variant="outline" onClick={clearFilters}>
+                مسح الفلاتر
               </Button>
+            ) : (
+              canManage && (
+                <Button size="sm" onClick={() => setDialog({ type: "create" })}>
+                  <Plus />
+                  عنصر جديد
+                </Button>
+              )
             )
-          )}
-        </div>
+          }
+        />
       )}
 
       {canManage && showArchive && (

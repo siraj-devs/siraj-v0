@@ -269,6 +269,10 @@ export function NetworkManager({
         onRefresh={onRefresh}
         onDelete={setDeleting}
         onCreate={openCreate}
+        onClearFilters={() => {
+          setQuery("");
+          setFilters(DEFAULT_NETWORK_FILTERS);
+        }}
       />
 
       {modal && (

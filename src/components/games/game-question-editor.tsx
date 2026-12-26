@@ -242,7 +242,7 @@ export function GameQuestionEditor({
           id={fieldId("title")}
           className="flex items-center gap-2 font-kufam text-base text-foreground"
         >
-          <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-sm text-primary">
+          <span className="flex size-8 items-center justify-center rounded-xl bg-primary/10 text-sm text-gold-800">
             {index + 1}
           </span>
           السؤال {index + 1}

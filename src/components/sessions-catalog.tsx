@@ -1,6 +1,7 @@
 "use client";
 
 import type { ClubSession } from "@/app/actions/sessions";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import { formatSessionDueDate } from "@/lib/session-date";
 import { Clapperboard } from "lucide-react";
@@ -100,15 +101,11 @@ export function SessionsCatalog({ sessions }: { sessions: ClubSession[] }) {
 
   if (sessions.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-        <Rosette className="mb-4 size-10 text-primary/25" />
-        <p className="font-kufam text-lg text-foreground">
-          لا أمسيات منشورة بعد
-        </p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          ستظهر الأمسيات هنا عند نشرها من لوحة التحكم.
-        </p>
-      </div>
+      <EmptyState
+        size="page"
+        title="لا أمسيات منشورة بعد"
+        description="تظهر الأمسيات هنا فور نشرها."
+      />
     );
   }
 

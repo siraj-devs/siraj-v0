@@ -12,6 +12,7 @@ import {
   SearchFilterBar,
 } from "@/components/dashboard/search-filter-bar";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { useStartGame } from "@/components/games/use-start-game";
 import { Button } from "@/components/ui/button";
 import { GAMES_PATH } from "@/lib/games-access";
@@ -224,29 +225,42 @@ export function GamesManager({
       )}
 
       {templates.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-          <span className="flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-            <Gamepad2 className="size-7" />
-          </span>
-          <div className="space-y-1">
-            <p className="font-kufam text-lg text-foreground">لا توجد قوالب بعد</p>
-            <p className="text-sm text-muted-foreground">
-              ابدأ بإنشاء أول مسابقة وأضف إليها أسئلتك.
-            </p>
-          </div>
-          {canManage && (
-            <Button asChild className="gap-2">
-              <Link href={`${GAMES_PATH}/new`}>
-                <Plus className="size-4" />
-                قالب جديد
-              </Link>
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          size="page"
+          icon={<Gamepad2 />}
+          title="لا قوالب بعد"
+          description="ابدأ بإنشاء أول مسابقة وأضف إليها أسئلتك."
+          action={
+            canManage && (
+              <Button asChild size="sm">
+                <Link href={`${GAMES_PATH}/new`}>
+                  <Plus />
+                  قالب جديد
+                </Link>
+              </Button>
+            )
+          }
+        />
       ) : filtered.length === 0 ? (
-        <p className="rounded-3xl border border-dashed border-border px-6 py-16 text-center text-sm text-muted-foreground">
-          لا توجد نتائج مطابقة.
-        </p>
+        <EmptyState
+          size="page"
+          icon={<Gamepad2 />}
+          title="لا نتائج"
+          description="لا يوجد قالب يطابق البحث أو التصفية."
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setQuery("");
+                setStatusFilter([]);
+              }}
+            >
+              مسح الفلاتر
+            </Button>
+          }
+        />
       ) : (
         <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {filtered.map((template) => {

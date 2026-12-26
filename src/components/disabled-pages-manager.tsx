@@ -4,6 +4,8 @@ import {
   setPublicPageDisabledState,
 } from "@/app/actions/disabled-pages";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { EmptyState } from "@/components/empty-state";
+import { Button } from "@/components/ui/button";
 import type { PublicPageStatus } from "@/lib/disabled-pages";
 import { Eye, EyeOff } from "lucide-react";
 import { useRouter } from "next/navigation";
@@ -143,12 +145,25 @@ export function DisabledPagesManager({
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-          <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            جرّب تغيير نص البحث.
-          </p>
-        </div>
+        <EmptyState
+          size="page"
+          icon={<EyeOff />}
+          title="لا نتائج"
+          description="لا توجد صفحة تطابق البحث أو التصفية."
+          action={
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                setQuery("");
+                setStateFilter([]);
+              }}
+            >
+              مسح الفلاتر
+            </Button>
+          }
+        />
       )}
     </section>
   );

@@ -154,7 +154,7 @@ export function UserMenu({
                 {user?.name ?? user?.login}
               </p>
               {user?.role && (
-                <p className="mt-1 text-xs text-primary">
+                <p className="mt-1 text-xs text-gold-800">
                   {MEMBER_ROLE_LABELS[user.role]}
                 </p>
               )}

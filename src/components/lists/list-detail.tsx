@@ -18,6 +18,7 @@ import { DashboardToolbar } from "@/components/dashboard/dashboard-toolbar";
 import { KebabMenu, type KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import {
   ListEntryPanel,
   NotesCountChip,
@@ -36,6 +37,7 @@ import {
   MapPin,
   Pencil,
   Trash2,
+  Users,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -259,7 +261,7 @@ export function ListDetail({
       <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
         <div className="relative flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
           <div className="space-y-3">
-            <p className="text-sm text-primary">
+            <p className="text-sm text-gold-800">
               <Link href="/dashboard/lists" className="transition hover:underline">
                 اللوائح
               </Link>
@@ -460,11 +462,33 @@ export function ListDetail({
           </div>
         )
       ) : (
-        <p className="rounded-3xl border border-dashed border-border px-6 py-16 text-center text-sm text-muted-foreground">
-          {entries.length === 0
-            ? "لا حسابات في هذه اللائحة بعد."
-            : "لا نتائج تطابق البحث أو التصفية."}
-        </p>
+        <EmptyState
+          size="page"
+          icon={<Users />}
+          title={entries.length === 0 ? "لا حسابات بعد" : "لا نتائج"}
+          description={
+            entries.length === 0
+              ? "ابحث عن حساب 42 لإضافته إلى هذه اللائحة."
+              : "لا يوجد حساب يطابق البحث أو التصفية."
+          }
+          action={
+            entries.length === 0 ? undefined : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setYears([]);
+                  setCampuses([]);
+                  setPriorities([]);
+                }}
+              >
+                مسح الفلاتر
+              </Button>
+            )
+          }
+        />
       )}
 
       <ProfileResultModal

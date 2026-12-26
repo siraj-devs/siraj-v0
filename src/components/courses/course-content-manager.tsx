@@ -29,6 +29,7 @@ import {
 } from "@/components/courses/course-ui";
 import { ReadingViewer } from "@/components/courses/reading-viewer";
 import { VideoViewer } from "@/components/courses/video-viewer";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -926,7 +927,7 @@ export function CourseContentManager({
                                   >
                                     <GripVertical className="size-4" />
                                   </span>
-                                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-kufam text-xs text-primary">
+                                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-kufam text-xs text-gold-800">
                                     {qIndex + 1}
                                   </span>
                                   <div className="min-w-0 flex-1 space-y-1">
@@ -1024,12 +1025,11 @@ export function CourseContentManager({
             })}
           </ol>
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-            <p className="font-kufam text-lg text-foreground">لا دروس في هذه الدفعة</p>
-            <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-              أضف مشاهدة أو استماع أو قراءة أو تقويماً. الدروس لا تظهر إلا لملتحقي هذه الدفعة.
-            </p>
-          </div>
+          <EmptyState
+            icon={<Book />}
+            title="لا دروس في هذه الدفعة"
+            description="أضف مشاهدة أو استماع أو قراءة أو تقويماً. لا تظهر الدروس إلا لملتحقي هذه الدفعة."
+          />
         )}
       </section>
 
@@ -1524,7 +1524,7 @@ export function CourseContentManager({
                         className={cn(
                           "flex items-center justify-center gap-1.5 rounded-lg text-sm transition",
                           selected
-                            ? "bg-primary/10 font-medium text-primary"
+                            ? "bg-primary/10 font-medium text-gold-800"
                             : "text-muted-foreground hover:bg-muted/50",
                         )}
                       >

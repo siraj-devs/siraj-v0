@@ -3,6 +3,7 @@
 import { setTaskCompletion } from "@/app/actions/class-tasks";
 import { AttachmentLink } from "@/components/courses/attachment-link";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -357,31 +358,6 @@ function UnavailableNotice() {
         {refreshing ? <Loader2 className="animate-spin" /> : <RotateCcw />}
         إعادة المحاولة
       </Button>
-    </div>
-  );
-}
-
-function EmptyState({
-  icon,
-  title,
-  description,
-  action,
-}: {
-  icon: ReactNode;
-  title: string;
-  description: string;
-  action?: ReactNode;
-}) {
-  return (
-    <div className="flex flex-col items-center rounded-xl border border-dashed px-6 py-12 text-center">
-      <span className="flex size-10 items-center justify-center rounded-lg bg-muted text-muted-foreground [&_svg]:size-5">
-        {icon}
-      </span>
-      <p className="mt-4 font-medium text-foreground">{title}</p>
-      <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-        {description}
-      </p>
-      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

@@ -27,6 +27,7 @@ import {
   toggleInList,
 } from "@/components/dashboard/search-filter-bar";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Button } from "@/components/ui/button";
 import { formatInstant } from "@/lib/course-schedule";
@@ -376,30 +377,27 @@ export function ClassEnrollmentsPanel({
           </div>
         </div>
       ) : (
-        <div className="flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center">
-          <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Users className="size-5" />
-          </span>
-          <p className="mt-3 font-kufam text-lg text-foreground">
-            {filtering ? "لا نتائج مطابقة" : "لا ملتحقين بعد"}
-          </p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {filtering
-              ? "لا أحد يطابق البحث والفلاتر الحالية."
-              : "يظهر هنا كل من يلتحق بهذه الدفعة."}
-          </p>
-          {filtering && (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="mt-5"
-              onClick={clearFilters}
-            >
-              عرض الجميع
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          icon={<Users />}
+          title={filtering ? "لا نتائج" : "لا ملتحقين بعد"}
+          description={
+            filtering
+              ? "لا أحد يطابق البحث أو التصفية."
+              : "يظهر هنا كل من يلتحق بهذه الدفعة."
+          }
+          action={
+            filtering && (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={clearFilters}
+              >
+                مسح الفلاتر
+              </Button>
+            )
+          }
+        />
       )}
 
       <WhatsappSelectionBar
@@ -497,7 +495,7 @@ function EnrollmentItem({
               alt=""
               className="size-11 shrink-0 rounded-2xl object-cover"
               fallback={
-                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/8 font-kufam text-sm text-primary">
+                <div className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/8 font-kufam text-sm text-gold-800">
                   {member.name.trim().charAt(0) || "؟"}
                 </div>
               }

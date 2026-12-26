@@ -196,7 +196,7 @@ export function ExamViewer({
               <ClipboardCheck className="size-6" />
             </div>
             <div className="space-y-1.5">
-              <p className="text-xs font-medium text-primary">تقويم</p>
+              <p className="text-xs font-medium text-gold-800">تقويم</p>
               <h2 className="font-kufam text-2xl leading-tight font-semibold text-foreground">
                 {title}
               </h2>
@@ -266,7 +266,7 @@ export function ExamViewer({
             <div className="flex gap-3 rounded-2xl border border-border/70 bg-background/80 px-4 py-3">
               <MessageSquareText className="mt-0.5 size-4 shrink-0 text-primary" />
               <div className="space-y-1">
-                <p className="text-xs font-medium text-primary">
+                <p className="text-xs font-medium text-gold-800">
                   ملاحظة المقيّم
                 </p>
                 <p className="text-sm leading-7 whitespace-pre-wrap text-foreground">
@@ -382,7 +382,7 @@ export function ExamViewer({
                   </div>
                 </div>
                 {question.points > 0 && !graded && (
-                  <span className="shrink-0 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-medium text-primary">
+                  <span className="shrink-0 rounded-full border border-primary/25 bg-primary/5 px-3 py-1 text-[11px] font-medium text-gold-800">
                     {pointsLabel(question.points)}
                   </span>
                 )}

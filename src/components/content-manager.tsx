@@ -15,6 +15,7 @@ import {
 } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
+import { EmptyState } from "@/components/empty-state";
 import type { ViewLayout } from "@/components/layout-toggle";
 import { SocialIcon } from "@/components/social-icon";
 import { Button } from "@/components/ui/button";
@@ -395,7 +396,7 @@ export function ContentManager({
                     <span
                       className={`rounded-full px-2.5 py-0.5 text-xs ${
                         program.is_published
-                          ? "bg-primary/10 text-primary"
+                          ? "bg-primary/10 text-gold-800"
                           : "bg-muted text-muted-foreground"
                       }`}
                     >
@@ -475,20 +476,38 @@ export function ContentManager({
           ))}
         </ul>
       ) : (
-        <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-          <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-          <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-            {programs.length === 0
-              ? "لم تُضف برامج مقترحة بعد."
-              : "جرّب تغيير نص البحث."}
-          </p>
-          {canManage && programs.length === 0 && (
-            <Button onClick={openCreate} className="mt-6 gap-2">
-              <Plus className="size-4" />
-              إضافة برنامج
-            </Button>
-          )}
-        </div>
+        <EmptyState
+          size="page"
+          icon={<Globe />}
+          title={programs.length === 0 ? "لا برامج بعد" : "لا نتائج"}
+          description={
+            programs.length === 0
+              ? "تظهر البرامج المقترحة هنا فور إضافتها."
+              : "لا يوجد برنامج يطابق البحث أو التصفية."
+          }
+          action={
+            programs.length === 0 ? (
+              canManage && (
+                <Button size="sm" onClick={openCreate}>
+                  <Plus />
+                  إضافة برنامج
+                </Button>
+              )
+            ) : (
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  setQuery("");
+                  setVisibility([]);
+                }}
+              >
+                مسح الفلاتر
+              </Button>
+            )
+          }
+        />
       )}
 
       <ConfirmDeleteModal

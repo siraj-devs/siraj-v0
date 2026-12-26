@@ -1,6 +1,7 @@
 import type { MemberProfile } from "@/app/actions/members";
 import type { MemberSessionItem } from "@/app/actions/sessions";
 import { PublishBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import {
   DiscordIcon,
@@ -331,12 +332,11 @@ export function MemberDetail({
             })}
           </ul>
         ) : (
-          <div className="rounded-3xl border border-dashed border-border px-6 py-10 text-center">
-            <BookOpen className="mx-auto mb-3 size-8 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">
-              لم يلتحق بأي دورة بعد.
-            </p>
-          </div>
+          <EmptyState
+            icon={<BookOpen />}
+            title="لا دورات بعد"
+            description="تظهر هنا الدورات التي يلتحق بها العضو."
+          />
         )}
       </section>
 
@@ -425,12 +425,11 @@ export function MemberDetail({
             ))}
           </ul>
         ) : (
-          <div className="rounded-3xl border border-dashed border-border px-6 py-10 text-center">
-            <Clapperboard className="mx-auto mb-3 size-8 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">
-              لم يقدّم أو يشارك في أي أمسية بعد.
-            </p>
-          </div>
+          <EmptyState
+            icon={<Clapperboard />}
+            title="لا أمسيات بعد"
+            description="تظهر هنا الأمسيات التي يقدّمها العضو أو يشارك فيها."
+          />
         )}
       </section>
     </div>

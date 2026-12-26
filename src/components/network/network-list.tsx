@@ -14,6 +14,7 @@ import {
   StatusBadge,
   type BadgeTone,
 } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import type { ViewLayout } from "@/components/layout-toggle";
 import { Button } from "@/components/ui/button";
@@ -34,6 +35,7 @@ import {
   UserRoundCheck,
   Waves,
   type LucideIcon,
+  Users,
 } from "lucide-react";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import Link from "next/link";
@@ -235,6 +237,7 @@ export function NetworkList({
   onRefresh,
   onDelete,
   onCreate,
+  onClearFilters,
 }: {
   profiles: NetworkProfile[];
   allProfilesCount: number;
@@ -247,24 +250,39 @@ export function NetworkList({
   onRefresh: (profile: NetworkProfile) => void;
   onDelete: (profile: NetworkProfile) => void;
   onCreate: () => void;
+  onClearFilters: () => void;
 }) {
   if (profiles.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center rounded-3xl border border-dashed border-border px-6 py-16 text-center">
-        <Rosette className="mb-4 size-10 text-primary/25" />
-        <p className="font-kufam text-lg text-foreground">لا نتائج</p>
-        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
-          {allProfilesCount === 0
+      <EmptyState
+        size="page"
+        icon={<Users />}
+        title={allProfilesCount === 0 ? "لا حسابات بعد" : "لا نتائج"}
+        description={
+          allProfilesCount === 0
             ? "أضف أول حساب 42 إلى الشبكة ليظهر هنا."
-            : "جرّب تغيير نص البحث أو تصفية الرتبة."}
-        </p>
-        {canManage && allProfilesCount === 0 && (
-          <Button onClick={onCreate} className="mt-6 gap-2">
-            <Plus className="size-4" />
-            إضافة إلى الشبكة
-          </Button>
-        )}
-      </div>
+            : "لا يوجد حساب يطابق البحث أو التصفية."
+        }
+        action={
+          allProfilesCount === 0 ? (
+            canManage && (
+              <Button size="sm" onClick={onCreate}>
+                <Plus />
+                إضافة حساب
+              </Button>
+            )
+          ) : (
+            <Button
+              type="button"
+              size="sm"
+              variant="outline"
+              onClick={onClearFilters}
+            >
+              مسح الفلاتر
+            </Button>
+          )
+        }
+      />
     );
   }
 

@@ -34,7 +34,7 @@ export default async function SessionDetailPage({
             {formatSessionDueDate(session.due_date)}
           </span>
           {session.series && (
-            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary ring-1 ring-inset ring-primary/20">
+            <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-gold-800 ring-1 ring-inset ring-primary/20">
               <Clapperboard className="size-3" />
               {session.series.name}
             </span>

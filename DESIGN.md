@@ -16,7 +16,7 @@ The UI is **Arabic and right-to-left** (`<html lang="ar" dir="rtl">`). Three typ
 - **Tajawal** is the body voice: everything else.
 - **Amiri** is reserved for Quranic verses.
 
-Shapes are **generously rounded**. Hero blocks, cards and dialogs sit at 16–24px corners, chips are full pills, and the marketing activity cards use an **arch** silhouette (`rounded-t-[6rem]`), a nod to Islamic architecture. Eight-point rosette stars (`Rosette`, the gold star tile in `Activities.tsx`, `background-pattern.tsx`) are the decorative motif.
+Shapes are **generously rounded**. Hero blocks, cards and dialogs sit at 16–24px corners, chips are full pills, and the marketing activity cards use an **arch** silhouette (`rounded-t-[6rem]`), a nod to Islamic architecture. Eight-point rosette stars (`Rosette`, the gold star tile in `Activities.tsx`) are the decorative motif.
 
 The app has two registers that share one vocabulary:
 - **Public site** (`/`, `/courses`, `/sessions`, `/join`): airy, centered, editorial. It has fade-up entrance animations and cards that lift on hover.
@@ -53,7 +53,7 @@ The app has two registers that share one vocabulary:
 | `gold-1100` | `#251B02` | **`--primary-foreground`**: text and icons on gold |
 
 > In practice, components use **opacity steps of `primary`** instead of the scale. The common ones: `bg-primary/5`, `/8`, `/10`, `/15`; `border-primary/25`, `/30`, `/40`; `text-primary/35` for faded decorative icons. Keep using these steps for tints.
-> **(suggested)** For gold *text* on white that must meet 4.5:1 contrast, use `text-gold-800`. `text-primary` (gold-600) is fine for eyebrows, icons and large text, but too light for small body text.
+> Small gold *text* is always `text-gold-800`, which meets 4.5:1 on white and on `bg-primary/5`–`/10` washes: eyebrows, pills, initials tiles, "أنت" (you) markers. `text-primary` (gold-600) is for icons, stars, large display text and link hovers only.
 
 ### Neutrals (shadcn base, untinted)
 | Token | ≈ Hex | Role |
@@ -118,7 +118,7 @@ Fonts load from Google Fonts in `src/app/layout.tsx`.
 | Card title | `font-kufam text-xl font-medium leading-8` (marketing cards up to `md:text-2xl`) |
 | Form-section title | `font-kufam text-base leading-tight` |
 | Stat number | `font-kufam text-lg` |
-| Eyebrow | `text-sm text-primary` |
+| Eyebrow | `text-sm text-gold-800` |
 | Body (marketing) | `text-base md:text-lg leading-8 text-foreground/70` |
 | Body (app) | `text-sm` (the most used size) |
 | Description / hint | `text-sm text-muted-foreground`; hints `text-xs` |
@@ -207,23 +207,21 @@ Existing (`games/game-sessions.tsx`, `courses/class-tasks-panel.tsx`): `w-full t
 Long lists inside a page (e.g. the course page's participants) get a fixed height and scroll on their own: `max-h-[40rem] overflow-y-auto scrollbar-soft`. Don't add `overscroll-contain` here: at the list's top or bottom the scroll should carry on to the page, otherwise the page feels stuck. Keep `overscroll-contain` for modal bodies only. Add `role="region"`, an Arabic `aria-label` and `tabIndex={0}` so the keyboard can scroll them. `scrollbar-soft` (defined in `globals.css`) is a thin, rounded, gold-tinted thumb on a transparent track, inset from the rounded corners. Use it instead of the browser's default scrollbar.
 
 ### Empty states
-Existing: three variants (dashed `rounded-xl` with a muted icon tile in `student-tasks.tsx`; dashed `rounded-3xl` with a faded gold rosette in `courses-catalog.tsx`; plain centered text elsewhere).
-
-**(suggested)** One shared `EmptyState` (extract the `student-tasks.tsx` version into `src/components/`):
-- Container: `flex flex-col items-center rounded-2xl border border-dashed border-border px-6 py-12 text-center` (`py-16` on full-page catalogs).
-- Icon: `size-10 rounded-xl bg-primary/10 text-primary` tile (app) or a `text-primary/25` rosette (public pages).
-- Title: `font-kufam text-lg text-foreground`. Description: `mt-1 max-w-sm text-sm text-muted-foreground`.
-- Optional action: one `Button size="sm"` at `mt-5`.
-- Copy, in Arabic: say what will appear here and how, e.g. "تظهر هنا فور إضافة مهام لدفعتك." ("They'll appear here as soon as tasks are added to your class."). Distinguish "nothing yet" from "no results for these filters", and give the latter a "مسح الفلاتر" (clear filters) action.
+Use the shared `EmptyState` (`src/components/empty-state.tsx`) for every list, grid or page section with nothing to show. It takes `title`, and optionally `icon`, `description`, `action`, and `size="page"` when it stands in for a page's main content.
+- Container: `rounded-2xl border border-dashed border-border`, `py-12` (`py-16` with `size="page"`).
+- Icon: pass a Lucide icon for the gold tile (app). Leave it out to get the faded rosette (public pages).
+- Action: one `Button size="sm"`. Use the primary variant to create the first item, `outline` for "مسح الفلاتر".
+- Copy, in Arabic: say what will appear here and how, e.g. "تظهر هنا فور إضافة مهام لدفعتك." ("They'll appear here as soon as tasks are added to your class."). Distinguish "nothing yet" ("لا دورات بعد") from "no results for these filters" ("لا نتائج"), and give the latter a "مسح الفلاتر" (clear filters) action that resets the search and every filter.
+- Inside a dialog or a small panel, a one-line note is enough: `rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground`.
 
 ### Loading
 `Skeleton`: `animate-pulse rounded-md bg-muted`. Route-level `loading.tsx` files (e.g. `portal/tasks/loading.tsx`) render skeletons shaped like the final layout. **(suggested)** Match the skeleton radius to the component it stands in for (`rounded-3xl` for cards, `rounded-2xl` for the header).
 
 ### Overlays
-- **`FormDialog`**: scrim `bg-foreground/35 backdrop-blur-sm`. A bottom sheet on mobile (`rounded-t-3xl`, `items-end`); a centered card on desktop at `sm:` (`rounded-3xl`, `max-w-md` by default). `shadow-2xl`, `animate-[fade-up_0.25s_ease-out]`, `max-h-[92vh]`. Sticky header (`p-6 sm:p-8`, Kufam `text-2xl` title, X button), scrollable `space-y-4` body, and a sticky footer with **Cancel (outline) and Submit (primary) at equal width (`flex-1`)**. While pending: "جاري الحفظ…" (saving…); body scroll is locked.
+- **`FormDialog`**: scrim `bg-foreground/35 backdrop-blur-sm`. A bottom sheet on mobile (`rounded-t-3xl`, `items-end`); a centered card on desktop at `sm:` (`rounded-3xl`, `max-w-md` by default). `shadow-2xl`, `animate-[fade-up_0.25s_ease-out]`, `max-h-[92vh]`. Sticky header (`p-6 sm:p-8`, Kufam `text-2xl` title, X button), scrollable `space-y-4` body, and a sticky footer with **Cancel (outline) and Submit (primary) at equal width (`flex-1`)**. While pending: "جاري الحفظ…" (saving…); body scroll is locked. It is announced as a modal dialog (`role="dialog"`, labelled by its title) and takes focus when it opens.
 - **Confirm delete**: `confirm-delete-modal.tsx`.
 - **Popovers / menus**: `rounded-xl`–`rounded-2xl border bg-background shadow-lg`–`shadow-xl`, closed by Escape or an outside click.
-- **Toasts**: sonner, `top-center`, `richColors`, `closeButton`, 4s. **(suggested)** Fix the toast style in `toast-provider.tsx`: it wraps oklch variables in `hsl(var(--…))`, which is invalid. Use `var(--background)` directly.
+- **Toasts**: sonner, `top-center`, `richColors`, `closeButton`, 4s. Neutral toasts take their colors from the tokens through sonner's `--normal-*` variables in `toast-provider.tsx`. Don't set colors in `toastOptions.style`: it overrides the `richColors` success and error tones.
 
 ### Navigation
 - **Site header**: `fixed top-0 h-[73px] border-b bg-background/80 backdrop-blur-sm`, `max-w-7xl` row: logo `size-10`, centered links (`gap-8 text-base hover:text-primary`, `lg+`), and the user menu or a secondary log-in button. Below `lg`, a hamburger opens a full-width panel with a `bg-foreground/20` scrim.
@@ -285,11 +283,11 @@ Translucent surfaces: the header uses `bg-background/80 backdrop-blur-sm`; cards
 - Use logical (RTL-aware) spacing and positioning.
 - Write all user-facing copy in Arabic, including `aria-label`s ("إغلاق" (close), "خيارات" (options), "تصفية" (filter)).
 - Give icon-only buttons an `aria-label` and a `title`.
-- **(suggested)** Reuse the shared empty state and table patterns from §4 instead of writing local ones.
+- Reuse the shared `EmptyState` instead of writing a local one. **(suggested)** Do the same with the table pattern from §4.
 
 ### Don't
 - Don't put white text on gold. It fails contrast and is off-brand.
-- Don't use gold for small body text on white (use `gold-800` if gold text must be small).
+- Don't use gold for small body text on white (small gold text is `gold-800`).
 - Don't hard-code hex values or `slate-*` grays in new code. Use `foreground`, `muted`, `muted-foreground` and `border`.
 - Don't add `dark:` classes; the app is light-only.
 - Don't add a second accent color. Blue (`secondary-container`) is only for the secondary button.
@@ -334,12 +332,12 @@ Tailwind default breakpoints. Most adaptations happen at `sm` (640px) and `md` (
 - Status: `StatusBadge tone="emerald|amber|violet|sky|rose|slate"`.
 
 ### Reuse before you build
-`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `LayoutToggle`, `ConfirmDeleteModal`.
+`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `EmptyState`, `LayoutToggle`, `ConfirmDeleteModal` (`@/components/*`).
 
 ### Example prompts
 - *New dashboard manager:* "Build `/dashboard/<x>` like `members-manager.tsx`: a `DashboardHeader` with Arabic eyebrow, title and description, a gold primary 'إضافة' (add) button, and 3 stat tiles that act as filters. Then a `DashboardToolbar` with search, filter groups using status tones, and a list/grid toggle. Rows show a Kufam title, a `text-sm text-muted-foreground` meta line, a `StatusBadge`, and `ListRowActions` (edit / delete). Create and edit go through a `FormDialog` with `FormSection` groups."
 - *Public catalog card:* "A `rounded-3xl border-border/70 bg-background/80 p-3` card with a `rounded-2xl aspect-video` image (fallback `from-primary/5` + faded rosette), a corner `StatusBadge`, a Kufam `text-xl` title, a `line-clamp-2 leading-7 text-foreground/65` description, and the hover lift with the gold glow."
-- *Empty state (suggested):* "Dashed `rounded-2xl` box, `py-12`, centered `size-10 rounded-xl bg-primary/10 text-primary` icon tile, Kufam `text-lg` title, `text-sm text-muted-foreground` Arabic description, one `Button size='sm'`."
+- *Empty state:* "`EmptyState` with a Lucide icon, a short title ('لا لقاءات بعد'), a description of what will appear here, and one `Button size='sm'`. When filters hide everything: title 'لا نتائج' and an outline 'مسح الفلاتر' button."
 - *Data table (suggested):* "`overflow-x-auto rounded-2xl border border-border/70` wrapper, `min-w-[640px]` table, `bg-muted/40 text-xs text-muted-foreground` header, `divide-y divide-border/70` rows, `px-4 py-3` cells, `text-start`, `tabular-nums` for numbers."
 
 ### Checklist before finishing UI work

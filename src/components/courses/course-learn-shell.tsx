@@ -367,7 +367,7 @@ export function CourseLearnShell({
           <div className="flex min-w-0 flex-1 items-center gap-4">
             <ProgressRing value={enrollment.progress_percentage} size={64} />
             <div className="min-w-0 flex-1">
-              <p className="font-kufam text-xs text-primary/80">
+              <p className="font-kufam text-xs text-gold-800">
                 <Link
                   href="/portal/learning"
                   className="transition hover:underline"

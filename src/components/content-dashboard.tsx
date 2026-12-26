@@ -52,7 +52,7 @@ export function ContentDashboard({
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-10 py-6 pb-16 md:gap-12 md:py-10">
       <header className="relative overflow-hidden rounded-3xl border border-border/70 bg-linear-to-b from-primary/8 to-transparent px-6 py-8 md:px-10 md:py-10">
         <div className="relative space-y-3">
-          <p className="text-sm text-primary">إدارة الموقع</p>
+          <p className="text-sm text-gold-800">إدارة الموقع</p>
           <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
             المحتوى
           </h1>

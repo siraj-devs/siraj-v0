@@ -340,6 +340,11 @@ export function CoursesManager({
           setDeleting(course);
         }}
         onCreate={openCreate}
+        onClearFilters={() => {
+          setQuery("");
+          setVisibility([]);
+          setPrivacy([]);
+        }}
         pending={pending}
         canManage={canManage}
         canReorder={canManage && !filtersActive && localCourses.length > 1}

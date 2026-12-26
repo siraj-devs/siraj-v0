@@ -54,7 +54,7 @@ export default async function PortalCoursePage({
   return (
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-10 pb-16">
       <div className="space-y-2">
-        <p className="text-sm text-primary">تعلّمي</p>
+        <p className="text-sm text-gold-800">تعلّمي</p>
         <h1 className="font-kufam text-3xl font-semibold text-foreground">
           {course.title}
         </h1>

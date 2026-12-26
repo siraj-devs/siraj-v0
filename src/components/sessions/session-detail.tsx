@@ -1,5 +1,6 @@
 import type { ClubSession, SessionPerson } from "@/app/actions/sessions";
 import { PublishBadge, StatusBadge } from "@/components/dashboard/status-badge";
+import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
 import { formatSessionDueDate } from "@/lib/session-date";
@@ -244,12 +245,11 @@ export function SessionDetail({ session }: { session: ClubSession }) {
             </div>
           </div>
         ) : (
-          <div className="rounded-3xl border border-dashed border-border px-6 py-10 text-center">
-            <Video className="mx-auto mb-3 size-8 text-muted-foreground/40" />
-            <p className="text-sm text-muted-foreground">
-              لا تسجيل مرفق بهذه الأمسية بعد.
-            </p>
-          </div>
+          <EmptyState
+            icon={<Video />}
+            title="لا تسجيل بعد"
+            description="يظهر التسجيل هنا بعد إضافة رابطه إلى الأمسية."
+          />
         )}
       </section>
     </div>
