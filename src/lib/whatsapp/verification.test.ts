@@ -157,7 +157,7 @@ describe("handleVerificationMessage", () => {
     expect(ctx.saved).toEqual([]);
   });
 
-  it("answers an unknown code but stays silent on other messages", async () => {
+  it("reports an unknown code and ignores other messages", async () => {
     expect(await handle(text({ text: "SIRAJ-AAAAAAAA" }))).toBe("invalid_code");
     expect(await handle(text({ text: "شكراً لكم" }))).toBeNull();
     expect(ctx.request.status).toBe("pending");

@@ -45,7 +45,7 @@ export type VerificationStore = {
   ): Promise<void>;
 };
 
-export type VerificationReply =
+export type VerificationResult =
   | "verified"
   | "mismatch"
   | "taken"
@@ -53,15 +53,16 @@ export type VerificationReply =
   | "request_number";
 
 /**
- * Applies one received message and returns what to answer, or null to stay
- * silent. Throws when storage fails, so Meta delivers the message again;
- * a repeat of a finished one changes nothing.
+ * Applies one received message and returns the result, or null when there is
+ * nothing to do. Only `request_number` is answered on WhatsApp. Throws when
+ * storage fails, so Meta delivers the message again; a repeat of a finished one
+ * changes nothing.
  */
 export async function handleVerificationMessage(
   message: IncomingMessage,
   store: VerificationStore,
   now: number,
-): Promise<VerificationReply | null> {
+): Promise<VerificationResult | null> {
   if (message.kind === "shared_number") {
     if (!message.userId || !message.phone) return null;
     const request = await store.findWaitingForContact(message.userId);
@@ -92,7 +93,7 @@ async function applyPhone(
   phone: string,
   store: VerificationStore,
   now: number,
-): Promise<VerificationReply> {
+): Promise<VerificationResult> {
   if (await store.isVerifiedElsewhere(phone, request.memberId)) {
     await store.update(request, { status: "taken" });
     return "taken";

@@ -1,5 +1,5 @@
 import env from "@/env";
-import { sendReply } from "@/lib/whatsapp/client";
+import { requestHiddenNumber } from "@/lib/whatsapp/client";
 import { getWhatsappConfig } from "@/lib/whatsapp/config";
 import { verificationStore } from "@/lib/whatsapp/store";
 import { handleVerificationMessage } from "@/lib/whatsapp/verification";
@@ -22,13 +22,16 @@ export async function POST(request: Request) {
   return handleWebhookMessages(request, {
     config,
     async onMessage(message) {
-      const reply = await handleVerificationMessage(
+      const result = await handleVerificationMessage(
         message,
         verificationStore,
         Date.now(),
       );
-      // After responding: a slow reply must not make Meta send this again.
-      if (reply && config) after(() => sendReply(config, reply, message));
+      const { userId } = message;
+      if (result === "request_number" && userId && config) {
+        // After responding: a slow call must not make Meta send this again.
+        after(() => requestHiddenNumber(config, userId));
+      }
     },
   });
 }

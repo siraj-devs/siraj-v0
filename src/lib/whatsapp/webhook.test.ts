@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import { buildReply } from "./client";
+import { buildNumberRequest } from "./client";
 import { parseIncomingMessages, type IncomingMessage } from "./messages";
 import {
   WEBHOOK_MAX_BODY_BYTES,
@@ -195,20 +195,11 @@ describe("handleWebhookChallenge", () => {
   });
 });
 
-describe("buildReply", () => {
-  it("answers the number when known, otherwise the WhatsApp id", () => {
-    expect(
-      buildReply("verified", { phone: "+212612345678", userId: "MA.1" }),
-    ).toMatchObject({ to: "212612345678", type: "text" });
-
-    const request = buildReply("request_number", {
-      phone: null,
-      userId: "MA.1",
-    });
-    expect(request).toMatchObject({
-      recipient: "MA.1",
-      interactive: { type: "request_contact_info" },
-    });
-    expect(request).not.toHaveProperty("to");
+it("buildNumberRequest goes to the WhatsApp id, not to a number", () => {
+  const request = buildNumberRequest("MA.1");
+  expect(request).toMatchObject({
+    recipient: "MA.1",
+    interactive: { type: "request_contact_info" },
   });
+  expect(request).not.toHaveProperty("to");
 });

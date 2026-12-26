@@ -2,7 +2,9 @@
 
 A member proves a phone number is theirs by sending a one-time code from it to
 the club's WhatsApp number. Meta tells us which number sent it. Messages that
-members send are free; nothing is sent to anyone who hasn't written first.
+members send are free. Meta charges for the ones we send, so we send only one
+kind: the request to share a hidden number (below). The site shows every other
+result.
 
 ## Flow
 
@@ -40,7 +42,7 @@ the member's menu; `members.phone_verified_by` records who did.
 
 - `src/lib/whatsapp/`: `code` (codes and message), `messages` (parses Meta's
   payload), `verification` (decisions), `webhook` (signature and challenge),
-  `store` (database), `client` (replies), `config`
+  `store` (database), `client` (asks for a hidden number), `config`
 - `src/app/api/whatsapp/webhook/route.ts`, `src/app/actions/phone-verification.ts`
 - Table `phone_verifications` (server only; codes are stored hashed)
 
@@ -73,8 +75,8 @@ The feature stays hidden until all five are set.
    publish the app (Live); in development mode some messages aren't delivered.
 4. Replace the temporary token: Business settings → System users → Generate
    token, with `whatsapp_business_messaging` and
-   `whatsapp_business_management`. Note its expiry date: after it, replies
-   stop, but verification itself keeps working except for hidden numbers.
+   `whatsapp_business_management`. Note its expiry date: after it,
+   verification keeps working except for hidden numbers.
 5. When the club's number is approved, register it, then update
    `WHATSAPP_NUMBER` and `WHATSAPP_PHONE_NUMBER_ID`. If it is in another
    WhatsApp Business Account, subscribe the app to that one too.

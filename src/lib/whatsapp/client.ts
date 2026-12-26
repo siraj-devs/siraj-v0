@@ -1,51 +1,32 @@
 import type { WhatsappConfig } from "./config";
-import type { IncomingMessage } from "./messages";
-import type { VerificationReply } from "./verification";
 
 const GRAPH_API = "https://graph.facebook.com/v27.0";
 
-const REPLY_TEXT: Record<VerificationReply, string> = {
-  verified: "تم توثيق رقمك في سراج. يمكنك العودة إلى ملفك.",
-  mismatch:
-    "هذا ليس الرقم الذي تريد توثيقه. ارجع إلى ملفك في سراج لإكمال التوثيق.",
-  taken: "هذا الرقم موثّق في حساب آخر على سراج. تواصل مع إدارة النادي.",
-  invalid_code:
-    "هذا الرمز غير صالح أو انتهت مدته. اطلب رمزاً جديداً من ملفك في سراج.",
-  request_number:
-    "رقمك مخفي عنا في واتساب. اضغط الزر أدناه لمشاركته معنا وإكمال التوثيق.",
-};
-
-/** The JSON Meta expects for a reply to `message`. */
-export function buildReply(
-  reply: VerificationReply,
-  message: Pick<IncomingMessage, "phone" | "userId">,
-) {
-  const body = REPLY_TEXT[reply];
+/** The JSON Meta expects to ask someone whose number is hidden to share it. */
+export function buildNumberRequest(userId: string) {
   return {
     messaging_product: "whatsapp",
     recipient_type: "individual",
-    // `recipient` reaches people whose number is hidden.
-    ...(message.phone
-      ? { to: message.phone.slice(1) }
-      : { recipient: message.userId }),
-    ...(reply === "request_number"
-      ? {
-          type: "interactive",
-          interactive: {
-            type: "request_contact_info",
-            body: { text: body },
-            action: { name: "request_contact_info" },
-          },
-        }
-      : { type: "text", text: { body } }),
+    // Not `to`: that needs the number we don't have.
+    recipient: userId,
+    type: "interactive",
+    interactive: {
+      type: "request_contact_info",
+      body: {
+        text: "رقمك مخفي عنا في واتساب. اضغط الزر أدناه لمشاركته معنا وإكمال التوثيق.",
+      },
+      action: { name: "request_contact_info" },
+    },
   };
 }
 
-/** Best effort: the profile page shows the result even if this fails. */
-export async function sendReply(
+/**
+ * The only message we send: Meta charges for each one, and the site already
+ * shows every other result. Best effort: they can start again from the site.
+ */
+export async function requestHiddenNumber(
   config: WhatsappConfig,
-  reply: VerificationReply,
-  message: Pick<IncomingMessage, "phone" | "userId">,
+  userId: string,
 ): Promise<void> {
   try {
     const response = await fetch(
@@ -56,7 +37,7 @@ export async function sendReply(
           Authorization: `Bearer ${config.accessToken}`,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(buildReply(reply, message)),
+        body: JSON.stringify(buildNumberRequest(userId)),
         signal: AbortSignal.timeout(10_000),
       },
     );
@@ -65,11 +46,11 @@ export async function sendReply(
       error?: { code?: number; message?: string };
     };
     console.error(
-      `[whatsapp] reply "${reply}" failed: ${response.status}`,
+      `[whatsapp] number request failed: ${response.status}`,
       error?.code,
       error?.message,
     );
   } catch (error) {
-    console.error(`[whatsapp] reply "${reply}" failed:`, error);
+    console.error("[whatsapp] number request failed:", error);
   }
 }
