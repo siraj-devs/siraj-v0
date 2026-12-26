@@ -35,6 +35,7 @@ import {
   isChoiceQuestionType,
   isEnrollmentWhatsappStatus,
   isTextQuestionType,
+  lessonProgress,
   needsManualGrade,
   type ExamQuestion,
 } from "@/lib/course-types";
@@ -1144,9 +1145,7 @@ async function recalculateProgress(enrollmentId: number, courseId: number) {
     (enrollment?.class_id as number | null) ?? null,
   );
   const completed = await getCompletedContentIds(enrollmentId);
-  const total = contents.length;
-  const progress =
-    total === 0 ? 0 : Math.round((completed.size / total) * 10000) / 100;
+  const progress = lessonProgress(completed.size, contents.length);
 
   const status = progress >= 100 ? "completed" : "active";
   await supabase

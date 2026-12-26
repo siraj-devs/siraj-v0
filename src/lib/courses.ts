@@ -15,7 +15,9 @@ import type {
 } from "@/lib/course-types";
 import {
   buildClassLeaderboard,
+  enrollmentStatus,
   isEnrollmentWhatsappStatus,
+  lessonProgress,
 } from "@/lib/course-types";
 import type { AppMember } from "@/lib/members";
 import type { DurationUnit } from "@/lib/course-schedule";
@@ -575,14 +577,35 @@ export async function getExamQuestionsForLearner(
   );
 }
 
+/** Reads a PostgREST `relation ( count )` embed: `[{ count: n }]`. */
+function embeddedCount(value: unknown): number {
+  const row = Array.isArray(value) ? value[0] : value;
+  return Number((row as { count?: unknown } | null | undefined)?.count) || 0;
+}
+
+/**
+ * Progress and status come from the lesson records, not from the saved
+ * `progress_percentage`: that one is only written when a lesson is completed,
+ * so it goes stale as soon as lessons are added to or removed from the class.
+ */
 function mapEnrollmentRow(data: Record<string, unknown>): Enrollment {
+  const courseClass = Array.isArray(data.course_classes)
+    ? data.course_classes[0]
+    : data.course_classes;
+  const progress = lessonProgress(
+    embeddedCount(data.content_completions),
+    embeddedCount(
+      (courseClass as { course_contents?: unknown } | null | undefined)
+        ?.course_contents,
+    ),
+  );
   return {
     id: data.id as number,
     member_id: data.member_id as number,
     course_id: data.course_id as number,
     class_id: (data.class_id as number | null) ?? null,
-    progress_percentage: Number(data.progress_percentage) || 0,
-    status: data.status as Enrollment["status"],
+    progress_percentage: progress,
+    status: enrollmentStatus(data.status as Enrollment["status"], progress),
     class_role: mapEnrollmentClassRole(data.class_role),
     whatsapp_status: isEnrollmentWhatsappStatus(data.whatsapp_status)
       ? data.whatsapp_status
@@ -592,8 +615,12 @@ function mapEnrollmentRow(data: Record<string, unknown>): Enrollment {
   };
 }
 
+/**
+ * Columns `mapEnrollmentRow` needs. Pair with
+ * `.eq("content_completions.completed", true)` so only finished lessons count.
+ */
 const ENROLLMENT_COLUMNS =
-  "id, member_id, course_id, class_id, progress_percentage, status, class_role, whatsapp_status, created_at, updated_at";
+  "id, member_id, course_id, class_id, status, class_role, whatsapp_status, created_at, updated_at, content_completions ( count ), course_classes ( course_contents ( count ) )";
 
 /** All enrollments for a member in a course (newest first). */
 export async function getMemberCourseEnrollments(
@@ -604,6 +631,7 @@ export async function getMemberCourseEnrollments(
   const { data, error } = await supabase
     .from("enrollments")
     .select(ENROLLMENT_COLUMNS)
+    .eq("content_completions.completed", true)
     .eq("member_id", memberId)
     .eq("course_id", courseId)
     .order("created_at", { ascending: false });
@@ -624,6 +652,7 @@ export async function getEnrollmentForClass(
   const { data, error } = await supabase
     .from("enrollments")
     .select(ENROLLMENT_COLUMNS)
+    .eq("content_completions.completed", true)
     .eq("member_id", memberId)
     .eq("class_id", classId)
     .maybeSingle();
@@ -717,8 +746,9 @@ export async function getMemberLearning(
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, member_id, course_id, class_id, progress_percentage, status, class_role, whatsapp_status, created_at, updated_at, courses ( id, title, description, thumbnail_url ), course_classes ( id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, created_at )",
+      "id, member_id, course_id, class_id, status, class_role, whatsapp_status, created_at, updated_at, content_completions ( count ), courses ( id, title, description, thumbnail_url ), course_classes ( id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, created_at, course_contents ( count ) )",
     )
+    .eq("content_completions.completed", true)
     .eq("member_id", memberId)
     .order("created_at", { ascending: false });
 
@@ -786,8 +816,9 @@ export async function getCourseEnrollments(
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, member_id, course_id, class_id, progress_percentage, status, class_role, whatsapp_status, created_at, updated_at, members ( id, name, email, phone, role, gender, ft_connections ( login, avatar ), dc_connections ( username, avatar ), google_connections ( email, avatar ) )",
+      "id, member_id, course_id, class_id, status, class_role, whatsapp_status, created_at, updated_at, content_completions ( count ), course_classes ( course_contents ( count ) ), members ( id, name, email, phone, role, gender, ft_connections ( login, avatar ), dc_connections ( username, avatar ), google_connections ( email, avatar ) )",
     )
+    .eq("content_completions.completed", true)
     .eq("course_id", courseId)
     .order("created_at", { ascending: false });
 

@@ -221,6 +221,21 @@ export function computeExamScorePercent(
   return Math.round((earned / max) * 10000) / 100;
 }
 
+/** Share of a class's lessons a participant has finished: 0–100, two decimals. */
+export function lessonProgress(completed: number, total: number): number {
+  if (total <= 0) return 0;
+  return Math.min(100, Math.round((completed / total) * 10000) / 100);
+}
+
+/** `dropped` is set by hand; the other two follow from the progress. */
+export function enrollmentStatus(
+  saved: EnrollmentStatus,
+  progress: number,
+): EnrollmentStatus {
+  if (saved === "dropped") return "dropped";
+  return progress >= 100 ? "completed" : "active";
+}
+
 export type Enrollment = {
   id: number;
   member_id: number;
