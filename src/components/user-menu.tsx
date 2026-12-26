@@ -25,7 +25,7 @@ import {
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 const DASHBOARD_LINKS: {
   href: string;
@@ -105,6 +105,19 @@ export function UserMenu({
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const isOpen = open ?? uncontrolledOpen;
   const setIsOpen = onOpenChange ?? setUncontrolledOpen;
+  const triggerRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      setIsOpen(false);
+      triggerRef.current?.focus();
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [isOpen, setIsOpen]);
+
   const avatarSrc = user?.image || null;
   const isOwner = user?.role === "owner";
   const hasViewerRole =
@@ -125,9 +138,13 @@ export function UserMenu({
   return (
     <div className="relative">
       <button
+        ref={triggerRef}
+        type="button"
         onClick={() => setIsOpen(!isOpen)}
-        className="flex size-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-border transition-opacity hover:opacity-80 focus:outline-none"
+        className="flex size-10 cursor-pointer items-center justify-center overflow-hidden rounded-full border-2 border-border transition-opacity hover:opacity-80 focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-none"
         aria-label="قائمة المستخدم"
+        title="قائمة المستخدم"
+        aria-controls="user-menu"
         aria-expanded={isOpen}
       >
         <RemoteAvatar
@@ -145,11 +162,15 @@ export function UserMenu({
       {isOpen && (
         <>
           <div
+            aria-hidden
             className="fixed inset-0 z-30 h-screen cursor-default"
             onClick={() => setIsOpen(false)}
           />
-          <div className="absolute left-0 z-40 mt-2 w-52 overflow-hidden rounded-md border border-border bg-background shadow-lg md:right-0 md:left-auto rtl:right-auto rtl:left-0">
-            <div className="border-b border-border px-4 py-2">
+          <div
+            id="user-menu"
+            className="absolute end-0 z-40 scrollbar-soft mt-2 max-h-[calc(100dvh-5.5rem)] w-56 overflow-y-auto rounded-2xl border border-border/70 bg-background shadow-lg motion-safe:animate-[fade-up_0.18s_ease-out]"
+          >
+            <div className="border-b border-border/70 px-4 py-3">
               <p className="truncate text-sm font-medium text-foreground">
                 {user?.name ?? user?.login}
               </p>
@@ -165,19 +186,19 @@ export function UserMenu({
                   <Link
                     key={link.href}
                     href={link.href}
-                    className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
+                    className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
                     onClick={() => setIsOpen(false)}
                   >
                     <link.icon className="size-4 shrink-0 text-muted-foreground" />
                     {link.label}
                   </Link>
                 ))}
-                <hr className="border-border" />
+                <hr className="border-border/70" />
               </>
             )}
             <Link
               href="/portal/learning"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
+              className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
               onClick={() => setIsOpen(false)}
             >
               <GraduationCap className="size-4 shrink-0 text-muted-foreground" />
@@ -185,7 +206,7 @@ export function UserMenu({
             </Link>
             <Link
               href="/portal/tasks"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
+              className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
               onClick={() => setIsOpen(false)}
             >
               <ListTodo className="size-4 shrink-0 text-muted-foreground" />
@@ -193,15 +214,16 @@ export function UserMenu({
             </Link>
             <Link
               href="/profile"
-              className="flex items-center gap-2.5 px-4 py-2 text-sm transition-colors hover:bg-muted"
+              className="flex items-center gap-2.5 px-4 py-2.5 text-sm transition-colors hover:bg-muted"
               onClick={() => setIsOpen(false)}
             >
               <UserRound className="size-4 shrink-0 text-muted-foreground" />
               الملف الشخصي
             </Link>
             <button
+              type="button"
               onClick={() => logout()}
-              className="flex w-full cursor-pointer items-center gap-2.5 px-4 py-2 text-start text-sm text-red-500 transition-colors hover:bg-red-50"
+              className="flex w-full cursor-pointer items-center gap-2.5 border-t border-border/70 px-4 py-2.5 text-start text-sm text-destructive transition-colors hover:bg-destructive/10"
             >
               <LogOut className="size-4 shrink-0" />
               تسجيل الخروج

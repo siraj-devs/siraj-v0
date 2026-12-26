@@ -17,7 +17,7 @@ function SectionTitle({ children }: { children: ReactNode }) {
 
 function Hadith({ children }: { children: ReactNode }) {
   return (
-    <blockquote className="my-6 border-r-2 border-primary pr-5 font-amiri text-xl leading-relaxed text-foreground/90 md:text-2xl">
+    <blockquote className="my-6 border-s-2 border-primary ps-5 font-amiri text-xl leading-relaxed text-foreground/90 md:text-2xl">
       {children}
     </blockquote>
   );
@@ -25,8 +25,8 @@ function Hadith({ children }: { children: ReactNode }) {
 
 function Ayah({ ayah, surah, verse }: { ayah: string; surah: string; verse: number }) {
   return (
-    <blockquote className="my-6 border-r-2 border-primary pr-5 font-amiri text-xl leading-relaxed text-foreground/90 md:text-2xl">
-      ﴿ {ayah} ﴾ <span className="text-xs text-muted-foreground">[{surah}:{verse}]</span>
+    <blockquote className="my-6 border-s-2 border-primary ps-5 font-amiri text-xl leading-relaxed text-foreground/90 md:text-2xl">
+      ﴿ {ayah} ﴾ <span className="text-xs font-light text-muted-foreground">[{surah}:{verse}]</span>
     </blockquote>
   );
 }
@@ -39,7 +39,7 @@ function AdviceItem({
   children: ReactNode;
 }) {
   return (
-    <li className="relative pr-5 before:absolute before:top-3 before:right-0 before:size-2 before:rounded-full before:bg-primary">
+    <li className="relative ps-5 before:absolute before:start-0 before:top-3 before:size-2 before:rounded-full before:bg-primary">
       <h3 className="mb-2 font-kufam text-lg font-medium text-foreground md:text-xl">
         {title}
       </h3>
@@ -67,11 +67,11 @@ export default function PoolPage() {
   return (
     <article className="relative overflow-hidden py-8 md:py-12">
       {/* Hero */}
-      <header className="mx-auto mb-16 max-w-3xl animate-[fade-up_0.7s_ease-out] text-center md:mb-24">
+      <header className="mx-auto mb-16 max-w-3xl motion-safe:animate-[fade-up_0.7s_ease-out] text-center md:mb-24">
         <p className="mb-6 inline-block rounded-full border border-primary/30 px-4 py-1.5 text-sm text-gold-800">
           لـ ex-pooler را كنشوفكم
         </p>
-        <h1 className="mb-4 font-kufam text-3xl leading-snug font-bold text-foreground md:text-4xl lg:text-5xl">
+        <h1 className="mb-4 font-kufam text-3xl leading-snug font-semibold tracking-tight text-foreground md:text-4xl">
           كلام من قلب student
           <span className="mt-2 block text-primary">إلى قلب pooler</span>
         </h1>
@@ -79,7 +79,7 @@ export default function PoolPage() {
 
       <div className="mx-auto max-w-2xl space-y-16 md:space-y-20">
         {/* Opening */}
-        <section className="animate-[fade-up_0.8s_ease-out_0.1s_both] text-center">
+        <section className="motion-safe:animate-[fade-up_0.8s_ease-out_0.1s_both] text-center">
           <p className="mb-8 font-amiri text-2xl text-foreground/90 md:text-3xl">
             بسم الله الرحمن الرحيم
           </p>
@@ -96,7 +96,7 @@ export default function PoolPage() {
         </section>
 
         {/* Intention */}
-        <section className="animate-[fade-up_0.8s_ease-out_0.15s_both]">
+        <section className="motion-safe:animate-[fade-up_0.8s_ease-out_0.15s_both]">
           <SectionTitle>الكرة غضرب البوطو وغتخرج</SectionTitle>
           <div className="space-y-5 text-lg leading-8 text-foreground/80">
             <p>
@@ -118,7 +118,7 @@ export default function PoolPage() {
         </section>
 
         {/* Energy */}
-        <section className="animate-[fade-up_0.8s_ease-out_0.2s_both]">
+        <section className="motion-safe:animate-[fade-up_0.8s_ease-out_0.2s_both]">
           <SectionTitle>نتا ماشي ثلاجة</SectionTitle>
           <div className="space-y-5 text-lg leading-8 text-foreground/80">
             <p>
@@ -131,7 +131,7 @@ export default function PoolPage() {
               كفاش تستعملها. وبالتالي حسن التعامل معها هو لي غايخليك متغرقش فهاد
               المسبح.
             </p>
-            <p className="rounded-lg border border-primary/20 bg-primary/5 px-5 py-4 text-foreground/85">
+            <p className="rounded-2xl border border-primary/25 bg-primary/5 px-5 py-4 text-foreground/85">
               خاصك ترد البال لهادشي لي غنقولك، حيت تمنيت كن شي واحد نصحني بيه
               فاش كنت pooler:
             </p>
@@ -139,7 +139,7 @@ export default function PoolPage() {
         </section>
 
         {/* Advice */}
-        <section className="animate-[fade-up_0.8s_ease-out_0.25s_both]">
+        <section className="motion-safe:animate-[fade-up_0.8s_ease-out_0.25s_both]">
           <Ayah ayah="وَاسْتَعِينُواْ بِالصَّبْرِ وَالصَّلَوٰةِ وَإِنَّهَا لَكَبِيرَةٌ اِلَّا عَلى الْخَٰشِعِينَ" surah="البقرة" verse={44} />
           <ol className="mt-8 list-none space-y-8">
             <AdviceItem title="حافظ على الصلاة فوقتها">
@@ -168,7 +168,7 @@ export default function PoolPage() {
         </section>
 
         {/* Greater message — Quran */}
-        <section className="animate-[fade-up_0.8s_ease-out_0.32s_both]">
+        <section className="motion-safe:animate-[fade-up_0.8s_ease-out_0.32s_both]">
           <div className="space-y-5 text-lg leading-8 text-foreground/80">
             <p>
               الشباب لي وصلولكم هاد الرسائل، بغاو يقولولكم الحمد لله كاين شباب
@@ -186,7 +186,7 @@ export default function PoolPage() {
         </section>
 
         {/* Closing */}
-        <section className="animate-[fade-up_0.8s_ease-out_0.3s_both]">
+        <section className="motion-safe:animate-[fade-up_0.8s_ease-out_0.3s_both]">
           <SectionTitle>وفي الختام</SectionTitle>
           <div className="space-y-5 text-lg leading-8 text-foreground/80">
             <p>
@@ -201,7 +201,7 @@ export default function PoolPage() {
           </div>
         </section>
 
-        <footer className="animate-[fade-up_0.8s_ease-out_0.35s_both] border-t border-border pt-10 text-center">
+        <footer className="motion-safe:animate-[fade-up_0.8s_ease-out_0.35s_both] border-t border-border pt-10 text-center">
           <p className="mb-2 font-kufam text-xl font-medium text-foreground md:text-2xl">
             وفقكم الله وسدّد خطاكم
           </p>

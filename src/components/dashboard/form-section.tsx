@@ -1,12 +1,13 @@
 import { cn } from "@/lib/utils";
 import type { ReactNode } from "react";
 
-/** Titled group inside a FormDialog body (icon tile + title + optional hint). */
+/** Titled group of form fields (icon tile + title + optional hint). */
 export function FormSection({
   icon,
   title,
   hint,
   aside,
+  titleAs: Title = "h3",
   className,
   children,
 }: {
@@ -14,6 +15,8 @@ export function FormSection({
   title: string;
   hint?: string;
   aside?: ReactNode;
+  /** `h2` when the form sits directly under a page title, not in a dialog. */
+  titleAs?: "h2" | "h3";
   className?: string;
   children: ReactNode;
 }) {
@@ -30,9 +33,9 @@ export function FormSection({
             {icon}
           </span>
           <div className="min-w-0">
-            <h3 className="font-kufam text-base leading-tight text-foreground">
+            <Title className="font-kufam text-base leading-tight text-foreground">
               {title}
-            </h3>
+            </Title>
             {hint && (
               <p className="mt-0.5 text-xs text-muted-foreground">{hint}</p>
             )}

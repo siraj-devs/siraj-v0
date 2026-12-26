@@ -8,6 +8,7 @@ export default async function SessionsPage() {
   return (
     <div className="flex flex-col gap-10 py-10 pb-16 md:gap-14 md:py-14">
       <DecorativeLines
+        as="h1"
         eyebrow="الأمسيات"
         title="انضم إلى مجالس سراج التربوية"
         description="استمع إلى تسجيلات الأمسيات السابقة، من سلاسل المجالس التي تنير الطريق وتعزّز الوعي."

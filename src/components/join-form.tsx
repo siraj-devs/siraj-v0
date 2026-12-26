@@ -2,9 +2,10 @@
 
 import { submitJoinForm } from "@/app/actions/submit-form";
 import DecorativeLines from "@/components/DecorativeLines";
+import { FormSection } from "@/components/dashboard/form-section";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, REQUIRED_MARK } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
@@ -16,6 +17,12 @@ import {
 import { TagInput } from "@/components/ui/tag-input";
 import { Textarea } from "@/components/ui/textarea";
 import { INVALID_PHONE_MESSAGE, isValidPhone } from "@/lib/phone";
+import {
+  SUBMISSION_AVAILABILITY_LABELS,
+  SUBMISSION_TEAM_LABELS,
+} from "@/lib/submission-labels";
+import { cn } from "@/lib/utils";
+import { MessageSquareText, UserRound, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -26,37 +33,6 @@ interface UserData {
   email?: string;
   login: string;
   image?: string | null;
-}
-
-// Shared section-divider heading used for every form section
-function SectionHeading({
-  label,
-  required,
-}: {
-  label: string;
-  required?: boolean;
-}) {
-  return (
-    <div className="flex items-center gap-4">
-      <div className="relative min-w-0 flex-1">
-        <div className="h-px bg-border" />
-        <div className="absolute top-1/2 left-0 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-border bg-background" />
-      </div>
-      <h2
-        className={`px-2 font-kufam font-medium text-foreground/80 ${
-          required
-            ? "after:mr-1 after:text-base after:text-destructive after:content-['*']"
-            : ""
-        }`}
-      >
-        {label}
-      </h2>
-      <div className="relative min-w-0 flex-1">
-        <div className="h-px bg-border" />
-        <div className="absolute top-1/2 right-0 h-3 w-3 -translate-y-1/2 rounded-full border-2 border-border bg-background" />
-      </div>
-    </div>
-  );
 }
 
 export function JoinForm({ userData }: { userData?: UserData }) {
@@ -140,43 +116,50 @@ export function JoinForm({ userData }: { userData?: UserData }) {
   };
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-10 pb-16 md:py-14">
-      {/* Page header — matches courses/sessions style */}
-      <div className="mb-16 flex flex-col gap-4">
+    <div className="mx-auto w-full max-w-2xl py-10 pb-16 md:py-14">
+      <div className="mb-10 md:mb-14">
         <DecorativeLines
+          as="h1"
           eyebrow="إنضم إلينا"
           title="هل ترغب في أن تكون جزءًا من سراج؟"
           description="يسعدنا اهتمامك! يرجى ملء النموذج التالي حتى نتعرف عليك أكثر ونوجهك إلى الفريق الأنسب لمهاراتك واهتماماتك."
         />
-        <p className="text-center text-sm text-destructive">* خانات إلزامية</p>
       </div>
 
-      <form onSubmit={handleSubmit} className="space-y-16">
-        {/* Personal Information */}
-        <div className="space-y-6">
-          <SectionHeading label="المعلومات الشخصية" required />
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <p className="text-sm text-muted-foreground">
+          الخانات المعلّمة بـ <span className="text-destructive">*</span>{" "}
+          إلزامية.
+        </p>
 
-          <div className="space-y-6 rounded-2xl bg-card/30 p-6 sm:p-8">
-            <div>
-              <Label htmlFor="name" className="mb-2 block text-sm">
-                الاسم الكامل
-              </Label>
-              <Input
-                id="name"
-                value={name}
-                onChange={(e) => handleArabicNameChange(e.target.value)}
-                className="bg-background py-5"
-                placeholder="أحمد العلوي"
-                required
-                autoComplete="name"
-              />
-              <p className="mt-2 text-xs text-muted-foreground">
-                يُسمح فقط بالحروف العربية.
-              </p>
-            </div>
+        <FormSection
+          titleAs="h2"
+          icon={<UserRound />}
+          title="المعلومات الشخصية"
+          className="space-y-5 sm:p-6"
+        >
+          <div className="grid gap-2">
+            <Label htmlFor="name" className={REQUIRED_MARK}>
+              الاسم الكامل
+            </Label>
+            <Input
+              id="name"
+              value={name}
+              onChange={(e) => handleArabicNameChange(e.target.value)}
+              className="h-10 bg-background"
+              placeholder="أحمد العلوي"
+              required
+              autoComplete="name"
+              aria-describedby="name-hint"
+            />
+            <p id="name-hint" className="text-xs text-muted-foreground">
+              يُسمح فقط بالحروف العربية.
+            </p>
+          </div>
 
-            <div>
-              <Label htmlFor="tel" className="mb-2 block text-sm">
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid gap-2">
+              <Label htmlFor="tel" className={REQUIRED_MARK}>
                 رقم الهاتف
               </Label>
               <Input
@@ -187,15 +170,16 @@ export function JoinForm({ userData }: { userData?: UserData }) {
                 onChange={(e) => {
                   if (/^[0-9]*$/.test(e.target.value)) setTel(e.target.value);
                 }}
-                className="bg-background py-5"
+                className="h-10 bg-background"
                 placeholder="06XX1XXX7X"
                 dir="ltr"
                 required
+                autoComplete="tel-national"
               />
             </div>
 
-            <div>
-              <Label htmlFor="email" className="mb-2 block text-sm">
+            <div className="grid gap-2">
+              <Label htmlFor="email" className={REQUIRED_MARK}>
                 البريد الإلكتروني
               </Label>
               <Input
@@ -203,51 +187,55 @@ export function JoinForm({ userData }: { userData?: UserData }) {
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="bg-background py-5"
+                className="h-10 bg-background"
                 placeholder="ahmed@alaoui.ma"
                 dir="ltr"
                 required
+                autoComplete="email"
               />
             </div>
           </div>
-        </div>
+        </FormSection>
 
-        {/* Team Selection */}
-        <div className="space-y-6">
-          <SectionHeading label="الفريق الذي ترغب في الانضمام إليه" required />
-
-          <div className="rounded-2xl bg-card/30 p-6 sm:p-8">
+        <FormSection
+          titleAs="h2"
+          icon={<Users />}
+          title="الفريق والمهارات"
+          className="space-y-5 sm:p-6"
+        >
+          <div className="grid gap-2">
+            <Label htmlFor="team" className={REQUIRED_MARK}>
+              الفريق الذي ترغب في الانضمام إليه
+            </Label>
             <Select value={team} onValueChange={setTeam} required>
-              <SelectTrigger className="w-full cursor-pointer flex-row-reverse bg-background py-5">
+              <SelectTrigger
+                id="team"
+                className="h-10 cursor-pointer bg-background text-base md:text-sm"
+              >
                 <SelectValue placeholder="اختر الفريق" />
               </SelectTrigger>
-              <SelectContent dir="rtl">
-                <SelectItem value="design" className="cursor-pointer">
-                  🎨 فريق التصميم
-                </SelectItem>
-                <SelectItem value="evenings" className="cursor-pointer">
-                  🌙 فريق الأمسيات
-                </SelectItem>
-                <SelectItem value="activities" className="cursor-pointer">
-                  📅 فريق الأنشطة والفعاليات
-                </SelectItem>
-                <SelectItem value="development" className="cursor-pointer">
-                  💻 فريق التطوير
-                </SelectItem>
-                <SelectItem value="undecided" className="cursor-pointer">
-                  🤔 لست متأكداً من الفريق
-                </SelectItem>
+              <SelectContent>
+                {Object.entries(SUBMISSION_TEAM_LABELS).map(
+                  ([value, label]) => (
+                    <SelectItem
+                      key={value}
+                      value={value}
+                      className="cursor-pointer"
+                    >
+                      {label}
+                    </SelectItem>
+                  ),
+                )}
               </SelectContent>
             </Select>
           </div>
-        </div>
 
-        {/* Skills */}
-        <div className="space-y-6">
-          <SectionHeading label="المهارات أو الأدوات التي تتقنها" required />
-
-          <div className="rounded-2xl bg-card/30 p-6 sm:p-8">
+          <div className="grid gap-2">
+            <Label htmlFor="skills" className={REQUIRED_MARK}>
+              المهارات أو الأدوات التي تتقنها
+            </Label>
             <TagInput
+              id="skills"
               tags={skills}
               onTagsChange={setSkills}
               placeholder="تصميم جرافيك، مونتاج فيديو..."
@@ -255,75 +243,100 @@ export function JoinForm({ userData }: { userData?: UserData }) {
               maxLength={30}
             />
           </div>
-        </div>
+        </FormSection>
 
-        {/* About */}
-        <div className="space-y-6">
-          <SectionHeading label="نبذة مختصرة عنك، شغفك، هواياتك؟" required />
-
-          <div className="rounded-2xl bg-card/30 p-6 sm:p-8">
+        <FormSection
+          titleAs="h2"
+          icon={<MessageSquareText />}
+          title="نبذة عنك ووقتك"
+          className="space-y-5 sm:p-6"
+        >
+          <div className="grid gap-2">
+            <Label htmlFor="about" className={REQUIRED_MARK}>
+              نبذة مختصرة عنك، شغفك، هواياتك؟
+            </Label>
             <Textarea
+              id="about"
               value={about}
               maxLength={250}
               onChange={(e) => setAbout(e.target.value)}
-              className="min-h-[150px] resize-none bg-background"
+              className="min-h-32 resize-none bg-background leading-7"
               placeholder="أحب التصميم والإبداع، أتطلع إلى تطوير مهاراتي في تجربة المستخدم..."
+              aria-describedby="about-hint"
             />
-            <p className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-              <span>شاركنا نبذة قصيرة عنك، ما يثير شغفك، وطموحاتك المستقبلية.</span>
-              <span>{about.length}/250</span>
+            <p
+              id="about-hint"
+              className="flex items-start justify-between gap-4 text-xs text-muted-foreground"
+            >
+              <span>
+                شاركنا نبذة قصيرة عنك، ما يثير شغفك، وطموحاتك المستقبلية.
+              </span>
+              <span dir="ltr" className="shrink-0 tabular-nums">
+                {about.length}/250
+              </span>
             </p>
           </div>
-        </div>
 
-        {/* Time Availability */}
-        <div className="space-y-6">
-          <SectionHeading label="الوقت الذي يمكنك تخصيصه أسبوعيًا؟" required />
-
-          <div className="rounded-2xl bg-card/30 p-6 sm:p-8">
-            <RadioGroup value={availability} onValueChange={setavailability}>
-              {(
-                [
-                  { value: "less-3", label: "أقل من 3 ساعات" },
-                  { value: "3-5", label: "من 3 إلى 5 ساعات" },
-                  { value: "more-5", label: "أكثر من 5 ساعات" },
-                ] as const
-              ).map((option) => (
-                <label
-                  key={option.value}
-                  htmlFor={option.value}
-                  className="flex cursor-pointer items-center justify-end gap-3 rounded-xl p-3 transition-colors hover:bg-accent/50"
-                >
-                  <span className="text-sm text-foreground">{option.label}</span>
-                  <RadioGroupItem value={option.value} id={option.value} />
-                </label>
-              ))}
+          <div className="grid gap-2">
+            <Label id="availability-label" className={REQUIRED_MARK}>
+              الوقت الذي يمكنك تخصيصه أسبوعيًا؟
+            </Label>
+            <RadioGroup
+              dir="rtl"
+              value={availability}
+              onValueChange={setavailability}
+              aria-labelledby="availability-label"
+              className="gap-2.5 sm:grid-cols-3"
+            >
+              {Object.entries(SUBMISSION_AVAILABILITY_LABELS).map(
+                ([value, label]) => (
+                  <label
+                    key={value}
+                    htmlFor={value}
+                    className={cn(
+                      "flex cursor-pointer items-center gap-2.5 rounded-xl border px-3 py-3 text-sm transition-colors",
+                      availability === value
+                        ? "border-primary/60 bg-primary/8 text-foreground"
+                        : "border-border bg-background text-foreground/80 hover:border-primary/30 hover:bg-muted/40",
+                    )}
+                  >
+                    <RadioGroupItem
+                      value={value}
+                      id={value}
+                      className="shrink-0"
+                    />
+                    {label}
+                  </label>
+                ),
+              )}
             </RadioGroup>
           </div>
-        </div>
 
-        {/* Additional Notes */}
-        <div className="space-y-6">
-          <SectionHeading label="ملاحظات إضافية أو اقتراحات" />
-
-          <div className="rounded-2xl bg-card/30 p-6 sm:p-8">
+          <div className="grid gap-2">
+            <Label htmlFor="notes">ملاحظات إضافية أو اقتراحات</Label>
             <Textarea
+              id="notes"
               value={notes}
               maxLength={250}
               onChange={(e) => setNotes(e.target.value)}
-              className="min-h-[150px] resize-none bg-background"
+              className="min-h-32 resize-none bg-background leading-7"
               placeholder="شاركنا ملاحظاتك أو أي أفكار قد تساعدنا في تحسين تجربتك..."
+              aria-describedby="notes-hint"
             />
-            <p className="mt-3 flex items-center justify-between text-xs text-muted-foreground">
-              <span>اختياري: يمكنك إضافة أي معلومات إضافية تراها مهمة</span>
-              <span>{notes.length}/250</span>
+            <p
+              id="notes-hint"
+              className="flex items-start justify-between gap-4 text-xs text-muted-foreground"
+            >
+              <span>اختياري: يمكنك إضافة أي معلومات إضافية تراها مهمة.</span>
+              <span dir="ltr" className="shrink-0 tabular-nums">
+                {notes.length}/250
+              </span>
             </p>
           </div>
-        </div>
+        </FormSection>
 
-        {/* Footer */}
-        <div className="flex flex-col items-center gap-6">
-          <p className="max-w-md text-center text-sm leading-relaxed text-muted-foreground">
+        <div className="flex flex-col items-center gap-6 pt-4">
+          <p className="max-w-md text-center text-sm leading-7 text-muted-foreground">
             جميع المعلومات التي تقدمها سرية، وتُستخدم فقط لأغراض تقييم الانضمام،
             ولن تتم مشاركتها مع أي طرف ثالث.
           </p>

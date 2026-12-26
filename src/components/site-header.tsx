@@ -73,7 +73,7 @@ export function SiteHeader({
     <header className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/80 backdrop-blur-sm">
       <div className="mx-auto flex w-full max-w-7xl items-center gap-4 px-4 py-4">
         <div className="shrink-0">
-          <Link href="/" onClick={() => setMobileMenu(false)}>
+          <Link href="/" aria-label="الرئيسية" onClick={() => setMobileMenu(false)}>
             <Logo className="size-10" />
           </Link>
         </div>
@@ -105,10 +105,11 @@ export function SiteHeader({
 
           <button
             type="button"
-            className="flex size-10 items-center justify-center rounded-md text-foreground transition-colors hover:bg-muted lg:hidden"
+            className="flex size-10 items-center justify-center rounded-lg text-foreground transition-colors hover:bg-muted lg:hidden"
             aria-expanded={mobileOpen}
             aria-controls="mobile-menu"
             aria-label={mobileOpen ? "إغلاق القائمة" : "فتح القائمة"}
+            title={mobileOpen ? "إغلاق القائمة" : "فتح القائمة"}
             onClick={() => setMobileMenu(!mobileOpen)}
           >
             {mobileOpen ? <X className="size-6" /> : <Menu className="size-6" />}
@@ -119,7 +120,7 @@ export function SiteHeader({
       {mobileOpen && (
         <>
           <div
-            className="fixed inset-0 top-[73px] z-40 bg-foreground/20 backdrop-blur-[2px] lg:hidden"
+            className="fixed inset-x-0 top-[73px] z-40 h-dvh bg-foreground/20 backdrop-blur-[2px] lg:hidden"
             aria-hidden
             onClick={() => setMobileMenu(false)}
           />
@@ -134,7 +135,7 @@ export function SiteHeader({
                     key={link.href}
                     href={link.href}
                     onClick={() => setMobileMenu(false)}
-                    className="rounded-md px-3 py-3 text-base text-foreground transition-colors hover:bg-muted hover:text-primary"
+                    className="rounded-lg px-3 py-3 text-base text-foreground transition-colors hover:bg-muted hover:text-primary"
                   >
                     {link.label}
                   </Link>

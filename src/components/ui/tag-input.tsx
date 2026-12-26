@@ -5,6 +5,7 @@ import { useState, KeyboardEvent } from "react"
 import { cn } from "@/lib/utils"
 
 interface TagInputProps {
+  id?: string
   tags: string[]
   onTagsChange: (tags: string[]) => void
   placeholder?: string
@@ -14,6 +15,7 @@ interface TagInputProps {
 }
 
 export function TagInput({
+  id,
   tags,
   onTagsChange,
   placeholder = "أضف مهارة...",
@@ -56,7 +58,7 @@ export function TagInput({
 
   return (
     <div className={cn("w-full", className)}>
-      <div className="min-h-[42px] w-full rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus-within:ring-2 focus-within:ring-ring focus-within:ring-offset-2">
+      <div className="min-h-10 w-full rounded-md border border-input bg-background px-3 py-2 text-base shadow-sm focus-within:ring-1 focus-within:ring-ring md:text-sm">
         <div className="flex flex-wrap gap-2">
           {tags.map((tag, index) => (
             <span
@@ -69,6 +71,7 @@ export function TagInput({
                 onClick={() => removeTag(index)}
                 className="inline-flex items-center justify-center rounded-sm hover:bg-primary/30 transition-colors"
                 aria-label={`إزالة ${tag}`}
+                title={`إزالة ${tag}`}
               >
                 <X className="h-3 w-3" />
               </button>
@@ -76,13 +79,14 @@ export function TagInput({
           ))}
           {tags.length < maxTags && (
             <input
+              id={id}
               type="text"
               value={inputValue}
               onChange={(e) => setInputValue(e.target.value.slice(0, maxLength))}
               onKeyDown={handleKeyDown}
               onBlur={handleBlur}
               placeholder={tags.length === 0 ? placeholder : ""}
-              className="flex-1 min-w-[120px] outline-none bg-transparent text-right placeholder:text-muted-foreground"
+              className="flex-1 min-w-[120px] outline-none bg-transparent text-start placeholder:text-muted-foreground"
             />
           )}
         </div>
@@ -92,7 +96,7 @@ export function TagInput({
           اضغط Enter لإضافة مهارة
         </p>
         <p className="text-xs text-muted-foreground">
-          {maxTags}/{tags.length} مهارات
+          <bdi dir="ltr" className="tabular-nums">{tags.length}/{maxTags}</bdi> مهارات
         </p>
       </div>
     </div>

@@ -20,7 +20,7 @@ export async function Footer() {
     <footer className="mt-auto border-t border-border bg-background py-12">
       <div className="mx-auto w-full max-w-7xl px-4">
         <div className="mb-8 flex justify-center">
-          <Link href="/">
+          <Link href="/" aria-label="الرئيسية">
             <Logo className="size-12" />
           </Link>
         </div>
@@ -84,6 +84,7 @@ export async function Footer() {
                   rel="noopener noreferrer"
                   className="text-muted-foreground transition-colors hover:text-primary"
                   aria-label={title}
+                  title={title}
                 >
                   <SocialIcon label={social.label} title={title} />
                 </Link>

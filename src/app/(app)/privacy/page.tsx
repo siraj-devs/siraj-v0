@@ -50,7 +50,7 @@ export default function PrivacyPage() {
   return (
     <article className="mx-auto w-full max-w-2xl py-12 md:py-16">
       <header className="space-y-3">
-        <h1 className="font-kufam text-3xl font-semibold text-foreground md:text-4xl">
+        <h1 className="font-kufam text-3xl font-semibold tracking-tight text-foreground md:text-4xl">
           سياسة الخصوصية
         </h1>
         <p className="leading-8 text-muted-foreground">
@@ -65,7 +65,7 @@ export default function PrivacyPage() {
       <div className="mt-10 space-y-10">
         {SECTIONS.map((section) => (
           <section key={section.title} className="space-y-3">
-            <h2 className="font-kufam text-xl text-foreground">
+            <h2 className="font-kufam text-xl font-medium text-foreground">
               {section.title}
             </h2>
             {section.items && (

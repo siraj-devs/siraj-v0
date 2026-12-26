@@ -15,8 +15,9 @@ export default async function CoursesPage() {
   return (
     <div className="flex flex-col gap-10 py-10 pb-16 md:gap-14 md:py-14">
       <DecorativeLines
+        as="h1"
         eyebrow="الدورات"
-        title="إبدأ رحلتك التعلمية مع سراج"
+        title="إبدأ رحلتك التعليمية مع سراج"
         description="تصفّح الدورات المنشورة، واكتشف تفاصيلها ومحتواها، واختر ما يناسب اهتماماتك وتطلعاتك."
       />
       <CoursesCatalog courses={courses} enrollments={enrollments} />

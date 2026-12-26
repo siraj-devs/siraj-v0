@@ -1,9 +1,9 @@
 export const SUBMISSION_TEAM_LABELS: Record<string, string> = {
-  design: "🎨 فريق التصميم",
-  evenings: "🌙 فريق الأمسيات",
-  activities: "📅 فريق الأنشطة والفعاليات",
-  development: "💻 فريق التطوير",
-  undecided: "🤔 لست متأكداً من الفريق",
+  design: "فريق التصميم",
+  evenings: "فريق الأمسيات",
+  activities: "فريق الأنشطة والفعاليات",
+  development: "فريق التطوير",
+  undecided: "لست متأكداً من الفريق",
 };
 
 export const SUBMISSION_AVAILABILITY_LABELS: Record<string, string> = {

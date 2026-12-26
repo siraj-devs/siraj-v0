@@ -14,7 +14,7 @@ Siraj is a student club platform with a spiritual purpose, and the interface rea
 The UI is **Arabic and right-to-left** (`<html lang="ar" dir="rtl">`). Three typefaces have distinct jobs:
 - **Kufam** is the display voice: headings, titles, stat numbers.
 - **Tajawal** is the body voice: everything else.
-- **Amiri** is reserved for Quranic verses.
+- **Amiri** is reserved for sacred text: Quranic verses, hadith and the basmala.
 
 Shapes are **generously rounded**. Hero blocks, cards and dialogs sit at 16–24px corners, chips are full pills, and the marketing activity cards use an **arch** silhouette (`rounded-t-[6rem]`), a nod to Islamic architecture. Eight-point rosette stars (`Rosette`, the gold star tile in `Activities.tsx`) are the decorative motif.
 
@@ -105,7 +105,7 @@ The `.dark` block in `globals.css` holds **unmodified shadcn defaults**: primary
 |---|---|---|---|
 | **Tajawal** | `font-tajawal` (set on `<body>`) | 200, 300, 400, 500, 700 | All body and UI text (default, no class needed) |
 | **Kufam** | `font-kufam` | 400–900 | Headings, dialog/section titles, stat numbers, card titles |
-| **Amiri** | `font-amiri` | 400, 700 | Quranic verses and citations only |
+| **Amiri** | `font-amiri` | 400, 700 | Quranic verses, hadith, the basmala and their citations only |
 
 Fonts load from Google Fonts in `src/app/layout.tsx`.
 
@@ -113,7 +113,7 @@ Fonts load from Google Fonts in `src/app/layout.tsx`.
 | Role | Classes |
 |---|---|
 | Page hero H1 (dashboard) | `font-kufam text-3xl md:text-4xl font-semibold tracking-tight` |
-| Section H2 (marketing) | `font-kufam text-3xl md:text-4xl font-bold` |
+| Public page H1 and section H2 (marketing) | `font-kufam text-3xl md:text-4xl font-semibold tracking-tight` (`DecorativeLines`, `PageMessage`) |
 | Dialog title | `font-kufam text-2xl font-semibold` |
 | Card title | `font-kufam text-xl font-medium leading-8` (marketing cards up to `md:text-2xl`) |
 | Form-section title | `font-kufam text-base leading-tight` |
@@ -163,7 +163,7 @@ Close / kebab buttons: `rounded-lg p-1.5 text-muted-foreground hover:bg-muted ho
 ### Cards
 - **Base `Card`**: `rounded-xl border bg-card shadow`, with `p-6` header, content and footer.
 - **Content card (catalog / grid)**: `rounded-3xl border border-border/70 bg-background/80 p-3`, resting shadow `shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)]`. On hover: `-translate-y-1 border-primary/35` plus the gold glow `shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)]`, `duration-300`. The image inside is `aspect-video rounded-2xl`, scales to `105` on hover, and falls back to a `from-primary/5` gradient with a faded rosette. Corner status chip at `end-3 top-3`.
-- **Arch card (marketing)**: `rounded-t-[6rem] rounded-b-2xl border-border/70 bg-background/60 px-6 pt-16 pb-10`, centered. Gold rosette icon tile on top, same hover lift.
+- **Arch card (marketing)**: `rounded-t-[6rem] rounded-b-2xl border-border/70 bg-background/60 px-6 pt-16 pb-10`, centered. Gold rosette icon tile on top (`fill-primary`, icon in `primary-foreground`), same hover lift. The home page has four, in one row from `xl` and two by two from `sm`, so none is left alone on a row.
 - **Form section** (`FormSection`): `rounded-2xl border border-border/70 bg-muted/15 p-4 sm:p-5`, with a `size-9 rounded-xl bg-primary/10 text-primary` icon tile before the title.
 - **Notice**: `rounded-xl border border-{tone}-200 bg-{tone}-50 px-4 py-3 text-sm text-{tone}-900`, leading icon `size-4`, `role="status"`.
 
@@ -215,6 +215,9 @@ Use the shared `EmptyState` (`src/components/empty-state.tsx`) for every list, g
 - Copy, in Arabic: say what will appear here and how, e.g. "تظهر هنا فور إضافة مهام لدفعتك." ("They'll appear here as soon as tasks are added to your class."). Distinguish "nothing yet" ("لا دورات بعد") from "no results for these filters" ("لا نتائج"), and give the latter a "مسح الفلاتر" (clear filters) action that resets the search and every filter.
 - Inside a dialog or a small panel, a one-line note is enough: `rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground`.
 
+### Message pages
+A public page that is only a short message and a next step (log in, 404, "request sent", maintenance) uses `PageMessage` (`src/components/page-message.tsx`): a faded rosette or a picture, the H1, one short description, then the action. Don't build another centered block for these.
+
 ### Loading
 `Skeleton`: `animate-pulse rounded-md bg-muted`. Route-level `loading.tsx` files (e.g. `portal/tasks/loading.tsx`) render skeletons shaped like the final layout. **(suggested)** Match the skeleton radius to the component it stands in for (`rounded-3xl` for cards, `rounded-2xl` for the header).
 
@@ -225,7 +228,7 @@ Use the shared `EmptyState` (`src/components/empty-state.tsx`) for every list, g
 - **Toasts**: sonner, `top-center`, `richColors`, `closeButton`, 4s. Neutral toasts take their colors from the tokens through sonner's `--normal-*` variables in `toast-provider.tsx`. Don't set colors in `toastOptions.style`: it overrides the `richColors` success and error tones.
 
 ### Navigation
-- **Site header**: `fixed top-0 h-[73px] border-b bg-background/80 backdrop-blur-sm`, `max-w-7xl` row: logo `size-10`, centered links (`gap-8 text-base hover:text-primary`, `lg+`), and the user menu or a secondary log-in button. Below `lg`, a hamburger opens a full-width panel with a `bg-foreground/20` scrim.
+- **Site header**: `fixed top-0 h-[73px] border-b bg-background/80 backdrop-blur-sm`, `max-w-7xl` row: logo `size-10`, centered links (`gap-8 text-base hover:text-primary`, `lg+`), and the user menu (`w-56 rounded-2xl`, scrolls when taller than the screen, closed by Escape) or a secondary log-in button. Below `lg`, a hamburger opens a full-width panel with a `bg-foreground/20` scrim.
 - **Footer**: white, `border-t py-12`, centered logo, link row, social icons (`text-muted-foreground hover:text-primary`), `text-xs` meta line.
 - There is **no dashboard sidebar**. The `--sidebar-*` tokens exist but are unused. Dashboard sections are reached from the user menu.
 
@@ -238,7 +241,7 @@ Use the shared `EmptyState` (`src/components/empty-state.tsx`) for every list, g
 - `fade-up` keyframe (opacity plus `translateY(1rem)`): hero items stagger 0.6–0.8s; dialogs and popovers 0.18–0.25s.
 - Hover lift: `transition-all duration-300 hover:-translate-y-1`. Image zoom: `duration-500 group-hover:scale-105`.
 - Everything else: `transition-colors`.
-- **(suggested)** Wrap entrance animations and hover lifts in `motion-safe:`.
+- Public pages wrap entrance animations and hover lifts in `motion-safe:`. **(suggested)** Do the same in the dashboard when you touch it.
 
 ---
 
@@ -277,7 +280,7 @@ Translucent surfaces: the header uses `bg-background/80 backdrop-blur-sm`; cards
 ### Do
 - Use `bg-primary text-primary-foreground` for primary actions: gold with dark brown text.
 - Keep **one** primary button per view or dialog. Everything else is outline, ghost or secondary. On a page with several "add" buttons, only the main one is gold (on the course page: "درس جديد").
-- Use Kufam for every heading and title, Tajawal for body, and Amiri only for verses.
+- Use Kufam for every heading and title, Tajawal for body, and Amiri only for verses and hadith.
 - Build every dashboard page from `DashboardHeader` → `DashboardToolbar` → list/grid + `ListRowActions` → `FormDialog` + `FormSection`.
 - Tint with primary opacity steps (`/5`, `/8`, `/10`, `/15`, `/25`, `/40`) instead of inventing new colors.
 - Use the six status tones through `StatusBadge` / `BADGE_TONE_CLASSES`.
@@ -334,7 +337,7 @@ Tailwind default breakpoints. Most adaptations happen at `sm` (640px) and `md` (
 - Status: `StatusBadge tone="emerald|amber|violet|sky|rose|slate"`.
 
 ### Reuse before you build
-`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `EmptyState`, `LayoutToggle`, `ConfirmDeleteModal` (`@/components/*`).
+`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `EmptyState`, `PageMessage`, `LayoutToggle`, `ConfirmDeleteModal` (`@/components/*`).
 
 ### Example prompts
 - *New dashboard manager:* "Build `/dashboard/<x>` like `members-manager.tsx`: a `DashboardHeader` with Arabic eyebrow, title and description, a gold primary 'إضافة' (add) button, and 3 stat tiles that act as filters. Then a `DashboardToolbar` with search, filter groups using status tones, and a list/grid toggle. Rows show a Kufam title, a `text-sm text-muted-foreground` meta line, a `StatusBadge`, and `ListRowActions` (edit / delete). Create and edit go through a `FormDialog` with `FormSection` groups."
