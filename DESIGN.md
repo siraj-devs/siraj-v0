@@ -192,7 +192,7 @@ There are two components, with different jobs:
 - `ui/badge.tsx`: `rounded-md border px-2 py-0.5 text-xs`, variants `default | outline | muted | success | warning | info`.
 - `dashboard/status-badge.tsx` (`StatusBadge`, `PublishBadge`): `rounded-full ring-1 ring-inset` pastel pills with an optional icon, sizes `sm | md`, and `iconOnly`.
 
-`StatusBadge` (pill + ring + tone) is the status chip; it matches the filter chips. Phone verification has its own wrapper, `PhoneStatusBadge`. Use `ui/badge` only for small neutral metadata tags (counts, "جديد" (new), the login provider with its brand icon). Don't create a third style.
+`StatusBadge` (pill + ring + tone) is the status chip; it matches the filter chips. Phone verification has its own wrapper, `PhoneStatusBadge`; priorities use `PriorityBadge` / `PriorityIcon` (`dashboard/priority-badge.tsx`), and club task states `ClubTaskStatusBadge` and `ClubTaskDue`. Use `ui/badge` only for small neutral metadata tags (counts, "جديد" (new), the login provider with its brand icon). Don't create a third style.
 
 ### Tables
 Standard table (see `games/game-sessions.tsx` and `courses/class-tasks-panel.tsx`):
@@ -233,7 +233,7 @@ A public page that is only a short message and a next step (log in, 404, "reques
 - There is **no dashboard sidebar**. The `--sidebar-*` tokens exist but are unused. Dashboard sections are reached from the user menu.
 
 ### Icons
-- Club teams have fixed icons: use `TeamIcon` (`src/components/team-icon.tsx`) beside a team name, never an emoji.
+- Teams on the join form have fixed icons: `TeamIcon` (`src/components/team-icon.tsx`). Club teams from `/dashboard/teams` carry their own icon and tone: `TeamTile` and `TeamChip` (`src/components/teams/team-mark.tsx`). Never an emoji.
 - **Brand marks** (`member-brand-icons.tsx`: 42, Discord, Google) keep their own colors wherever they appear. Their hex values live in that file only.
 - **Lucide** is the default in app and dashboard UI: `size-4` in buttons, `size-3`–`3.5` in chips, `size-5` for close and kebab.
 - **Phosphor** (`@phosphor-icons/react/ssr`, `weight="fill"`) is used for marketing illustrations (activity tiles).
@@ -339,7 +339,7 @@ Tailwind default breakpoints. Most adaptations happen at `sm` (640px) and `md` (
 - Status: `StatusBadge tone="emerald|amber|violet|sky|rose|slate"`.
 
 ### Reuse before you build
-`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `EmptyState`, `PageMessage`, `LayoutToggle`, `ConfirmDeleteModal` (`@/components/*`).
+`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `EmptyState`, `PageMessage`, `LayoutToggle`, `ConfirmDeleteModal` (`@/components/*`); `PeoplePicker`, `PersonAvatar`, `AvatarStack` (`@/components/teams/*`) to choose and show members.
 
 ### Example prompts
 - *New dashboard manager:* "Build `/dashboard/<x>` like `members-manager.tsx`: a `DashboardHeader` with Arabic eyebrow, title and description, a gold primary 'إضافة' (add) button, and 3 stat tiles that act as filters. Then a `DashboardToolbar` with search, filter groups using status tones, and a list/grid toggle. Rows show a Kufam title, a `text-sm text-muted-foreground` meta line, a `StatusBadge`, and `ListRowActions` (edit / delete). Create and edit go through a `FormDialog` with `FormSection` groups."
