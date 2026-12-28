@@ -1,3 +1,4 @@
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import {
   addCalendarDays,
@@ -313,19 +314,25 @@ export async function getTaskCompletionsBetween(
     return { completions: [], unavailable: false };
   }
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("task_completions")
-    .select("task_id, student_id, occurrence_date")
-    .in("task_id", [...taskIds])
-    .gte("occurrence_date", from)
-    .lte("occurrence_date", to);
+  const { data, error } = await fetchAllRows((first, last) =>
+    supabase
+      .from("task_completions")
+      .select("task_id, student_id, occurrence_date")
+      .in("task_id", [...taskIds])
+      .gte("occurrence_date", from)
+      .lte("occurrence_date", to)
+      .order("task_id")
+      .order("student_id")
+      .order("occurrence_date")
+      .range(first, last),
+  );
 
   if (error) {
     console.error("Error fetching class task completions:", error);
     return { completions: [], unavailable: true };
   }
   return {
-    completions: (data ?? []).map((row) =>
+    completions: data.map((row) =>
       mapCompletion(row as Record<string, unknown>),
     ),
     unavailable: false,

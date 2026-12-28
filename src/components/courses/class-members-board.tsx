@@ -107,8 +107,8 @@ export function ClassMembersBoard({
   const [query, setQuery] = useState("");
   const [roleFilter, setRoleFilter] = useState<EnrollmentClassRole[]>([]);
   const [stateFilter, setStateFilter] = useState<LearningState[]>([]);
-  const [sort, setSort] = useState<ParticipantSortKey>("name");
-  const [dir, setDir] = useState<SortDir>(DEFAULT_SORT_DIR.name);
+  const [sort, setSort] = useState<ParticipantSortKey>("progress");
+  const [dir, setDir] = useState<SortDir>(DEFAULT_SORT_DIR.progress);
   const [openId, setOpenId] = useState<number | null>(null);
   const [whatsappFilter, setWhatsappFilter] = useState<
     EnrollmentWhatsappStatus[]
@@ -122,7 +122,6 @@ export function ClassMembersBoard({
     return {
       participant: enrolled.filter((m) => m.classRole === "participant").length,
       supervisor: enrolled.filter((m) => m.classRole === "supervisor").length,
-      dropped: board.members.length - enrolled.length,
     };
   }, [board.members]);
 
@@ -202,7 +201,7 @@ export function ClassMembersBoard({
             )}
           </div>
         }
-        description={`تقدّم ملتحقي دفعتك في الدروس والمهام منذ بداية التعلم في ${startsOn}. افتح أي ملتحق لترى مساره في الدروس.`}
+        description={`تقدّم ملتحقي دفعتك في الدروس والمهام منذ بداية التعلم في ${startsOn}. افتح مسار التعلم لأي ملتحق لترى دروسه ومهامه.`}
         action={
           learningHref ? (
             <Link
@@ -227,13 +226,8 @@ export function ClassMembersBoard({
             value: counts.supervisor,
             icon: <ShieldCheck className="size-3.5" />,
           },
-          {
-            key: "dropped",
-            label: "المنسحبون",
-            value: counts.dropped,
-            icon: <UserRoundX className="size-3.5" />,
-          },
         ]}
+        statsClassName="grid-cols-2"
       />
 
       <section aria-label="الملتحقون" className="min-w-0 space-y-4">
@@ -373,6 +367,7 @@ export function ClassMembersBoard({
         <LessonJourneyDialog
           name={journeyMember.name}
           steps={journeyMember.journey}
+          tasks={journeyMember.taskSteps}
           onClose={() => setOpenId(null)}
         />
       )}
@@ -505,7 +500,7 @@ function MemberItem({
           : []),
         {
           key: "journey",
-          label: "مسار الدروس",
+          label: "مسار التعلم",
           icon: <Route className="size-3.5" />,
           onClick: onOpenJourney,
         },

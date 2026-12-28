@@ -33,6 +33,7 @@ import { getMemberForSession } from "@/lib/members";
 import type { ContentCompletionRow } from "@/lib/lesson-journey";
 import { isMemberGender } from "@/lib/profile-fields";
 import { getSession } from "@/lib/session";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
 function mapContent(row: {
@@ -996,12 +997,16 @@ export async function getContentCompletionRowsByEnrollment(
   const enrollmentIds = (enrollments ?? []).map((row) => row.id as number);
   if (enrollmentIds.length === 0) return {};
 
-  const { data, error } = await supabase
-    .from("content_completions")
-    .select(
-      "enrollment_id, content_id, completed, completed_at, exam_score, exam_graded_at",
-    )
-    .in("enrollment_id", enrollmentIds);
+  const { data, error } = await fetchAllRows((from, to) =>
+    supabase
+      .from("content_completions")
+      .select(
+        "enrollment_id, content_id, completed, completed_at, exam_score, exam_graded_at",
+      )
+      .in("enrollment_id", enrollmentIds)
+      .order("id")
+      .range(from, to),
+  );
 
   if (error) {
     console.error("Error fetching course completions:", error);

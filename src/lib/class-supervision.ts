@@ -10,13 +10,16 @@ import {
   type JourneyStep,
 } from "@/lib/lesson-journey";
 import type { MemberGender } from "@/lib/profile-fields";
+import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 import { casablancaDate, parseDateOnly } from "@/lib/tasks/dates";
+import { buildTaskSteps, type TaskStep } from "@/lib/tasks/journey";
 import { taskProgressByStudent, type TaskProgress } from "@/lib/tasks/progress";
 import {
   getActiveClassTasks,
   getTaskCompletionsBetween,
 } from "@/lib/tasks/queries";
+import { occurrenceKey } from "@/lib/tasks/types";
 
 export type SupervisedMember = {
   enrollmentId: number;
@@ -36,6 +39,8 @@ export type SupervisedMember = {
   /** Every class lesson in order, with this member's state. */
   journey: JourneyStep[];
   tasks: TaskProgress;
+  /** Every active class task, with this member's state. */
+  taskSteps: TaskStep[];
 };
 
 export type ClassSupervisionBoard = {
@@ -95,6 +100,12 @@ export async function getClassSupervisionBoard({
     from,
     today,
   );
+  const completedKeys = new Map<number, Set<string>>();
+  for (const row of completions) {
+    const keys = completedKeys.get(row.student_id) ?? new Set<string>();
+    keys.add(occurrenceKey(row.task_id, row.occurrence_date));
+    completedKeys.set(row.student_id, keys);
+  }
 
   return {
     members: classEnrollments.map((item) => {
@@ -120,6 +131,14 @@ export async function getClassSupervisionBoard({
         },
         journey,
         tasks: taskProgress.get(item.member.id) ?? { done: 0, due: 0 },
+        taskSteps: buildTaskSteps(
+          tasks,
+          unavailable
+            ? null
+            : (completedKeys.get(item.member.id) ?? new Set<string>()),
+          from,
+          today,
+        ),
       };
     }),
     lessonCount: contents.length,
@@ -137,20 +156,24 @@ async function getContentCompletionRows(
   if (enrollmentIds.length === 0 || contentIds.length === 0) return map;
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("content_completions")
-    .select(
-      "enrollment_id, content_id, completed, completed_at, exam_score, exam_graded_at",
-    )
-    .in("enrollment_id", enrollmentIds)
-    .in("content_id", contentIds);
+  const { data, error } = await fetchAllRows((from, to) =>
+    supabase
+      .from("content_completions")
+      .select(
+        "enrollment_id, content_id, completed, completed_at, exam_score, exam_graded_at",
+      )
+      .in("enrollment_id", enrollmentIds)
+      .in("content_id", contentIds)
+      .order("id")
+      .range(from, to),
+  );
 
   if (error) {
     console.error("Error fetching class lesson completions:", error);
     return map;
   }
 
-  for (const row of data ?? []) {
+  for (const row of data) {
     const enrollmentId = row.enrollment_id as number;
     const list = map.get(enrollmentId) ?? [];
     list.push({
