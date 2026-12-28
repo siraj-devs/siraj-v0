@@ -8,14 +8,10 @@ import {
   type ListEntry,
   type ListEntryNote,
 } from "@/app/actions/lists";
-import {
-  LIST_ENTRY_PRIORITIES,
-  LIST_ENTRY_PRIORITY_LABELS,
-  type ListEntryPriority,
-} from "@/lib/list-entry";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import { FormDialog } from "@/components/dashboard/form-dialog";
+import { FormSection } from "@/components/dashboard/form-section";
 import {
   StatusBadge,
   type BadgeTone,
@@ -23,6 +19,12 @@ import {
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  LIST_ENTRY_PRIORITIES,
+  LIST_ENTRY_PRIORITY_LABELS,
+  noteCountLabel,
+  type ListEntryPriority,
+} from "@/lib/list-entry";
 import { campusLabelAr } from "@/lib/network-labels";
 import { cn } from "@/lib/utils";
 import {
@@ -71,6 +73,19 @@ function formatNoteTime(iso: string) {
   });
 }
 
+/** The mark of a priority, the same in badges, filters and stats. */
+export function PriorityIcon({
+  priority,
+  className,
+}: {
+  priority: ListEntryPriority;
+  className?: string;
+}) {
+  if (priority === "none") return <Flag className={className} aria-hidden />;
+  const Icon = PRIORITY_ICON[priority];
+  return <Icon className={className} weight="fill" aria-hidden />;
+}
+
 export function PriorityBadge({
   priority,
   size = "md",
@@ -79,12 +94,11 @@ export function PriorityBadge({
   size?: "sm" | "md";
 }) {
   if (priority === "none") return null;
-  const Icon = PRIORITY_ICON[priority];
   const iconSize = size === "sm" ? "size-3" : "size-3.5";
   return (
     <StatusBadge
       tone={PRIORITY_TONE[priority]}
-      icon={<Icon className={iconSize} weight="fill" />}
+      icon={<PriorityIcon priority={priority} className={iconSize} />}
       label={LIST_ENTRY_PRIORITY_LABELS[priority]}
       size={size}
       iconOnly
@@ -105,7 +119,7 @@ export function NotesCountChip({
     <StatusBadge
       tone="slate"
       icon={<MessageSquare className={iconSize} />}
-      label={`${count} ملاحظة`}
+      label={noteCountLabel(count)}
       size={size}
     />
   );
@@ -268,15 +282,13 @@ export function ListEntryPanel({
         maxWidthClassName="max-w-lg"
       >
         {mode === "priority" ? (
-          <section className="space-y-3">
-            <div className="flex items-center gap-2">
-              <Flag className="size-4 text-primary" />
-              <h3 className="font-kufam text-base text-foreground">
-                الأولوية
-              </h3>
-            </div>
+          <FormSection
+            icon={<Flag />}
+            title="الأولوية"
+            hint={canManage ? "تُحفظ فور اختيارها." : undefined}
+          >
             {canManage ? (
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2">
                 {LIST_ENTRY_PRIORITIES.map((value) => {
                   const selected = priority === value;
                   return (
@@ -287,12 +299,16 @@ export function ListEntryPanel({
                       aria-pressed={selected}
                       onClick={() => onPriorityChange(value)}
                       className={cn(
-                        "rounded-xl border px-3 py-2 text-sm transition",
+                        "flex items-center justify-center gap-2 rounded-xl border px-3 py-2.5 text-sm transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none",
                         selected
                           ? PRIORITY_STYLES[value]
                           : "border-border bg-background text-muted-foreground hover:bg-muted/40",
                       )}
                     >
+                      <PriorityIcon
+                        priority={value}
+                        className="size-4 shrink-0"
+                      />
                       {LIST_ENTRY_PRIORITY_LABELS[value]}
                     </button>
                   );
@@ -305,19 +321,14 @@ export function ListEntryPanel({
                   : LIST_ENTRY_PRIORITY_LABELS[priority]}
               </p>
             )}
-          </section>
+          </FormSection>
         ) : (
-          <section className="space-y-3">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <MessageSquarePlus className="size-4 text-primary" />
-                <h3 className="font-kufam text-base text-foreground">
-                  الملاحظات
-                </h3>
-              </div>
-              <NotesCountChip count={entry.notes.length} size="sm" />
-            </div>
-
+          <FormSection
+            icon={<MessageSquare />}
+            title="الملاحظات"
+            hint="يراها كل من يطّلع على اللائحة."
+            aside={<NotesCountChip count={entry.notes.length} size="sm" />}
+          >
             {entry.notes.length === 0 ? (
               <p className="rounded-2xl border border-dashed border-border px-4 py-6 text-center text-sm text-muted-foreground">
                 لا ملاحظات بعد على هذا الحساب.
@@ -333,7 +344,7 @@ export function ListEntryPanel({
                   return (
                     <li
                       key={note.id}
-                      className="rounded-2xl border border-border/70 bg-muted/20 p-3"
+                      className="rounded-2xl border border-border/70 bg-background p-3"
                     >
                       <div className="mb-2 flex items-start justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-2">
@@ -370,7 +381,7 @@ export function ListEntryPanel({
                               <button
                                 type="button"
                                 aria-label="تعديل الملاحظة"
-                            title="تعديل الملاحظة"
+                                title="تعديل الملاحظة"
                                 className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-background hover:text-foreground"
                                 onClick={() => {
                                   setEditingNote(note);
@@ -384,7 +395,7 @@ export function ListEntryPanel({
                               <button
                                 type="button"
                                 aria-label="حذف الملاحظة"
-                            title="حذف الملاحظة"
+                                title="حذف الملاحظة"
                                 className="rounded-lg p-1.5 text-muted-foreground transition hover:bg-destructive/10 hover:text-destructive"
                                 onClick={() => setDeletingNote(note)}
                               >
@@ -400,6 +411,7 @@ export function ListEntryPanel({
                           <Textarea
                             value={editBody}
                             onChange={(e) => setEditBody(e.target.value)}
+                            aria-label="نص الملاحظة"
                             rows={3}
                             required
                             disabled={pending}
@@ -417,17 +429,13 @@ export function ListEntryPanel({
                             >
                               إلغاء
                             </Button>
-                            <Button
-                              type="submit"
-                              size="sm"
-                              disabled={pending}
-                            >
+                            <Button type="submit" size="sm" disabled={pending}>
                               {pending ? "جاري الحفظ…" : "حفظ"}
                             </Button>
                           </div>
                         </form>
                       ) : (
-                        <p className="whitespace-pre-wrap break-words text-sm leading-relaxed text-foreground">
+                        <p className="text-sm leading-7 break-words whitespace-pre-wrap text-foreground/85">
                           {note.body}
                         </p>
                       )}
@@ -446,6 +454,8 @@ export function ListEntryPanel({
                   value={noteBody}
                   onChange={(e) => setNoteBody(e.target.value)}
                   placeholder="أضف ملاحظة عن هذا الحساب…"
+                  aria-label="ملاحظة جديدة"
+                  className="bg-background"
                   rows={3}
                   required
                   disabled={pending}
@@ -463,7 +473,7 @@ export function ListEntryPanel({
                 </div>
               </form>
             )}
-          </section>
+          </FormSection>
         )}
       </FormDialog>
 

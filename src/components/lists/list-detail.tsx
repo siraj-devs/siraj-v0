@@ -8,39 +8,36 @@ import {
   type ListEntry,
   type ListProfileCard,
 } from "@/app/actions/lists";
-import {
-  LIST_ENTRY_PRIORITIES,
-  LIST_ENTRY_PRIORITY_LABELS,
-  type ListEntryPriority,
-} from "@/lib/list-entry";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { DashboardToolbar } from "@/components/dashboard/dashboard-toolbar";
-import { KebabMenu, type KebabMenuItem } from "@/components/dashboard/kebab-menu";
+import {
+  KebabMenu,
+  type KebabMenuItem,
+} from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
 import { matchesSelection } from "@/components/dashboard/search-filter-bar";
 import { EmptyState } from "@/components/empty-state";
+import type { ViewLayout } from "@/components/layout-toggle";
 import {
   ListEntryPanel,
   NotesCountChip,
   PriorityBadge,
+  PriorityIcon,
 } from "@/components/lists/list-entry-panel";
 import { ProfileResultModal } from "@/components/lists/profile-result-modal";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import type { ViewLayout } from "@/components/layout-toggle";
-import { campusLabelAr } from "@/lib/network-labels";
 import {
-  Calendar,
-  Flag,
-  MapPin,
-  Pencil,
-  Trash2,
-  Users,
-} from "lucide-react";
+  LIST_ENTRY_PRIORITIES,
+  LIST_ENTRY_PRIORITY_LABELS,
+  type ListEntryPriority,
+} from "@/lib/list-entry";
+import { campusLabelAr } from "@/lib/network-labels";
+import { Calendar, MapPin, Pencil, Search, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { FormEvent, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -136,6 +133,17 @@ export function ListDetail({
   const [priorities, setPriorities] = useState<string[]>([]);
   const [layout, setLayout] = useState<ViewLayout>("grid");
 
+  const priorityCounts = useMemo(() => {
+    const counts: Record<ListEntryPriority, number> = {
+      none: 0,
+      high: 0,
+      medium: 0,
+      low: 0,
+    };
+    for (const entry of entries) counts[entry.priority] += 1;
+    return counts;
+  }, [entries]);
+
   const selectedEntry =
     selected != null
       ? (entries.find((entry) => entry.id === selected.entry.id) ??
@@ -183,7 +191,8 @@ export function ListDetail({
         );
       })
       .sort((a, b) => {
-        const byPriority = PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
+        const byPriority =
+          PRIORITY_ORDER[a.priority] - PRIORITY_ORDER[b.priority];
         if (byPriority !== 0) return byPriority;
         return b.created_at.localeCompare(a.created_at);
       });
@@ -258,15 +267,32 @@ export function ListDetail({
       <DashboardHeader
         back={{ href: "/dashboard/lists", label: "اللوائح" }}
         title={list.name}
-        description="ابحث عن حساب 42، ثم أكّد إضافته إلى هذه اللائحة. يمكنك تعيين أولوية وإضافة ملاحظات تعاونية لكل حساب."
+        description="ابحث عن حساب 42 وأكّد إضافته، ثم رتّب الحسابات حسب الأولوية ودوّن ملاحظات الفريق."
+        stats={[
+          {
+            key: "all",
+            label: "الحسابات",
+            value: entries.length,
+            icon: <Users />,
+          },
+          ...(["high", "medium", "low"] as const).map((priority) => ({
+            key: priority,
+            label: `أولوية ${LIST_ENTRY_PRIORITY_LABELS[priority]}`,
+            value: priorityCounts[priority],
+            icon: <PriorityIcon priority={priority} />,
+          })),
+        ]}
+        statsClassName="grid-cols-2 sm:grid-cols-4"
+        activeStats={priorities.length === 0 ? ["all"] : priorities}
+        onStatClick={(key) => setPriorities(key === "all" ? [] : [key])}
       >
         {canManage && (
           <form
             onSubmit={onSearch}
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="flex max-w-xl flex-col gap-3 sm:flex-row sm:items-end"
           >
-            <div className="min-w-0 flex-1 space-y-2">
-              <Label htmlFor="list-login">حساب 42</Label>
+            <div className="grid min-w-0 flex-1 gap-2">
+              <Label htmlFor="list-login">أضف حساب 42</Label>
               <Input
                 id="list-login"
                 value={login}
@@ -279,6 +305,7 @@ export function ListDetail({
               />
             </div>
             <Button type="submit" disabled={pending}>
+              <Search />
               {pending ? "جاري البحث…" : "بحث"}
             </Button>
           </form>
@@ -311,7 +338,7 @@ export function ListDetail({
                     : priority === "low"
                       ? ("sky" as const)
                       : ("slate" as const),
-              icon: <Flag />,
+              icon: <PriorityIcon priority={priority} />,
             })),
           },
           {
@@ -347,14 +374,14 @@ export function ListDetail({
             {filtered.map((entry) => (
               <li
                 key={entry.id}
-                className={`relative flex flex-col gap-4 rounded-2xl border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 p-4 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
+                className={`relative flex flex-col gap-4 rounded-2xl border border-border/70 bg-background/80 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 sm:flex-row sm:items-center sm:justify-between sm:px-5 ${
                   openMenuId === entry.id ? "z-50" : "z-0"
                 }`}
               >
                 <button
                   type="button"
                   onClick={() => setSelected({ entry, mode: "notes" })}
-                  className="flex min-w-0 flex-1 items-center gap-4 text-start"
+                  className="flex min-w-0 flex-1 items-center gap-4 rounded-xl text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <EntryAvatar entry={entry} className="size-14" />
                   <div className="min-w-0 space-y-1.5">
@@ -395,7 +422,7 @@ export function ListDetail({
             {filtered.map((entry) => (
               <article
                 key={entry.id}
-                className={`group relative flex flex-col rounded-3xl border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 p-4 ${
+                className={`group relative flex flex-col rounded-3xl border border-border/70 bg-background/80 p-4 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1 ${
                   openMenuId === entry.id ? "z-50" : "z-0"
                 }`}
               >
@@ -417,7 +444,7 @@ export function ListDetail({
                 <button
                   type="button"
                   onClick={() => setSelected({ entry, mode: "notes" })}
-                  className="flex flex-1 flex-col items-center px-2 pt-4 pb-2 text-center"
+                  className="flex flex-1 flex-col items-center rounded-2xl px-2 pt-4 pb-2 text-center focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
                 >
                   <EntryAvatar entry={entry} className="mb-4 size-20" />
                   <div className="mb-1 flex flex-wrap items-center justify-center gap-2">
