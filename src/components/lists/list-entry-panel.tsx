@@ -12,10 +12,8 @@ import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
-import {
-  StatusBadge,
-  type BadgeTone,
-} from "@/components/dashboard/status-badge";
+import { PriorityIcon } from "@/components/dashboard/priority-badge";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -27,12 +25,6 @@ import {
 } from "@/lib/list-entry";
 import { campusLabelAr } from "@/lib/network-labels";
 import { cn } from "@/lib/utils";
-import {
-  SealIcon,
-  StarFourIcon,
-  StarIcon,
-  type Icon,
-} from "@phosphor-icons/react";
 import {
   Calendar,
   Flag,
@@ -47,18 +39,6 @@ import { useRouter } from "next/navigation";
 import { FormEvent, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 
-const PRIORITY_TONE: Record<Exclude<ListEntryPriority, "none">, BadgeTone> = {
-  high: "rose",
-  medium: "amber",
-  low: "sky",
-};
-
-const PRIORITY_ICON: Record<Exclude<ListEntryPriority, "none">, Icon> = {
-  high: SealIcon,
-  medium: StarIcon,
-  low: StarFourIcon,
-};
-
 const PRIORITY_STYLES: Record<ListEntryPriority, string> = {
   none: "border-border bg-muted/40 text-muted-foreground",
   high: "border-rose-500/30 bg-rose-500/10 text-rose-900",
@@ -71,39 +51,6 @@ function formatNoteTime(iso: string) {
     dateStyle: "medium",
     timeStyle: "short",
   });
-}
-
-/** The mark of a priority, the same in badges, filters and stats. */
-export function PriorityIcon({
-  priority,
-  className,
-}: {
-  priority: ListEntryPriority;
-  className?: string;
-}) {
-  if (priority === "none") return <Flag className={className} aria-hidden />;
-  const Icon = PRIORITY_ICON[priority];
-  return <Icon className={className} weight="fill" aria-hidden />;
-}
-
-export function PriorityBadge({
-  priority,
-  size = "md",
-}: {
-  priority: ListEntryPriority;
-  size?: "sm" | "md";
-}) {
-  if (priority === "none") return null;
-  const iconSize = size === "sm" ? "size-3" : "size-3.5";
-  return (
-    <StatusBadge
-      tone={PRIORITY_TONE[priority]}
-      icon={<PriorityIcon priority={priority} className={iconSize} />}
-      label={LIST_ENTRY_PRIORITY_LABELS[priority]}
-      size={size}
-      iconOnly
-    />
-  );
 }
 
 export function NotesCountChip({

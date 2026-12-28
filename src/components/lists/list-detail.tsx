@@ -17,14 +17,16 @@ import {
   type KebabMenuItem,
 } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import {
+  PriorityBadge,
+  PriorityIcon,
+} from "@/components/dashboard/priority-badge";
 import { matchesSelection } from "@/components/dashboard/search-filter-bar";
 import { EmptyState } from "@/components/empty-state";
 import type { ViewLayout } from "@/components/layout-toggle";
 import {
   ListEntryPanel,
   NotesCountChip,
-  PriorityBadge,
-  PriorityIcon,
 } from "@/components/lists/list-entry-panel";
 import { ProfileResultModal } from "@/components/lists/profile-result-modal";
 import { RemoteAvatar } from "@/components/remote-avatar";
