@@ -1,6 +1,7 @@
 /** Dashboard pages that can be granted to any member (view / edit). */
 export const GRANTABLE_DASHBOARD_PAGES = [
   { path: "/dashboard/members", label: "الأعضاء" },
+  { path: "/dashboard/teams", label: "الفرق" },
   { path: "/dashboard/calendar", label: "جدول" },
   { path: "/dashboard/finance", label: "المالية" },
   { path: "/dashboard/storage", label: "المخزن" },

@@ -22,6 +22,7 @@ import {
   Package,
   UserRound,
   Users,
+  UsersRound,
   Wallet,
 } from "lucide-react";
 import Link from "next/link";
@@ -41,6 +42,7 @@ const DASHBOARD_LINKS: {
     icon: Users,
     viewerDefault: true,
   },
+  { href: "/dashboard/teams", label: "الفرق", icon: UsersRound },
   {
     href: "/dashboard/calendar",
     label: "الجدول",

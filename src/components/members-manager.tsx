@@ -70,6 +70,7 @@ import {
   ShieldX,
   Trash2,
   Users,
+  UsersRound,
   Venus,
   Wallet,
   type LucideIcon,
@@ -82,6 +83,7 @@ import { toast } from "sonner";
 
 const PAGE_ICONS: Record<DashboardPagePath, LucideIcon> = {
   "/dashboard/members": Users,
+  "/dashboard/teams": UsersRound,
   "/dashboard/calendar": CalendarDays,
   "/dashboard/finance": Wallet,
   "/dashboard/storage": Package,
