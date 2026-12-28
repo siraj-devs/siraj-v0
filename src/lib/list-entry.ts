@@ -1,3 +1,5 @@
+import { arabicCount } from "@/lib/arabic-count";
+
 export type ListEntryPriority = "none" | "high" | "medium" | "low";
 
 export const LIST_ENTRY_PRIORITIES: ListEntryPriority[] = [
@@ -29,38 +31,26 @@ export function resolveListEntryPriority(value: unknown): ListEntryPriority {
   return isListEntryPriority(value) ? value : "none";
 }
 
-const arabicPlural = new Intl.PluralRules("ar");
-
 /** "لا حسابات", "حساب واحد", "حسابان", "3 حسابات", "12 حساباً". */
 export function accountCountLabel(count: number): string {
-  switch (arabicPlural.select(count)) {
-    case "zero":
-      return "لا حسابات";
-    case "one":
-      return "حساب واحد";
-    case "two":
-      return "حسابان";
-    case "few":
-      return `${count} حسابات`;
-    case "many":
-      return `${count} حساباً`;
-    default:
-      return `${count} حساب`;
-  }
+  return arabicCount(count, {
+    zero: "لا حسابات",
+    one: "حساب واحد",
+    two: "حسابان",
+    few: "حسابات",
+    many: "حساباً",
+    other: "حساب",
+  });
 }
 
 /** "ملاحظة واحدة", "ملاحظتان", "3 ملاحظات", "12 ملاحظة". */
 export function noteCountLabel(count: number): string {
-  switch (arabicPlural.select(count)) {
-    case "zero":
-      return "لا ملاحظات";
-    case "one":
-      return "ملاحظة واحدة";
-    case "two":
-      return "ملاحظتان";
-    case "few":
-      return `${count} ملاحظات`;
-    default:
-      return `${count} ملاحظة`;
-  }
+  return arabicCount(count, {
+    zero: "لا ملاحظات",
+    one: "ملاحظة واحدة",
+    two: "ملاحظتان",
+    few: "ملاحظات",
+    many: "ملاحظة",
+    other: "ملاحظة",
+  });
 }
