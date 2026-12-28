@@ -1,4 +1,7 @@
+import { PortalTaskTabs } from "@/components/club-tasks/portal-task-tabs";
 import { StudentTasks } from "@/components/courses/student-tasks";
+import { hasClubTasks } from "@/lib/club-tasks/queries";
+import { MY_CLUB_TASKS_PATH } from "@/lib/club-tasks/types";
 import { getStudentTaskBoard } from "@/lib/tasks/queries";
 import {
   getMemberForSession,
@@ -21,10 +24,18 @@ export default async function PortalTasksPage({
   }
 
   const { date } = await searchParams;
-  const board = await getStudentTaskBoard(member.id, date ?? null);
+  const [board, showClub] = await Promise.all([
+    getStudentTaskBoard(member.id, date ?? null),
+    hasClubTasks(member.id),
+  ]);
+  // Not enrolled anywhere: club work is all there is to show.
+  if (showClub && !board.unavailable && board.classes.length === 0) {
+    redirect(MY_CLUB_TASKS_PATH);
+  }
 
   return (
-    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col py-10 pb-16 md:py-14">
+    <div className="mx-auto flex w-full min-w-0 max-w-6xl flex-col gap-8 py-10 pb-16 md:py-14">
+      {showClub && <PortalTaskTabs active="classes" />}
       <StudentTasks board={board} />
     </div>
   );
