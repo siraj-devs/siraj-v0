@@ -14,8 +14,14 @@ import {
   ClipboardList,
   Clock,
   ExternalLink,
+  Mail,
+  Phone,
 } from "lucide-react";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import {
+  CopyButton,
+  PhoneNumber,
+} from "@/components/courses/participant-contact";
 import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { TeamIcon } from "@/components/team-icon";
@@ -27,6 +33,7 @@ import {
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatInstant } from "@/lib/course-schedule";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
 
@@ -239,10 +246,7 @@ export function SubmissionsManager({
                       <bdi>{handle}</bdi>
                     </span>
                     <span className="block text-xs text-muted-foreground">
-                      {new Date(submission.submitted_at).toLocaleString("ar-MA", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
+                      {formatInstant(submission.submitted_at, { time: true })}
                     </span>
                   </span>
 
@@ -256,71 +260,86 @@ export function SubmissionsManager({
                 {open && (
                   <div
                     id={panelId}
-                    className="space-y-5 border-t border-border/70 px-4 py-5 sm:px-5"
+                    className="grid gap-4 border-t border-border/70 bg-muted/15 p-4 sm:p-5 lg:grid-cols-[20rem_minmax(0,1fr)]"
                   >
-                    <dl className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                      <Detail label="البريد">
-                        <a
-                          href={`mailto:${submission.email}`}
-                          className="break-all transition-colors hover:text-primary hover:underline"
-                        >
-                          <bdi>{submission.email}</bdi>
-                        </a>
-                      </Detail>
-                      <Detail label="الهاتف">
-                        <a
-                          href={`tel:${submission.tel}`}
-                          className="transition-colors hover:text-primary hover:underline"
-                        >
-                          <bdi dir="ltr">{submission.tel}</bdi>
-                        </a>
-                      </Detail>
-                      <Detail label="الفريق">
-                        <span className="flex items-center gap-1.5">
-                          <TeamIcon
-                            team={submission.team}
-                            className="size-4 shrink-0 text-muted-foreground"
+                    <ul className="divide-y divide-border/60 self-start rounded-2xl border border-border/70 bg-background px-4">
+                      <Fact
+                        icon={<TeamIcon team={submission.team} />}
+                        label="الفريق"
+                      >
+                        {getSubmissionTeamLabel(submission.team)}
+                      </Fact>
+                      <Fact icon={<Clock />} label="الوقت المتاح أسبوعياً">
+                        {getSubmissionAvailabilityLabel(
+                          submission.availability,
+                        )}
+                      </Fact>
+                      <Fact icon={<Phone />} label="الهاتف">
+                        <PhoneNumber
+                          phone={submission.tel}
+                          name={submission.name}
+                        />
+                      </Fact>
+                      <Fact icon={<Mail />} label="البريد الإلكتروني">
+                        <span className="flex items-start gap-1">
+                          <a
+                            href={`mailto:${submission.email}`}
+                            className="min-w-0 break-all transition-colors hover:text-primary hover:underline"
+                          >
+                            <bdi>{submission.email}</bdi>
+                          </a>
+                          <CopyButton
+                            value={submission.email}
+                            label={`نسخ بريد ${submission.name}`}
+                            successMessage="تم نسخ البريد"
                           />
-                          {getSubmissionTeamLabel(submission.team)}
                         </span>
-                      </Detail>
-                      <Detail label="التوفر">
-                        {getSubmissionAvailabilityLabel(submission.availability)}
-                      </Detail>
-                    </dl>
+                      </Fact>
+                      {profileHref && (
+                        <Fact icon={<FortyTwoIcon />} label="حساب 42">
+                          <Link
+                            href={profileHref}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1.5 transition-colors hover:text-primary hover:underline"
+                          >
+                            <bdi>{handle}</bdi>
+                            <ExternalLink
+                              className="size-3.5 shrink-0 text-muted-foreground"
+                              aria-hidden
+                            />
+                            <span className="sr-only">
+                              (يفتح في نافذة جديدة)
+                            </span>
+                          </Link>
+                        </Fact>
+                      )}
+                    </ul>
 
-                    {submission.skills.length > 0 && (
-                      <div>
-                        <p className="mb-2 text-xs text-muted-foreground">
-                          المهارات
-                        </p>
-                        <div className="flex flex-wrap gap-2">
-                          {submission.skills.map((skill) => (
-                            <Badge key={skill} variant="muted">
-                              {skill}
-                            </Badge>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
-                    <LongText label="نبذة" text={submission.about} />
-                    {submission.notes && (
-                      <LongText label="ملاحظات" text={submission.notes} />
-                    )}
-
-                    {profileHref && (
-                      <Button asChild size="sm" variant="outline">
-                        <Link
-                          href={profileHref}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                        >
-                          <ExternalLink />
-                          ملف 42
-                        </Link>
-                      </Button>
-                    )}
+                    <div className="min-w-0 divide-y divide-border/60 rounded-2xl border border-border/70 bg-background px-5">
+                      <Answer title="نبذة عن المتقدم">
+                        <LongText text={submission.about} />
+                      </Answer>
+                      {submission.skills.length > 0 && (
+                        <Answer title="المهارات">
+                          <ul className="flex flex-wrap gap-2">
+                            {submission.skills.map((skill) => (
+                              <li
+                                key={skill}
+                                className="rounded-full bg-primary/10 px-3 py-1 text-sm text-gold-800"
+                              >
+                                {skill}
+                              </li>
+                            ))}
+                          </ul>
+                        </Answer>
+                      )}
+                      {submission.notes && (
+                        <Answer title="ملاحظات واقتراحات">
+                          <LongText text={submission.notes} />
+                        </Answer>
+                      )}
+                    </div>
                   </div>
                 )}
               </li>
@@ -360,22 +379,48 @@ export function SubmissionsManager({
   );
 }
 
-function Detail({ label, children }: { label: string; children: ReactNode }) {
+/** One line of the applicant's facts: icon tile, label and value. */
+function Fact({
+  icon,
+  label,
+  children,
+}: {
+  icon: ReactNode;
+  label: string;
+  children: ReactNode;
+}) {
   return (
-    <div className="min-w-0 text-sm">
-      <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="mt-1 text-foreground">{children}</dd>
-    </div>
+    <li className="flex items-center gap-3 py-3">
+      <span
+        aria-hidden
+        className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary [&_svg]:size-4"
+      >
+        {icon}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="text-xs text-muted-foreground">{label}</p>
+        <div className="mt-0.5 text-sm font-medium text-foreground">
+          {children}
+        </div>
+      </div>
+    </li>
   );
 }
 
-function LongText({ label, text }: { label: string; text: string }) {
+/** One of the applicant's own answers. */
+function Answer({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div>
-      <p className="mb-1 text-xs text-muted-foreground">{label}</p>
-      <p className="max-w-3xl text-sm leading-7 whitespace-pre-wrap text-foreground/80">
-        {text}
-      </p>
-    </div>
+    <section className="space-y-2 py-4">
+      <h3 className="font-kufam text-base text-foreground">{title}</h3>
+      {children}
+    </section>
+  );
+}
+
+function LongText({ text }: { text: string }) {
+  return (
+    <p className="max-w-3xl text-sm leading-7 break-words whitespace-pre-wrap text-foreground/80">
+      {text}
+    </p>
   );
 }
