@@ -133,6 +133,7 @@ export function MembersManager({
       (acc, m) => {
         acc.all += 1;
         acc[m.role] += 1;
+        if (m.gender) acc[m.gender] += 1;
         return acc;
       },
       {
@@ -142,6 +143,8 @@ export function MembersManager({
         participant: 0,
         veteran: 0,
         newcomer: 0,
+        male: 0,
+        female: 0,
       },
     );
   }, [members]);
@@ -384,8 +387,29 @@ export function MembersManager({
               icon: <Icon />,
             };
           }),
+          // Everyone else only sees members of their own gender.
+          ...(isOwnerViewer
+            ? [
+                {
+                  key: "male",
+                  label: "الذكور",
+                  value: counts.male,
+                  icon: <Mars />,
+                },
+                {
+                  key: "female",
+                  label: "الإناث",
+                  value: counts.female,
+                  icon: <Venus />,
+                },
+              ]
+            : []),
         ]}
-        statsClassName={`grid-cols-2 sm:grid-cols-3 ${statsColsClass}`}
+        statsClassName={
+          isOwnerViewer
+            ? "grid-cols-2 sm:grid-cols-4"
+            : `grid-cols-2 sm:grid-cols-3 ${statsColsClass}`
+        }
       />
 
       <SearchFilterBar
