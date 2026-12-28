@@ -63,7 +63,7 @@ export default function LoginButton({
       ) : (
         <>
           {provider === "discord" ? (
-            <DiscordIcon className="size-5 text-foreground" />
+            <DiscordIcon className="size-5" />
           ) : provider === "google" ? (
             <GoogleIcon className="size-5" />
           ) : (

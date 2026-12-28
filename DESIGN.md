@@ -205,7 +205,7 @@ Standard table (see `games/game-sessions.tsx` and `courses/class-tasks-panel.tsx
 - Below `md`, prefer switching to the card list (via `LayoutToggle`) over a wide table.
 
 ### Scrollable panels
-Long lists inside a page (e.g. the course page's participants) get a fixed height and scroll on their own: `max-h-[40rem] overflow-y-auto scrollbar-soft`. Don't add `overscroll-contain` here: at the list's top or bottom the scroll should carry on to the page, otherwise the page feels stuck. Keep `overscroll-contain` for modal bodies only. Add `role="region"`, an Arabic `aria-label` and `tabIndex={0}` so the keyboard can scroll them. `scrollbar-soft` (defined in `globals.css`) is a thin, rounded, gold-tinted thumb on a transparent track, inset from the rounded corners. Use it instead of the browser's default scrollbar.
+Long lists inside a page (e.g. the course page's participants) get a fixed height and scroll on their own: `relative max-h-[40rem] overflow-y-auto scrollbar-soft`. Keep `relative`: without it, `sr-only` labels in the rows are placed against the page and leave empty space below the footer. Don't add `overscroll-contain` here: at the list's top or bottom the scroll should carry on to the page, otherwise the page feels stuck. Keep `overscroll-contain` for modal bodies only. Add `role="region"`, an Arabic `aria-label` and `tabIndex={0}` so the keyboard can scroll them. `scrollbar-soft` (defined in `globals.css`) is a thin, rounded, gold-tinted thumb on a transparent track, inset from the rounded corners. Use it instead of the browser's default scrollbar.
 
 ### Empty states
 Use the shared `EmptyState` (`src/components/empty-state.tsx`) for every list, grid or page section with nothing to show. It takes `title`, and optionally `icon`, `description`, `action`, and `size="page"` when it stands in for a page's main content.
@@ -234,6 +234,7 @@ A public page that is only a short message and a next step (log in, 404, "reques
 
 ### Icons
 - Club teams have fixed icons: use `TeamIcon` (`src/components/team-icon.tsx`) beside a team name, never an emoji.
+- **Brand marks** (`member-brand-icons.tsx`: 42, Discord, Google) keep their own colors wherever they appear. Their hex values live in that file only.
 - **Lucide** is the default in app and dashboard UI: `size-4` in buttons, `size-3`–`3.5` in chips, `size-5` for close and kebab.
 - **Phosphor** (`@phosphor-icons/react/ssr`, `weight="fill"`) is used for marketing illustrations (activity tiles).
 - Don't mix the two inside one component.
