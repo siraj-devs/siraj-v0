@@ -68,6 +68,7 @@ import {
   Plus,
   ShieldCheck,
   ShieldX,
+  SquareCheckBig,
   Trash2,
   Users,
   UsersRound,
@@ -84,6 +85,7 @@ import { toast } from "sonner";
 const PAGE_ICONS: Record<DashboardPagePath, LucideIcon> = {
   "/dashboard/members": Users,
   "/dashboard/teams": UsersRound,
+  "/dashboard/tasks": SquareCheckBig,
   "/dashboard/calendar": CalendarDays,
   "/dashboard/finance": Wallet,
   "/dashboard/storage": Package,

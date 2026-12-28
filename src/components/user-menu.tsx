@@ -20,6 +20,7 @@ import {
   type LucideIcon,
   Network,
   Package,
+  SquareCheckBig,
   UserRound,
   Users,
   UsersRound,
@@ -43,6 +44,7 @@ const DASHBOARD_LINKS: {
     viewerDefault: true,
   },
   { href: "/dashboard/teams", label: "الفرق", icon: UsersRound },
+  { href: "/dashboard/tasks", label: "مهام النادي", icon: SquareCheckBig },
   {
     href: "/dashboard/calendar",
     label: "الجدول",

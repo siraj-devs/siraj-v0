@@ -18,9 +18,18 @@ import { TeamFormDialog } from "@/components/teams/team-form-dialog";
 import { TeamTile } from "@/components/teams/team-mark";
 import { Button } from "@/components/ui/button";
 import type { ClubPerson } from "@/lib/club-people";
+import { CLUB_TASKS_PATH, taskCountLabel } from "@/lib/club-tasks/types";
 import { memberCountLabel, type Team } from "@/lib/teams/types";
 import { cn } from "@/lib/utils";
-import { Crown, Pencil, Plus, Trash2, UsersRound } from "lucide-react";
+import {
+  Crown,
+  Pencil,
+  Plus,
+  SquareCheckBig,
+  Trash2,
+  UsersRound,
+} from "lucide-react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
@@ -51,10 +60,13 @@ export function TeamsManager({
   teams,
   people,
   canManage,
+  canOpenTasks,
 }: {
   teams: Team[];
   people: ClubPerson[];
   canManage: boolean;
+  /** The viewer can open the club tasks page. */
+  canOpenTasks: boolean;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -264,8 +276,15 @@ export function TeamsManager({
                 </span>
                 <TeamLeads team={team} />
                 <span className="mt-auto flex w-full items-center justify-between gap-3 pt-5">
-                  <span className="text-sm text-muted-foreground">
-                    {memberCountLabel(team.members.length)}
+                  <span className="min-w-0 space-y-0.5 text-sm text-muted-foreground">
+                    <span className="block">
+                      {memberCountLabel(team.members.length)}
+                    </span>
+                    {team.openTasks > 0 && (
+                      <span className="block">
+                        {taskCountLabel(team.openTasks)} قيد العمل
+                      </span>
+                    )}
                   </span>
                   <AvatarStack people={team.members} />
                 </span>
@@ -321,6 +340,14 @@ export function TeamsManager({
               ))}
             </ul>
           )}
+          {canOpenTasks && (
+            <Button asChild variant="outline" className="w-full">
+              <Link href={`${CLUB_TASKS_PATH}?team=${viewing.id}`}>
+                <SquareCheckBig />
+                مهام الفريق
+              </Link>
+            </Button>
+          )}
         </FormDialog>
       )}
 
@@ -337,7 +364,7 @@ export function TeamsManager({
         title="حذف الفريق"
         description={
           deleting
-            ? `هل تريد حذف «${deleting.name}»؟ يبقى أعضاؤه في النادي.`
+            ? `هل تريد حذف «${deleting.name}»؟ يبقى أعضاؤه في النادي، وتبقى مهامه بلا فريق.`
             : ""
         }
         pending={pending}
