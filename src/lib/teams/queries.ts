@@ -18,7 +18,10 @@ import {
 export type TeamMemberRow = ClubPersonRow & { isLead: boolean };
 
 /** A team with everyone in it. Never send this to the client: see `viewTeam`. */
-export type TeamRow = TeamRef & { members: TeamMemberRow[] };
+export type TeamRow = TeamRef & {
+  members: TeamMemberRow[];
+  openTasks: number;
+};
 
 function mapTeamRow(row: Record<string, unknown>): TeamRow {
   const members = (
@@ -37,6 +40,8 @@ function mapTeamRow(row: Record<string, unknown>): TeamRow {
     icon: resolveTeamIcon(row.icon),
     tone: resolveTeamTone(row.tone),
     members,
+    openTasks:
+      Number((row.club_tasks as { count: number }[] | null)?.[0]?.count) || 0,
   };
 }
 
@@ -45,8 +50,9 @@ export async function getTeamRows(): Promise<TeamRow[]> {
   const { data, error } = await supabase
     .from("teams")
     .select(
-      `id, name, icon, tone, team_members ( is_lead, members ( ${CLUB_PERSON_COLUMNS} ) )`,
+      `id, name, icon, tone, team_members ( is_lead, members ( ${CLUB_PERSON_COLUMNS} ) ), club_tasks ( count )`,
     )
+    .neq("club_tasks.status", "done")
     .order("created_at", { ascending: true });
 
   if (error) {
@@ -57,11 +63,7 @@ export async function getTeamRows(): Promise<TeamRow[]> {
 }
 
 /** A team as this viewer may see it. */
-export function viewTeam(
-  team: TeamRow,
-  viewer: PeopleViewer,
-  openTasks = 0,
-): Team {
+export function viewTeam(team: TeamRow, viewer: PeopleViewer): Team {
   const visible = team.members.filter((person) => canSeePerson(viewer, person));
   return {
     id: team.id,
@@ -73,7 +75,7 @@ export function viewTeam(
       isLead: person.isLead,
     })),
     hiddenMembers: team.members.length - visible.length,
-    openTasks,
+    openTasks: team.openTasks,
   };
 }
 
