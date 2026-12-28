@@ -121,8 +121,8 @@ export function ClassEnrollmentsPanel({
   const [roleFilter, setRoleFilter] = useState<EnrollmentClassRole[]>([]);
   const [genderFilter, setGenderFilter] = useState<MemberGender[]>([]);
   const [stateFilter, setStateFilter] = useState<LearningState[]>([]);
-  const [sort, setSort] = useState<ParticipantSortKey>("name");
-  const [dir, setDir] = useState<SortDir>(DEFAULT_SORT_DIR.name);
+  const [sort, setSort] = useState<ParticipantSortKey>("enrolled");
+  const [dir, setDir] = useState<SortDir>(DEFAULT_SORT_DIR.enrolled);
   const [whatsappFilter, setWhatsappFilter] = useState<
     EnrollmentWhatsappStatus[]
   >([]);
@@ -329,7 +329,9 @@ export function ClassEnrollmentsPanel({
 
       {visible.length > 0 ? (
         // The outer box owns the border and corners and clips; the inner one
-        // scrolls, so the scrollbar stays inside the rounded frame.
+        // scrolls, so the scrollbar stays inside the rounded frame. It must be
+        // `relative`: the rows hold absolutely placed `sr-only` labels, which
+        // would otherwise stretch the whole page past the footer.
         <div className="overflow-hidden rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
           <SelectAllRow
             visibleIds={visibleIds}
@@ -340,7 +342,7 @@ export function ClassEnrollmentsPanel({
             role="region"
             aria-label="قائمة الملتحقين"
             tabIndex={0}
-            className="scrollbar-soft max-h-[40rem] overflow-y-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
+            className="relative scrollbar-soft max-h-[40rem] overflow-y-auto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none focus-visible:ring-inset"
           >
             <ul>
               {visible.map((enrollment) => (
