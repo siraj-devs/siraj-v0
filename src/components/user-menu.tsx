@@ -44,7 +44,7 @@ const DASHBOARD_LINKS: {
     viewerDefault: true,
   },
   { href: "/dashboard/teams", label: "الفرق", icon: UsersRound },
-  { href: "/dashboard/tasks", label: "مهام النادي", icon: SquareCheckBig },
+  { href: "/dashboard/tasks", label: "المهام", icon: SquareCheckBig },
   {
     href: "/dashboard/calendar",
     label: "الجدول",

@@ -20,7 +20,7 @@ export default async function DashboardTasksPage({
       <ClubTasksBoard
         board={board}
         eyebrow="إدارة الفريق"
-        title="مهام النادي"
+        title="المهام"
         description="وزّع عمل النادي على الفرق والأعضاء، وتابع ما ينتظر المراجعة."
         emptyDescription="تظهر هنا مهام كل الفرق فور إنشائها."
         initialTeamId={isUuid(team) ? team : undefined}
