@@ -2,8 +2,11 @@
 
 import { deleteClubTask } from "@/app/actions/club-tasks";
 import {
+  CLUB_TASK_PRIORITY_TONE,
   CLUB_TASK_STATUS_STYLE,
   ClubTaskDue,
+  ClubTaskPriorityBadge,
+  ClubTaskPriorityIcon,
   ClubTaskStatusBadge,
 } from "@/components/club-tasks/club-task-badges";
 import { ClubTaskDialog } from "@/components/club-tasks/club-task-dialog";
@@ -15,11 +18,6 @@ import {
   type KebabMenuItem,
 } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
-import {
-  PRIORITY_TONE,
-  PriorityBadge,
-  PriorityIcon,
-} from "@/components/dashboard/priority-badge";
 import {
   matchesSelection,
   SearchFilterBar,
@@ -74,7 +72,7 @@ function TaskMeta({ task, today }: { task: ClubTask; today: string }) {
   return (
     <span className="flex min-w-0 flex-wrap items-center gap-2">
       <ClubTaskStatusBadge status={task.status} />
-      <PriorityBadge priority={task.priority} size="sm" />
+      <ClubTaskPriorityBadge priority={task.priority} />
       {task.team && <TeamChip team={task.team} />}
       <ClubTaskDue task={task} today={today} />
     </span>
@@ -359,8 +357,8 @@ export function ClubTasksBoard({
               options: CLUB_TASK_PRIORITIES.map((priority) => ({
                 key: priority,
                 label: CLUB_TASK_PRIORITY_LABELS[priority],
-                tone: PRIORITY_TONE[priority],
-                icon: <PriorityIcon priority={priority} />,
+                tone: CLUB_TASK_PRIORITY_TONE[priority],
+                icon: <ClubTaskPriorityIcon priority={priority} />,
               })),
             },
             {

@@ -192,7 +192,7 @@ There are two components, with different jobs:
 - `ui/badge.tsx`: `rounded-md border px-2 py-0.5 text-xs`, variants `default | outline | muted | success | warning | info`.
 - `dashboard/status-badge.tsx` (`StatusBadge`, `PublishBadge`): `rounded-full ring-1 ring-inset` pastel pills with an optional icon, sizes `sm | md`, and `iconOnly`.
 
-`StatusBadge` (pill + ring + tone) is the status chip; it matches the filter chips. Phone verification has its own wrapper, `PhoneStatusBadge`; priorities use `PriorityBadge` / `PriorityIcon` (`dashboard/priority-badge.tsx`), and club task states `ClubTaskStatusBadge` and `ClubTaskDue`. Use `ui/badge` only for small neutral metadata tags (counts, "جديد" (new), the login provider with its brand icon). Don't create a third style.
+`StatusBadge` (pill + ring + tone) is the status chip; it matches the filter chips. Phone verification has its own wrapper, `PhoneStatusBadge`; list priorities use `PriorityBadge` / `PriorityIcon` (`dashboard/priority-badge.tsx`). Club tasks have their own in `club-tasks/club-task-badges.tsx`: status, due date, and priority (Phosphor `Minus` for normal, `Control` for medium, `CaretDoubleUp` for high). Use `ui/badge` only for small neutral metadata tags (counts, "جديد" (new), the login provider with its brand icon). Don't create a third style.
 
 ### Tables
 Standard table (see `games/game-sessions.tsx` and `courses/class-tasks-panel.tsx`):

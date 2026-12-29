@@ -28,13 +28,13 @@ export const CLUB_TASK_STATUS_LABELS: Record<ClubTaskStatus, string> = {
 };
 
 /** Most urgent first. */
-export const CLUB_TASK_PRIORITIES = ["high", "medium", "low"] as const;
+export const CLUB_TASK_PRIORITIES = ["high", "medium", "normal"] as const;
 export type ClubTaskPriority = (typeof CLUB_TASK_PRIORITIES)[number];
 
 export const CLUB_TASK_PRIORITY_LABELS: Record<ClubTaskPriority, string> = {
   high: "عالية",
   medium: "متوسطة",
-  low: "منخفضة",
+  normal: "عادية",
 };
 
 /** A task as sent to one viewer, with what that viewer may do with it. */
@@ -98,7 +98,7 @@ export function isClubTaskStatus(value: unknown): value is ClubTaskStatus {
 }
 
 export function resolveClubTaskPriority(value: unknown): ClubTaskPriority {
-  return CLUB_TASK_PRIORITIES.find((item) => item === value) ?? "medium";
+  return CLUB_TASK_PRIORITIES.find((item) => item === value) ?? "normal";
 }
 
 export function validateClubTaskInput(

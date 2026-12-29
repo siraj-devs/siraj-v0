@@ -1,9 +1,9 @@
 "use client";
 
 import { saveClubTask } from "@/app/actions/club-tasks";
+import { ClubTaskPriorityIcon } from "@/components/club-tasks/club-task-badges";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
-import { PriorityIcon } from "@/components/dashboard/priority-badge";
 import { SegmentedChoiceField } from "@/components/dashboard/segmented-choice-field";
 import { PeoplePicker } from "@/components/teams/people-picker";
 import { TEAM_ICON_OPTIONS } from "@/components/teams/team-mark";
@@ -36,7 +36,7 @@ const NO_TEAM = "none";
 const PRIORITY_ACTIVE: Record<ClubTaskPriority, string> = {
   high: "border-rose-400/50 bg-rose-50 text-rose-900",
   medium: "border-amber-400/50 bg-amber-50 text-amber-950",
-  low: "border-sky-400/50 bg-sky-50 text-sky-900",
+  normal: "border-foreground/25 bg-muted text-foreground",
 };
 
 /** Create a task, or edit the given one. */
@@ -59,7 +59,7 @@ export function ClubTaskFormDialog({
   const [title, setTitle] = useState(task?.title ?? "");
   const [description, setDescription] = useState(task?.description ?? "");
   const [priority, setPriority] = useState<ClubTaskPriority>(
-    task?.priority ?? "medium",
+    task?.priority ?? "normal",
   );
   const [dueDate, setDueDate] = useState(task?.dueDate ?? "");
   const [teamKey, setTeamKey] = useState(() => {
@@ -162,10 +162,10 @@ export function ClubTaskFormDialog({
           columns={3}
           value={priority}
           onChange={setPriority}
-          options={(["high", "medium", "low"] as const).map((value) => ({
+          options={(["normal", "medium", "high"] as const).map((value) => ({
             value,
             label: CLUB_TASK_PRIORITY_LABELS[value],
-            icon: <PriorityIcon priority={value} />,
+            icon: <ClubTaskPriorityIcon priority={value} />,
             activeClassName: PRIORITY_ACTIVE[value],
           }))}
         />
@@ -236,8 +236,8 @@ export function ClubTaskFormDialog({
             onChange={setAssigneeIds}
             emptyText={
               teamKey === NO_TEAM
-                ? "لا أعضاء متاحون للاختيار."
-                : "لا أعضاء في هذا الفريق بعد."
+                ? "لا أحد دوره مالك أو مشرف أو عضو."
+                : "لا أحد في هذا الفريق دوره مالك أو مشرف أو عضو."
             }
           />
           {task != null && task.hiddenAssignees > 0 && (

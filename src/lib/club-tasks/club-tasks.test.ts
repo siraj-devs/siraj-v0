@@ -111,15 +111,15 @@ describe("sortClubTasks", () => {
       row("done-old", { status: "done", completedAt: "2026-12-02" }),
       row("no-date", {}),
       row("done-new", { status: "done", completedAt: "2026-12-05" }),
-      row("low", { dueDate: "2026-12-10", priority: "low" }),
+      row("normal", { dueDate: "2026-12-10", priority: "normal" }),
       row("high", { dueDate: "2026-12-10", priority: "high" }),
       row("no-date-new", { createdAt: "2026-12-03" }),
-      row("soon", { dueDate: "2026-12-05", priority: "low" }),
+      row("soon", { dueDate: "2026-12-05", priority: "normal" }),
     ]);
     expect(sorted.map((item) => item.id)).toEqual([
       "soon",
       "high",
-      "low",
+      "normal",
       "no-date-new",
       "no-date",
       "done-new",
@@ -142,6 +142,12 @@ describe("validateClubTaskInput", () => {
     expect(validateClubTaskInput(input)).toMatchObject({
       ok: true,
       value: { title: "تصميم الملصق", priority: "high", assigneeIds: [2, 3] },
+    });
+  });
+
+  it("falls back to normal for an unknown priority", () => {
+    expect(validateClubTaskInput({ ...input, priority: "low" })).toMatchObject({
+      value: { priority: "normal" },
     });
   });
 

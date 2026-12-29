@@ -14,7 +14,7 @@ import {
 } from "@phosphor-icons/react";
 import { Flag } from "lucide-react";
 
-export const PRIORITY_TONE: Record<
+const PRIORITY_TONE: Record<
   Exclude<ListEntryPriority, "none">,
   BadgeTone
 > = {

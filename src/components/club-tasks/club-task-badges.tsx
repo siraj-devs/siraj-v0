@@ -3,12 +3,20 @@ import {
   type BadgeTone,
 } from "@/components/dashboard/status-badge";
 import {
+  CLUB_TASK_PRIORITY_LABELS,
   CLUB_TASK_STATUS_LABELS,
   clubTaskDueState,
   type ClubTask,
+  type ClubTaskPriority,
   type ClubTaskStatus,
 } from "@/lib/club-tasks/types";
 import { formatClassDate } from "@/lib/course-schedule";
+import {
+  CaretDoubleUpIcon,
+  ControlIcon,
+  MinusIcon,
+  type Icon,
+} from "@phosphor-icons/react";
 import {
   CalendarClock,
   CalendarDays,
@@ -38,6 +46,46 @@ export function ClubTaskStatusBadge({ status }: { status: ClubTaskStatus }) {
       tone={tone}
       icon={<Icon className="size-3" aria-hidden />}
       label={CLUB_TASK_STATUS_LABELS[status]}
+    />
+  );
+}
+
+export const CLUB_TASK_PRIORITY_TONE: Record<ClubTaskPriority, BadgeTone> = {
+  high: "rose",
+  medium: "amber",
+  normal: "slate",
+};
+
+/** Flat, one step up, two steps up. */
+const PRIORITY_ICON: Record<ClubTaskPriority, Icon> = {
+  high: CaretDoubleUpIcon,
+  medium: ControlIcon,
+  normal: MinusIcon,
+};
+
+export function ClubTaskPriorityIcon({
+  priority,
+  className,
+}: {
+  priority: ClubTaskPriority;
+  className?: string;
+}) {
+  const Icon = PRIORITY_ICON[priority];
+  return <Icon className={className} weight="bold" aria-hidden />;
+}
+
+export function ClubTaskPriorityBadge({
+  priority,
+}: {
+  priority: ClubTaskPriority;
+}) {
+  return (
+    <StatusBadge
+      size="sm"
+      tone={CLUB_TASK_PRIORITY_TONE[priority]}
+      icon={<ClubTaskPriorityIcon priority={priority} className="size-3" />}
+      label={`أولوية ${CLUB_TASK_PRIORITY_LABELS[priority]}`}
+      iconOnly
     />
   );
 }

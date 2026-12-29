@@ -4,11 +4,11 @@ import { setClubTaskStatus } from "@/app/actions/club-tasks";
 import {
   CLUB_TASK_STATUS_STYLE,
   ClubTaskDue,
+  ClubTaskPriorityIcon,
   ClubTaskStatusBadge,
 } from "@/components/club-tasks/club-task-badges";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
-import { PriorityIcon } from "@/components/dashboard/priority-badge";
 import { BADGE_TONE_CLASSES } from "@/components/dashboard/status-badge";
 import { PersonAvatar } from "@/components/teams/person-avatar";
 import { TeamChip } from "@/components/teams/team-mark";
@@ -75,7 +75,7 @@ export function ClubTaskDialog({
           <ClubTaskStatusBadge status={task.status} />
           {task.team && <TeamChip team={task.team} />}
           <Badge variant="muted">
-            <PriorityIcon priority={task.priority} className="size-3" />
+            <ClubTaskPriorityIcon priority={task.priority} className="size-3" />
             أولوية {CLUB_TASK_PRIORITY_LABELS[task.priority]}
           </Badge>
           <ClubTaskDue task={task} today={today} />
