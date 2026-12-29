@@ -1,6 +1,7 @@
 import {
   CLUB_PERSON_COLUMNS,
   canSeePerson,
+  canTakeClubWork,
   mapClubPersonRow,
   toClubPerson,
   type ClubPersonRow,
@@ -205,7 +206,10 @@ export async function loadClubTaskBoard(
     teams: teamRows
       .filter((team) => canManageClubTasksOf(viewer, team.id))
       .map((team) => {
-        const { id, name, icon, tone, members } = viewTeam(team, member);
+        const { id, name, icon, tone, members } = viewTeam(
+          { ...team, members: team.members.filter(canTakeClubWork) },
+          member,
+        );
         return { id, name, icon, tone, members };
       }),
     people,

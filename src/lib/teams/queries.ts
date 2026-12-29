@@ -1,6 +1,7 @@
 import {
   CLUB_PERSON_COLUMNS,
   canSeePerson,
+  canTakeClubWork,
   mapClubPersonRow,
   toClubPerson,
   type ClubPersonRow,
@@ -95,7 +96,7 @@ export async function getSelectablePeople(viewer: PeopleViewer) {
   }
   return data
     .flatMap((row) => mapClubPersonRow(row) ?? [])
-    .filter((person) => canSeePerson(viewer, person))
+    .filter((person) => canTakeClubWork(person) && canSeePerson(viewer, person))
     .sort((a, b) => a.name.localeCompare(b.name, "ar"))
     .map(toClubPerson);
 }

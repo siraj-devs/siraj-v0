@@ -50,7 +50,16 @@ export async function saveTeam(input: TeamInput): Promise<ActionResult> {
     if (input.id && !current) {
       return { success: false, error: "الفريق غير موجود" };
     }
-    const selectable = new Set(people.map((person) => person.id));
+    // Someone already in the team stays, even if their role no longer lets them
+    // be added.
+    const selectable = new Set(
+      [
+        ...people,
+        ...(current?.members ?? []).filter((person) =>
+          canSeePerson(member, person),
+        ),
+      ].map((person) => person.id),
+    );
     if (value.memberIds.some((id) => !selectable.has(id))) {
       return { success: false, error: "أحد الأعضاء غير متاح" };
     }

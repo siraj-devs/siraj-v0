@@ -1,7 +1,7 @@
 "use server";
 
 import { requirePageAccess } from "@/lib/auth-guards";
-import { canSeePerson } from "@/lib/club-people";
+import { canSeePerson, canTakeClubWork } from "@/lib/club-people";
 import {
   canManageClubTasksOf,
   canSeeClubTask,
@@ -84,7 +84,9 @@ export async function saveClubTask(
     // whoever already has it.
     const pickable = new Set(
       (team
-        ? team.members.filter((person) => canSeePerson(member, person))
+        ? team.members.filter(
+            (person) => canTakeClubWork(person) && canSeePerson(member, person),
+          )
         : await getSelectablePeople(member)
       ).map((person) => person.id),
     );

@@ -22,7 +22,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Check, Crown, Shapes, UsersRound } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState, useTransition } from "react";
+import { FormEvent, useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 /** Create a team, or edit the given one. */
@@ -47,6 +47,16 @@ export function TeamFormDialog({
     () =>
       team?.members.filter((member) => member.isLead).map(({ id }) => id) ?? [],
   );
+
+  // Plus current members whose role no longer lets them be added, so they can
+  // still be removed.
+  const candidates = useMemo(() => {
+    const known = new Set(people.map((person) => person.id));
+    return [
+      ...people,
+      ...(team?.members ?? []).filter((person) => !known.has(person.id)),
+    ];
+  }, [people, team]);
 
   function onMembersChange(ids: number[]) {
     setMemberIds(ids);
@@ -169,7 +179,7 @@ export function TeamFormDialog({
       <FormSection
         icon={<UsersRound />}
         title="الأعضاء"
-        hint="القائد ينشئ مهام الفريق ويعتمدها."
+        hint="من دورهم مالك أو مشرف أو عضو. القائد ينشئ مهام الفريق ويعتمدها."
         aside={
           <span className="shrink-0 text-xs text-muted-foreground">
             {memberCountLabel(memberIds.length)}
@@ -177,10 +187,10 @@ export function TeamFormDialog({
         }
       >
         <PeoplePicker
-          people={people}
+          people={candidates}
           selectedIds={memberIds}
           onChange={onMembersChange}
-          emptyText="لا أعضاء متاحون للاختيار."
+          emptyText="لا أحد دوره مالك أو مشرف أو عضو."
           renderAside={(person) => {
             const isLead = leadIds.includes(person.id);
             return (

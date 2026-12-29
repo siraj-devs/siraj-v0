@@ -1,5 +1,6 @@
 import { describe, expect, it } from "bun:test";
-import { canSeePerson } from "../club-people";
+import { canSeePerson, canTakeClubWork } from "../club-people";
+import { MEMBER_ROLE_ORDER } from "../member-role";
 import { cleanIds, mergeHiddenMembers, validateTeamInput } from "./types";
 
 const input = {
@@ -53,6 +54,14 @@ describe("mergeHiddenMembers", () => {
         { id: 6, isLead: false },
       ]),
     ).toEqual({ memberIds: [1, 5, 6], leadIds: [5] });
+  });
+});
+
+describe("canTakeClubWork", () => {
+  it("allows owners, admins and participants only", () => {
+    expect(
+      MEMBER_ROLE_ORDER.filter((role) => canTakeClubWork({ role })),
+    ).toEqual(["owner", "admin", "participant"]);
   });
 });
 
