@@ -168,6 +168,8 @@ export function canManageMembers(role: MemberRole | null | undefined) {
 /** Limited dashboard routes for admin & participant. Owners may open any path. */
 export const VIEWER_DASHBOARD_PATHS = [
   "/dashboard/members",
+  "/dashboard/teams",
+  "/dashboard/tasks",
   "/dashboard/calendar",
   "/dashboard/finance",
   "/dashboard/storage",

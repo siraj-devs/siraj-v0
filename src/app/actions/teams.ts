@@ -2,6 +2,9 @@
 
 import { requirePageAccess, requirePageEdit } from "@/lib/auth-guards";
 import { canSeePerson, type ClubPerson } from "@/lib/club-people";
+import { getMemberPagePermissions } from "@/lib/member-permissions";
+import { canManageMembers } from "@/lib/members";
+import { hasPageEdit } from "@/lib/page-permissions";
 import { createClient } from "@/lib/supabase/server";
 import {
   getSelectablePeople,
@@ -20,14 +23,18 @@ import { revalidatePath } from "next/cache";
 
 type ActionResult = { success: true } | { success: false; error: string };
 
+/** The teams, and who can be added to them when the viewer can edit. */
 export async function getTeamsBoard(): Promise<{
   teams: Team[];
   people: ClubPerson[];
 }> {
   const { member } = await requirePageAccess(TEAMS_PATH);
+  const canEdit =
+    canManageMembers(member.role) ||
+    hasPageEdit(await getMemberPagePermissions(member.id), TEAMS_PATH);
   const [rows, people] = await Promise.all([
     getTeamRows(),
-    getSelectablePeople(member),
+    canEdit ? getSelectablePeople(member) : [],
   ]);
   return { teams: rows.map((row) => viewTeam(row, member)), people };
 }
