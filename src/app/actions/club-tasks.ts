@@ -10,6 +10,7 @@ import {
 import {
   getClubTaskRow,
   loadClubTaskBoard,
+  loadMyClubTasks,
   requireClubTaskViewer,
   taskScope,
 } from "@/lib/club-tasks/queries";
@@ -41,12 +42,12 @@ function revalidateClubTasks() {
 /** Every club task, for the dashboard page. */
 export async function getClubTaskBoard(): Promise<ClubTaskBoard> {
   await requirePageAccess(CLUB_TASKS_PATH);
-  return loadClubTaskBoard("all");
+  return loadClubTaskBoard();
 }
 
-/** The signed-in member's tasks, and those of the teams they lead. */
+/** The tasks given to the signed-in member, for the portal. */
 export async function getMyClubTaskBoard(): Promise<ClubTaskBoard> {
-  return loadClubTaskBoard("own");
+  return loadMyClubTasks();
 }
 
 export async function saveClubTask(

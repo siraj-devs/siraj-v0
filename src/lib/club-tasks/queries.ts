@@ -11,7 +11,6 @@ import {
   canManageClubTasksOf,
   canSeeClubTask,
   clubTaskStatusOptions,
-  isOwnClubTask,
   type ClubTaskViewer,
 } from "@/lib/club-tasks/access";
 import {
@@ -24,13 +23,14 @@ import {
   type ClubTaskPriority,
   type ClubTaskStatus,
 } from "@/lib/club-tasks/types";
+import { canOpenDashboardPath } from "@/lib/dashboard-access";
 import { getMemberPagePermissions } from "@/lib/member-permissions";
 import {
   canManageMembers,
   getMemberForSession,
   type AppMember,
 } from "@/lib/members";
-import { hasPageEdit, hasPagePermission } from "@/lib/page-permissions";
+import { hasPageEdit } from "@/lib/page-permissions";
 import { getSession } from "@/lib/session";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
@@ -173,7 +173,11 @@ export async function requireClubTaskViewer(): Promise<{
     member,
     viewer: {
       memberId: member.id,
-      canViewAll: isOwner || hasPagePermission(permissions, CLUB_TASKS_PATH),
+      canViewAll: canOpenDashboardPath(
+        member.role,
+        permissions,
+        CLUB_TASKS_PATH,
+      ),
       canManageAll: isOwner || hasPageEdit(permissions, CLUB_TASKS_PATH),
       leadTeamIds: new Set((leads ?? []).map((row) => String(row.team_id))),
     },
@@ -181,26 +185,23 @@ export async function requireClubTaskViewer(): Promise<{
 }
 
 /**
- * `all`: every task the viewer may see. `own`: only what is assigned to them
- * or belongs to a team they lead, even for an owner.
+ * Every task the viewer may see. They can create tasks for `teams`, and for the
+ * whole club when `people` is set.
  */
-export async function loadClubTaskBoard(
-  scope: "all" | "own",
-): Promise<ClubTaskBoard> {
+export async function loadClubTaskBoard(): Promise<ClubTaskBoard> {
   const { member, viewer } = await requireClubTaskViewer();
   const [rows, teamRows, people] = await Promise.all([
     getClubTaskRows(),
     getTeamRows(),
     viewer.canManageAll ? getSelectablePeople(member) : null,
   ]);
-  const included = scope === "all" ? canSeeClubTask : isOwnClubTask;
 
   return {
     today: casablancaDate(),
     viewerId: member.id,
     tasks: sortClubTasks(
       rows
-        .filter((task) => included(viewer, taskScope(task)))
+        .filter((task) => canSeeClubTask(viewer, taskScope(task)))
         .map((task) => viewTask(task, viewer, member)),
     ),
     teams: teamRows
@@ -213,6 +214,27 @@ export async function loadClubTaskBoard(
         return { id, name, icon, tone, members };
       }),
     people,
+  };
+}
+
+/**
+ * The tasks given to the signed-in member. Only their status can change here;
+ * leads and owners manage tasks from the dashboard.
+ */
+export async function loadMyClubTasks(): Promise<ClubTaskBoard> {
+  const { member, viewer } = await requireClubTaskViewer();
+  const rows = await getClubTaskRows();
+  return {
+    today: casablancaDate(),
+    viewerId: member.id,
+    tasks: sortClubTasks(
+      rows
+        .map((task) => viewTask(task, viewer, member))
+        .filter((task) => task.isMine)
+        .map((task) => ({ ...task, canManage: false })),
+    ),
+    teams: [],
+    people: null,
   };
 }
 

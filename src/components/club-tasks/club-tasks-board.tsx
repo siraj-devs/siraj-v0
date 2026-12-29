@@ -7,10 +7,10 @@ import {
   ClubTaskDue,
   ClubTaskPriorityBadge,
   ClubTaskPriorityIcon,
-  ClubTaskStatusBadge,
 } from "@/components/club-tasks/club-task-badges";
 import { ClubTaskDialog } from "@/components/club-tasks/club-task-dialog";
 import { ClubTaskFormDialog } from "@/components/club-tasks/club-task-form-dialog";
+import { ClubTaskStatusSelect } from "@/components/club-tasks/club-task-status-select";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import {
@@ -60,22 +60,24 @@ import { toast } from "sonner";
 const CARD =
   "relative border border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] transition-all duration-300 hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1";
 
+/** The title opens the task, and stretches over the whole card. */
 const OPEN_BUTTON =
-  "text-start focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none";
+  "text-start after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring";
 
 /** Filter keys for tasks without a team or an assignee. */
 const NONE = "none";
 
 type StatKey = "open" | "late" | "review" | "done";
 
+/** Above the card's stretched title button, so the status stays clickable. */
 function TaskMeta({ task, today }: { task: ClubTask; today: string }) {
   return (
-    <span className="flex min-w-0 flex-wrap items-center gap-2">
-      <ClubTaskStatusBadge status={task.status} />
+    <div className="flex min-w-0 flex-wrap items-center gap-2 [&>button]:relative [&>button]:z-10">
+      <ClubTaskStatusSelect task={task} />
       <ClubTaskPriorityBadge priority={task.priority} />
       {task.team && <TeamChip team={task.team} />}
       <ClubTaskDue task={task} today={today} />
-    </span>
+    </div>
   );
 }
 
@@ -465,34 +467,30 @@ export function ClubTasksBoard({
                 "flex items-start gap-3 rounded-2xl p-4 sm:items-center sm:gap-4 sm:px-5",
               )}
             >
-              <button
-                type="button"
-                onClick={() => setViewingId(task.id)}
-                className={cn(
-                  OPEN_BUTTON,
-                  "flex min-w-0 flex-1 flex-col gap-3 rounded-xl sm:flex-row sm:items-center sm:gap-4",
-                )}
-              >
-                <span className="min-w-0 flex-1 space-y-2">
-                  <span
+              <div className="flex min-w-0 flex-1 flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+                <div className="min-w-0 flex-1 space-y-2">
+                  <button
+                    type="button"
+                    onClick={() => setViewingId(task.id)}
                     className={cn(
-                      "block font-kufam text-lg leading-7 break-words",
+                      OPEN_BUTTON,
+                      "block w-full font-kufam text-lg leading-7 break-words after:rounded-2xl",
                       task.status === "done"
                         ? "text-muted-foreground"
                         : "text-foreground",
                     )}
                   >
                     {task.title}
-                  </span>
+                  </button>
                   <TaskMeta task={task} today={today} />
-                </span>
+                </div>
                 <AvatarStack
                   people={task.assignees}
                   hidden={task.hiddenAssignees}
                 />
-              </button>
+              </div>
               {task.canManage && (
-                <div className="shrink-0">
+                <div className="relative z-10 shrink-0">
                   <ListRowActions {...menuFor(task)} menuPlacement="down" />
                 </div>
               )}
@@ -502,42 +500,39 @@ export function ClubTasksBoard({
       ) : (
         <ul className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
           {filtered.map((task) => (
-            <li key={task.id} className={cn(CARD, "rounded-3xl")}>
+            <li
+              key={task.id}
+              className={cn(CARD, "flex flex-col rounded-3xl p-5")}
+            >
               <button
                 type="button"
                 onClick={() => setViewingId(task.id)}
                 className={cn(
                   OPEN_BUTTON,
-                  "flex h-full w-full flex-col rounded-3xl p-5",
+                  "block w-full font-kufam text-xl leading-8 font-medium break-words after:rounded-3xl",
+                  task.canManage && "pe-9",
+                  task.status === "done"
+                    ? "text-muted-foreground"
+                    : "text-foreground",
                 )}
               >
-                <span
-                  className={cn(
-                    "block font-kufam text-xl leading-8 font-medium break-words",
-                    task.canManage && "pe-9",
-                    task.status === "done"
-                      ? "text-muted-foreground"
-                      : "text-foreground",
-                  )}
-                >
-                  {task.title}
-                </span>
-                {task.description && (
-                  <span className="mt-2 line-clamp-2 text-sm leading-7 text-foreground/65">
-                    {task.description}
-                  </span>
-                )}
-                <span className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
-                  <TaskMeta task={task} today={today} />
-                  <AvatarStack
-                    people={task.assignees}
-                    hidden={task.hiddenAssignees}
-                    max={2}
-                  />
-                </span>
+                {task.title}
               </button>
+              {task.description && (
+                <p className="mt-2 line-clamp-2 text-sm leading-7 text-foreground/65">
+                  {task.description}
+                </p>
+              )}
+              <div className="mt-auto flex w-full items-end justify-between gap-3 pt-5">
+                <TaskMeta task={task} today={today} />
+                <AvatarStack
+                  people={task.assignees}
+                  hidden={task.hiddenAssignees}
+                  max={2}
+                />
+              </div>
               {task.canManage && (
-                <div className="absolute end-3 top-3">
+                <div className="absolute end-3 top-3 z-10">
                   <KebabMenu {...menuFor(task)} />
                 </div>
               )}

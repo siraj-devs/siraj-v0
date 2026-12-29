@@ -51,6 +51,7 @@ export function ClubTaskDialog({
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const awaitingApproval = task.status === "review";
+  const canApprove = task.statusOptions.includes("done");
 
   function onStatus(status: ClubTaskStatus) {
     if (status === task.status) return;
@@ -134,7 +135,7 @@ export function ClubTaskDialog({
                 );
               })}
             </div>
-            {awaitingApproval && task.canManage ? (
+            {awaitingApproval && canApprove ? (
               <Button
                 type="button"
                 className="w-full"
@@ -145,7 +146,7 @@ export function ClubTaskDialog({
                 اعتماد المهمة كمنجزة
               </Button>
             ) : (
-              !task.canManage && (
+              !canApprove && (
                 <p className="text-xs leading-6 text-muted-foreground">
                   {awaitingApproval
                     ? "بانتظار أن يعتمدها قائد الفريق أو المالك."

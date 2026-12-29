@@ -6,7 +6,7 @@ import {
 /** What the signed-in member may do with club tasks. */
 export type ClubTaskViewer = {
   memberId: number;
-  /** Owner, or granted the tasks page. */
+  /** Can open the tasks page: owner, admin, participant, or granted. */
   canViewAll: boolean;
   /** Owner, or granted edit on the tasks page. */
   canManageAll: boolean;
@@ -26,22 +26,15 @@ export function canManageClubTasksOf(
   );
 }
 
-/** Theirs to follow: assigned to them, or belongs to a team they lead. */
-export function isOwnClubTask(
-  viewer: ClubTaskViewer,
-  task: TaskScope,
-): boolean {
-  return (
-    task.assigneeIds.includes(viewer.memberId) ||
-    (task.teamId != null && viewer.leadTeamIds.has(task.teamId))
-  );
-}
-
 export function canSeeClubTask(
   viewer: ClubTaskViewer,
   task: TaskScope,
 ): boolean {
-  return viewer.canViewAll || isOwnClubTask(viewer, task);
+  return (
+    viewer.canViewAll ||
+    task.assigneeIds.includes(viewer.memberId) ||
+    (task.teamId != null && viewer.leadTeamIds.has(task.teamId))
+  );
 }
 
 /**

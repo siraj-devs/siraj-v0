@@ -55,7 +55,7 @@ export type ClubTask = {
   completedAt: string | null;
   /** The viewer is one of the assignees. */
   isMine: boolean;
-  /** Edit, delete and approve. */
+  /** Edit and delete. */
   canManage: boolean;
   /** Statuses the viewer can move it to, the current one included. */
   statusOptions: ClubTaskStatus[];

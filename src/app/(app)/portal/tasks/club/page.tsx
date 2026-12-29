@@ -20,7 +20,6 @@ export default async function MyClubTasksPage() {
     getMyClubTaskBoard(),
     getMemberEnrollmentBriefs(member.id),
   ]);
-  const leads = board.teams.length > 0;
 
   return (
     <div className="flex w-full min-w-0 flex-col py-10 md:py-14">
@@ -28,16 +27,8 @@ export default async function MyClubTasksPage() {
         board={board}
         eyebrow="مهامي"
         title="مهام النادي"
-        description={
-          leads
-            ? "ما كُلّفت به، ومهام الفرق التي تقودها."
-            : "ما كُلّفت به من عمل النادي. حدّث الحالة كلما تقدّمت."
-        }
-        emptyDescription={
-          leads
-            ? "أنشئ مهمة لفريقك، أو انتظر حتى تُسند إليك واحدة."
-            : "تظهر هنا فور أن تُسند إليك مهمة."
-        }
+        description="ما كُلّفت به من عمل النادي. اضغط على الحالة لتحديثها كلما تقدّمت."
+        emptyDescription="تظهر هنا فور أن تُسند إليك مهمة."
         tabs={enrollments.length > 0 && <PortalTaskTabs active="club" />}
       />
     </div>
