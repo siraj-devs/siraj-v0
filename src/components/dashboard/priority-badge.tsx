@@ -39,7 +39,7 @@ export function PriorityIcon({
 }) {
   if (priority === "none") return <Flag className={className} aria-hidden />;
   const Icon = PRIORITY_ICON[priority];
-  return <Icon className={className} weight="fill" aria-hidden />;
+  return <Icon className={className} weight="bold" aria-hidden />;
 }
 
 export function PriorityBadge({
