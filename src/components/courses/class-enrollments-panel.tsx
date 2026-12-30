@@ -1,6 +1,5 @@
 "use client";
 
-import { StarRating } from "@/components/courses/course-ui";
 import { EnrollmentEditDialog } from "@/components/courses/enrollment-edit-dialog";
 import { LessonJourneyDialog } from "@/components/courses/lesson-journey";
 import {
@@ -97,7 +96,6 @@ export function ClassEnrollmentsPanel({
   contents,
   completionRowsByEnrollment,
   today,
-  ratingsByMember,
   pending,
   canEnroll,
   onEnroll,
@@ -112,7 +110,6 @@ export function ClassEnrollmentsPanel({
   completionRowsByEnrollment: Record<number, ContentCompletionRow[]>;
   /** YYYY-MM-DD in Casablanca: which lessons have opened. */
   today: string;
-  ratingsByMember: Record<number, number>;
   pending: boolean;
   canEnroll: boolean;
   onEnroll: () => void;
@@ -161,6 +158,10 @@ export function ClassEnrollmentsPanel({
     () => new Set(enrollments.map(enrollmentState)),
     [enrollments],
   );
+
+  const completedCount = enrollments.filter(
+    (item) => enrollmentState(item) === "completed",
+  ).length;
 
   const visible = useMemo(() => {
     const needle = query.trim().toLowerCase();
@@ -233,7 +234,7 @@ export function ClassEnrollmentsPanel({
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-sm text-muted-foreground tabular-nums">
-            {enrollments.length} ملتحق
+            {enrollments.length} ملتحق، أكمل {completedCount}
           </span>
           <Button
             type="button"
@@ -366,7 +367,6 @@ export function ClassEnrollmentsPanel({
                       groupGenders.includes(enrollment.member.gender),
                   })}
                   journey={journeys.get(enrollment.id) ?? []}
-                  rating={ratingsByMember[enrollment.member_id]}
                   menuOpen={menuId === enrollment.id}
                   onToggleMenu={() =>
                     setMenuId((current) =>
@@ -441,7 +441,6 @@ function EnrollmentItem({
   onRemind,
   enrollment,
   journey,
-  rating,
   menuOpen,
   onToggleMenu,
   onCloseMenu,
@@ -455,7 +454,6 @@ function EnrollmentItem({
   onRemind: (() => void) | null;
   enrollment: CourseEnrollmentWithMember;
   journey: JourneyStep[];
-  rating: number | undefined;
   menuOpen: boolean;
   onToggleMenu: () => void;
   onCloseMenu: () => void;
@@ -556,7 +554,6 @@ function EnrollmentItem({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:justify-end">
-          {rating && <StarRating value={rating} />}
           {stateKey === "in_progress" && (
             <Badge variant="muted" className="tabular-nums">
               {Math.round(enrollment.progress_percentage)}%

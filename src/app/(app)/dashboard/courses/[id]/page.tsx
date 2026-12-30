@@ -7,7 +7,7 @@ import {
   getCourseClasses,
   getCourseContents,
   getCourseEnrollments,
-  getCourseRatingsByMember,
+  getCourseRatings,
   getExamQuestions,
 } from "@/lib/courses";
 import type { ExamQuestion } from "@/lib/course-types";
@@ -33,7 +33,7 @@ export default async function DashboardCourseDetailPage({
   const [
     contents,
     enrollments,
-    ratingsByMember,
+    ratings,
     classes,
     members,
     completionRowsByEnrollment,
@@ -41,7 +41,7 @@ export default async function DashboardCourseDetailPage({
   ] = await Promise.all([
     getCourseContents(id),
     getCourseEnrollments(id),
-    getCourseRatingsByMember(id),
+    getCourseRatings(id),
     getCourseClasses(id),
     getClubMembers(),
     getContentCompletionRowsByEnrollment(id),
@@ -68,7 +68,7 @@ export default async function DashboardCourseDetailPage({
         contents={contents}
         questionsByContent={questionsByContent}
         enrollments={enrollments}
-        ratingsByMember={ratingsByMember}
+        ratings={ratings}
         classes={classes}
         members={members}
         completionRowsByEnrollment={completionRowsByEnrollment}

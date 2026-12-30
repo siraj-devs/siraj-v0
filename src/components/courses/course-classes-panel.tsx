@@ -6,26 +6,41 @@ import {
   updateCourseClass,
 } from "@/app/actions/courses";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
+import { ClassPhaseBadge } from "@/components/courses/class-phase-badge";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
-import { StatusBadge } from "@/components/dashboard/status-badge";
+import { KebabMenu } from "@/components/dashboard/kebab-menu";
+import { EmptyState } from "@/components/empty-state";
 import { SocialIcon } from "@/components/social-icon";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Label, REQUIRED_MARK } from "@/components/ui/label";
+import { arabicCount } from "@/lib/arabic-count";
 import {
   formatClassDate,
   formatRegistrationWindow,
-  isClassOpen,
   type CourseClass,
 } from "@/lib/course-schedule";
+import { cn } from "@/lib/utils";
 import {
   EMPTY_WHATSAPP_LINKS,
   type ClassWhatsappLinks,
 } from "@/lib/whatsapp-group-link";
-import { Mars, Pencil, Plus, Trash2, Venus } from "lucide-react";
+import {
+  Book,
+  CalendarRange,
+  CircleHelp,
+  GraduationCap,
+  Mars,
+  Pencil,
+  Plus,
+  Trash2,
+  Users,
+  Venus,
+  type LucideIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
-import { FormEvent, useState, useTransition } from "react";
+import { FormEvent, useState, useTransition, type ReactNode } from "react";
 import { toast } from "sonner";
 
 const WHATSAPP_FIELDS = [
@@ -43,6 +58,8 @@ const WHATSAPP_FIELDS = [
   },
 ] as const;
 
+type ClassSummary = { lessons: number; exams: number; participants: number };
+
 export function CourseClassesPanel({
   courseId,
   classes,
@@ -50,22 +67,23 @@ export function CourseClassesPanel({
   onSelect,
   summaries = {},
   whatsappLinks,
+  today,
 }: {
   courseId: number;
   classes: CourseClass[];
   selectedId: number | null;
   onSelect: (id: number) => void;
-  summaries?: Record<
-    number,
-    { lessons: number; exams: number; participants: number }
-  >;
+  summaries?: Record<number, ClassSummary>;
   whatsappLinks: Record<number, ClassWhatsappLinks>;
+  /** YYYY-MM-DD in Casablanca, from the server. */
+  today: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [editing, setEditing] = useState<CourseClass | null>(null);
   const [open, setOpen] = useState(false);
   const [deleting, setDeleting] = useState<CourseClass | null>(null);
+  const [openMenuId, setOpenMenuId] = useState<number | null>(null);
   const [links, setLinks] = useState(EMPTY_WHATSAPP_LINKS);
   const [registrationOpensOn, setRegistrationOpensOn] = useState("");
   const [registrationClosesOn, setRegistrationClosesOn] = useState("");
@@ -154,109 +172,48 @@ export function CourseClassesPanel({
             الدفعات
           </h2>
           <p className="max-w-xl text-sm text-foreground/65">
-            اختر دفعة لعرض دروسها وملتحقيها. التسجيل مفتوح بين تاريخ الفتح
-            والإغلاق، وبداية التعلم منفصلة.
+            اختر دفعة لعرض دروسها ومهامها وملتحقيها.
           </p>
         </div>
-        <Button
-          onClick={openCreate}
-          variant={classes.length === 0 ? "default" : "outline"}
-          className="shrink-0 gap-2"
-        >
-          <Plus className="size-4" />
+        <Button onClick={openCreate} className="shrink-0">
+          <Plus />
           دفعة جديدة
         </Button>
       </div>
 
       {classes.length > 0 ? (
-        <ol className="grid grid-cols-1 gap-3 md:grid-cols-2">
-          {[...classes]
-            .map((courseClass, chronologicalIndex) => ({
-              courseClass,
-              number: chronologicalIndex + 1,
-            }))
+        <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
+          {classes
+            .map((courseClass, index) => ({ courseClass, number: index + 1 }))
             .reverse()
-            .map(({ courseClass, number }) => {
-            const selected = courseClass.id === selectedId;
-            const openNow = isClassOpen(courseClass);
-            const saved = whatsappLinks[courseClass.id];
-            const linkCount = [saved?.male, saved?.female].filter(Boolean)
-              .length;
-            return (
-              <li key={courseClass.id}>
-                <div
-                  className={`flex items-center justify-between gap-3 rounded-2xl border p-4 transition ${
-                    selected
-                      ? "border-primary/40 bg-primary/5 shadow-sm"
-                      : "border-border/70 bg-background/80 hover:border-primary/30"
-                  }`}
-                >
-                  <button
-                    type="button"
-                    onClick={() => onSelect(courseClass.id)}
-                    className="min-w-0 flex-1 text-start"
-                  >
-                    <p className="flex flex-wrap items-center gap-2 font-kufam text-lg text-foreground">
-                      الدفعة {number}
-                      {openNow && (
-                        <StatusBadge
-                          tone="sky"
-                          size="sm"
-                          label="التسجيل مفتوح"
-                        />
-                      )}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      التسجيل{" "}
-                      <span className="text-foreground">
-                        {formatRegistrationWindow(courseClass)}
-                      </span>
-                      {" · بداية التعلم "}
-                      <span className="text-foreground">
-                        {formatClassDate(courseClass.learning_starts_at)}
-                      </span>
-                    </p>
-                    <p className="mt-2 text-xs text-muted-foreground">
-                      {summaries[courseClass.id]?.lessons ?? 0} دروس
-                      {" · "}
-                      {summaries[courseClass.id]?.exams ?? 0} تقويمات
-                      {" · "}
-                      {summaries[courseClass.id]?.participants ?? 0} ملتحقون
-                      {" · "}
-                      روابط واتساب {linkCount} من 2
-                    </p>
-                  </button>
-                  <div className="flex shrink-0 items-center">
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="تعديل الدفعة"
-                      title="تعديل الدفعة"
-                      onClick={() => openEdit(courseClass)}
-                    >
-                      <Pencil className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      aria-label="حذف الدفعة"
-                      title="حذف الدفعة"
-                      onClick={() => setDeleting(courseClass)}
-                    >
-                      <Trash2 className="size-4" />
-                    </Button>
-                  </div>
-                </div>
-              </li>
-            );
-          })}
+            .map(({ courseClass, number }) => (
+              <ClassCard
+                key={courseClass.id}
+                courseClass={courseClass}
+                number={number}
+                today={today}
+                selected={courseClass.id === selectedId}
+                onSelect={() => onSelect(courseClass.id)}
+                summary={summaries[courseClass.id]}
+                links={whatsappLinks[courseClass.id]}
+                menuOpen={openMenuId === courseClass.id}
+                onToggleMenu={() =>
+                  setOpenMenuId((current) =>
+                    current === courseClass.id ? null : courseClass.id,
+                  )
+                }
+                onCloseMenu={() => setOpenMenuId(null)}
+                onEdit={() => openEdit(courseClass)}
+                onDelete={() => setDeleting(courseClass)}
+              />
+            ))}
         </ol>
       ) : (
-        <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
-          لا توجد دفعة بعد. لن يتمكن أحد من الالتحاق قبل فتح دفعة.
-        </p>
+        <EmptyState
+          icon={<CalendarRange />}
+          title="لا دفعات بعد"
+          description="لن يتمكن أحد من الالتحاق قبل فتح دفعة. بعد فتحها تضيف دروسها ومهامها."
+        />
       )}
 
       {open && (
@@ -268,43 +225,64 @@ export function CourseClassesPanel({
           pending={pending}
           submitLabel={editing ? "حفظ" : "فتح الدفعة"}
         >
-          <div className="space-y-2">
-            <Label htmlFor="class-registration-opens">فتح التسجيل</Label>
-            <Input
-              id="class-registration-opens"
-              type="date"
-              required
-              value={registrationOpensOn}
-              onChange={(event) => {
-                const value = event.target.value;
-                setRegistrationOpensOn(value);
-                if (!registrationClosesOn || registrationClosesOn < value) {
-                  setRegistrationClosesOn(value);
-                }
-              }}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="class-registration-closes">إغلاق التسجيل</Label>
-            <Input
-              id="class-registration-closes"
-              type="date"
-              required
-              value={registrationClosesOn}
-              min={registrationOpensOn || undefined}
-              onChange={(event) => setRegistrationClosesOn(event.target.value)}
-            />
-          </div>
-          <div className="space-y-2">
-            <Label htmlFor="class-start">بداية التعلم</Label>
-            <Input
-              id="class-start"
-              type="date"
-              required
-              value={learningStartsAt}
-              onChange={(event) => setLearningStartsAt(event.target.value)}
-            />
-          </div>
+          <FormSection icon={<CalendarRange />} title="المواعيد">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-2">
+                <Label
+                  htmlFor="class-registration-opens"
+                  className={REQUIRED_MARK}
+                >
+                  فتح التسجيل
+                </Label>
+                <Input
+                  id="class-registration-opens"
+                  type="date"
+                  required
+                  className="bg-background"
+                  value={registrationOpensOn}
+                  onChange={(event) => {
+                    const value = event.target.value;
+                    setRegistrationOpensOn(value);
+                    if (!registrationClosesOn || registrationClosesOn < value) {
+                      setRegistrationClosesOn(value);
+                    }
+                  }}
+                />
+              </div>
+              <div className="grid gap-2">
+                <Label
+                  htmlFor="class-registration-closes"
+                  className={REQUIRED_MARK}
+                >
+                  إغلاق التسجيل
+                </Label>
+                <Input
+                  id="class-registration-closes"
+                  type="date"
+                  required
+                  className="bg-background"
+                  value={registrationClosesOn}
+                  min={registrationOpensOn || undefined}
+                  onChange={(event) =>
+                    setRegistrationClosesOn(event.target.value)
+                  }
+                />
+              </div>
+              <div className="grid gap-2 sm:col-span-2">
+                <Label htmlFor="class-start" className={REQUIRED_MARK}>
+                  بداية التعلم
+                </Label>
+                <Input
+                  id="class-start"
+                  type="date"
+                  required
+                  className="bg-background"
+                  value={learningStartsAt}
+                  onChange={(event) => setLearningStartsAt(event.target.value)}
+                />
+              </div>
+            </div>
+          </FormSection>
           <FormSection
             icon={
               <span aria-hidden>
@@ -316,7 +294,7 @@ export function CourseClassesPanel({
           >
             {WHATSAPP_FIELDS.map(
               ({ gender, label, icon: Icon, iconClassName }) => (
-                <div key={gender} className="space-y-2">
+                <div key={gender} className="grid gap-2">
                   <Label
                     htmlFor={`class-whatsapp-${gender}`}
                     className="flex items-center gap-1.5"
@@ -330,6 +308,7 @@ export function CourseClassesPanel({
                     dir="ltr"
                     autoComplete="off"
                     placeholder="https://chat.whatsapp.com/…"
+                    className="bg-background"
                     value={links[gender]}
                     onChange={(event) =>
                       setLinks((current) => ({
@@ -360,5 +339,185 @@ export function CourseClassesPanel({
         onConfirm={onDelete}
       />
     </section>
+  );
+}
+
+function ClassFact({
+  icon: Icon,
+  label,
+  children,
+}: {
+  icon: LucideIcon;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <div className="flex items-start gap-2">
+      <Icon
+        className="mt-0.5 size-4 shrink-0 text-muted-foreground"
+        aria-hidden
+      />
+      <div className="min-w-0">
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="text-sm text-foreground">{children}</dd>
+      </div>
+    </div>
+  );
+}
+
+function ClassCount({
+  icon: Icon,
+  children,
+}: {
+  icon: LucideIcon;
+  children: ReactNode;
+}) {
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon className="size-3.5 shrink-0" aria-hidden />
+      {children}
+    </span>
+  );
+}
+
+/** One class. The whole card selects it; its menu edits or deletes it. */
+function ClassCard({
+  courseClass,
+  number,
+  today,
+  selected,
+  onSelect,
+  summary = { lessons: 0, exams: 0, participants: 0 },
+  links = EMPTY_WHATSAPP_LINKS,
+  menuOpen,
+  onToggleMenu,
+  onCloseMenu,
+  onEdit,
+  onDelete,
+}: {
+  courseClass: CourseClass;
+  number: number;
+  today: string;
+  selected: boolean;
+  onSelect: () => void;
+  summary?: ClassSummary;
+  links?: ClassWhatsappLinks;
+  menuOpen: boolean;
+  onToggleMenu: () => void;
+  onCloseMenu: () => void;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const linkCount = [links.male, links.female].filter(Boolean).length;
+  return (
+    <li
+      className={cn(
+        "relative flex flex-col rounded-3xl border p-5 transition-all duration-300",
+        selected
+          ? "border-primary/50 bg-primary/5 shadow-sm"
+          : "border-border/70 bg-background/80 shadow-[0_4px_24px_-16px_color-mix(in_oklch,var(--foreground)_10%,transparent)] hover:border-primary/35 hover:shadow-[0_22px_60px_-30px_color-mix(in_oklch,var(--primary)_35%,transparent)] motion-safe:hover:-translate-y-1",
+      )}
+    >
+      <div className="flex items-center gap-3 pe-9">
+        <span
+          aria-hidden
+          className={cn(
+            "flex size-12 shrink-0 items-center justify-center rounded-2xl font-kufam text-lg tabular-nums transition-colors",
+            selected
+              ? "bg-primary text-primary-foreground"
+              : "bg-primary/10 text-gold-800",
+          )}
+        >
+          {number}
+        </span>
+        <div className="min-w-0 space-y-1">
+          <button
+            type="button"
+            aria-pressed={selected}
+            onClick={onSelect}
+            className="block cursor-pointer font-kufam text-xl leading-7 font-medium text-foreground after:absolute after:inset-0 after:rounded-3xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+          >
+            الدفعة {number}
+          </button>
+          <ClassPhaseBadge courseClass={courseClass} today={today} />
+        </div>
+      </div>
+
+      <dl className="mt-5 mb-5 space-y-3">
+        <ClassFact icon={CalendarRange} label="التسجيل">
+          {formatRegistrationWindow(courseClass)}
+        </ClassFact>
+        <ClassFact icon={GraduationCap} label="بداية التعلم">
+          {formatClassDate(courseClass.learning_starts_at)}
+        </ClassFact>
+      </dl>
+
+      <div className="mt-auto flex flex-wrap gap-x-4 gap-y-2 border-t border-border/60 pt-4 text-xs text-muted-foreground">
+        <ClassCount icon={Users}>
+          {arabicCount(summary.participants, {
+            zero: "لا ملتحقين",
+            one: "ملتحق واحد",
+            two: "ملتحقان",
+            few: "ملتحقين",
+            many: "ملتحقاً",
+            other: "ملتحق",
+          })}
+        </ClassCount>
+        <ClassCount icon={Book}>
+          {arabicCount(summary.lessons, {
+            zero: "لا دروس",
+            one: "درس واحد",
+            two: "درسان",
+            few: "دروس",
+            many: "درساً",
+            other: "درس",
+          })}
+        </ClassCount>
+        <ClassCount icon={CircleHelp}>
+          {arabicCount(summary.exams, {
+            zero: "لا تقويمات",
+            one: "تقويم واحد",
+            two: "تقويمان",
+            few: "تقويمات",
+            many: "تقويماً",
+            other: "تقويم",
+          })}
+        </ClassCount>
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden>
+            <SocialIcon
+              label="whatsapp"
+              title=""
+              className="size-3.5 shrink-0"
+            />
+          </span>
+          روابط واتساب {linkCount} من 2
+        </span>
+      </div>
+
+      <div className="absolute end-3 top-3 z-10">
+        <KebabMenu
+          items={[
+            {
+              key: "edit",
+              label: "تعديل",
+              icon: <Pencil className="size-3.5" />,
+              onClick: onEdit,
+            },
+            {
+              key: "delete",
+              label: "حذف",
+              icon: <Trash2 className="size-3.5" />,
+              variant: "destructive",
+              onClick: onDelete,
+            },
+          ]}
+          open={menuOpen}
+          onToggle={onToggleMenu}
+          onClose={onCloseMenu}
+          ariaLabel={`خيارات الدفعة ${number}`}
+        />
+      </div>
+    </li>
   );
 }

@@ -31,6 +31,26 @@ export function isClassOpen(courseClass: CourseClass, today = todayDateOnly()) {
   );
 }
 
+export type ClassPhase = "upcoming" | "open" | "closed" | "learning";
+
+/**
+ * Where a class is today. `closed` is the gap between the end of registration
+ * and the start of learning.
+ */
+export function classPhase(
+  courseClass: Pick<
+    CourseClass,
+    "registration_opens_on" | "registration_closes_on" | "learning_starts_at"
+  >,
+  today = todayDateOnly(),
+): ClassPhase {
+  if (today < courseClass.registration_opens_on.slice(0, 10)) return "upcoming";
+  if (today <= courseClass.registration_closes_on.slice(0, 10)) return "open";
+  return hasLearningStarted(courseClass.learning_starts_at, today)
+    ? "learning"
+    : "closed";
+}
+
 /** The open class with the latest registration open date (or first if tied). */
 export function pickOpenClass(
   classes: readonly CourseClass[],

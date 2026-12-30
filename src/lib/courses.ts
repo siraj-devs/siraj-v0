@@ -33,6 +33,7 @@ import { getMemberForSession } from "@/lib/members";
 import type { ContentCompletionRow } from "@/lib/lesson-journey";
 import { isMemberGender } from "@/lib/profile-fields";
 import { getSession } from "@/lib/session";
+import type { CourseRating } from "@/lib/course-ratings";
 import { fetchAllRows } from "@/lib/supabase/fetch-all";
 import { createClient } from "@/lib/supabase/server";
 
@@ -873,25 +874,29 @@ export async function getCourseEnrollments(
   });
 }
 
-export async function getCourseRatingsByMember(
+export async function getCourseRatings(
   courseId: number,
-): Promise<Record<number, number>> {
+): Promise<CourseRating[]> {
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("course_ratings")
-    .select("member_id, rating")
-    .eq("course_id", courseId);
+  const { data, error } = await fetchAllRows((from, to) =>
+    supabase
+      .from("course_ratings")
+      .select("member_id, rating, created_at")
+      .eq("course_id", courseId)
+      .order("id")
+      .range(from, to),
+  );
 
   if (error) {
     console.error("Error fetching course ratings:", error);
-    return {};
+    return [];
   }
 
-  const map: Record<number, number> = {};
-  for (const row of data ?? []) {
-    map[row.member_id as number] = Number(row.rating) || 0;
-  }
-  return map;
+  return data.map((row) => ({
+    memberId: row.member_id as number,
+    rating: Number(row.rating) || 0,
+    createdAt: String(row.created_at ?? ""),
+  }));
 }
 
 /** Graded exam completions for a course (used by class leaderboards). */

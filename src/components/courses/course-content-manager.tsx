@@ -7,29 +7,30 @@ import {
   reorderCourseContents,
   reorderExamQuestions,
   upsertCourseContent,
-  upsertExamQuestion,
 } from "@/app/actions/courses";
 import type { MemberProfile } from "@/app/actions/members";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { AttachmentLink } from "@/components/courses/attachment-link";
 import { AudioViewer } from "@/components/courses/audio-viewer";
 import { ClassEnrollmentsPanel } from "@/components/courses/class-enrollments-panel";
+import { ClassPhaseBadge } from "@/components/courses/class-phase-badge";
+import { ClassRatingsPanel } from "@/components/courses/class-ratings-panel";
 import { ClassTasksPanel } from "@/components/courses/class-tasks-panel";
 import { CourseClassesPanel } from "@/components/courses/course-classes-panel";
-import { ExamQuestionsDialog } from "@/components/courses/exam-questions-dialog";
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { FormDialog } from "@/components/dashboard/form-dialog";
-import { ListRowActions } from "@/components/dashboard/list-row-actions";
-import type { KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import {
   CONTENT_TYPE_HINT,
   CONTENT_TYPE_ICON,
   LessonMetaChips,
-  MetaChip,
   StarRating,
 } from "@/components/courses/course-ui";
+import { ExamQuestionsDialog } from "@/components/courses/exam-questions-dialog";
 import { ReadingViewer } from "@/components/courses/reading-viewer";
 import { VideoViewer } from "@/components/courses/video-viewer";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import { FormDialog } from "@/components/dashboard/form-dialog";
+import type { KebabMenuItem } from "@/components/dashboard/kebab-menu";
+import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import { SectionPanel, SectionTabs } from "@/components/dashboard/section-tabs";
 import { PublishBadge, StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import { Rosette } from "@/components/islamic-motif";
@@ -37,7 +38,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label, REQUIRED_MARK } from "@/components/ui/label";
-import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import {
   Select,
   SelectContent,
@@ -46,22 +46,19 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
-import { cn } from "@/lib/utils";
+import type { CourseRating } from "@/lib/course-ratings";
+import type { CourseClass, DurationUnit } from "@/lib/course-schedule";
 import {
   formatClassDate,
   formatRegistrationWindow,
-  isClassOpen,
 } from "@/lib/course-schedule";
-import type { CourseClass, DurationUnit } from "@/lib/course-schedule";
 import type {
   CourseContent,
   CourseContentType,
   CourseEnrollmentWithMember,
   CourseWithMeta,
   EnrollmentClassRole,
-  ExamOption,
   ExamQuestion,
-  ExamQuestionType,
   VideoTimestamp,
 } from "@/lib/course-types";
 import {
@@ -70,10 +67,10 @@ import {
   EXAM_QUESTION_TYPE_LABELS,
   VISIBILITY_LABELS,
   isChoiceQuestionType,
-  isTextQuestionType,
 } from "@/lib/course-types";
 import type { ContentCompletionRow } from "@/lib/lesson-journey";
 import type { ClassTask, TaskCompletion } from "@/lib/tasks/types";
+import { cn } from "@/lib/utils";
 import type { ClassWhatsappLinks } from "@/lib/whatsapp-group-link";
 import {
   Book,
@@ -86,14 +83,16 @@ import {
   Eye,
   Globe,
   GripVertical,
+  ListTodo,
   Pencil,
   Plus,
   Shield,
+  Star,
   Trash2,
   Users,
 } from "lucide-react";
 import Image from "next/image";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import {
   FormEvent,
   useEffect,
@@ -104,12 +103,15 @@ import {
 } from "react";
 import { toast } from "sonner";
 
+const CLASS_TABS = ["lessons", "tasks", "participants", "ratings"] as const;
+type ClassTab = (typeof CLASS_TABS)[number];
+
 export function CourseContentManager({
   course,
   contents,
   questionsByContent,
   enrollments = [],
-  ratingsByMember = {},
+  ratings = [],
   classes = [],
   members = [],
   completionRowsByEnrollment = {},
@@ -120,7 +122,8 @@ export function CourseContentManager({
   contents: CourseContent[];
   questionsByContent: Record<number, ExamQuestion[]>;
   enrollments?: CourseEnrollmentWithMember[];
-  ratingsByMember?: Record<number, number>;
+  /** Everyone who rated the course, in any class. */
+  ratings?: CourseRating[];
   classes?: CourseClass[];
   members?: MemberProfile[];
   /** Lesson completion and exam rows keyed by enrollment id. */
@@ -135,6 +138,9 @@ export function CourseContentManager({
   };
 }) {
   const router = useRouter();
+  // The open tab lives in the URL, so reloading or going back keeps it.
+  const tabParam = useSearchParams().get("tab");
+  const tab = CLASS_TABS.find((key) => key === tabParam) ?? "lessons";
   const [pending, startTransition] = useTransition();
   const [modal, setModal] = useState(false);
   const [enrollOpen, setEnrollOpen] = useState(false);
@@ -163,11 +169,11 @@ export function CourseContentManager({
     contentId: number;
     question: ExamQuestion | null;
   } | null>(null);
-  const [deletingQuestion, setDeletingQuestion] =
-    useState<ExamQuestion | null>(null);
-  const [localQuestionsByContent, setLocalQuestionsByContent] = useState(
-    questionsByContent,
+  const [deletingQuestion, setDeletingQuestion] = useState<ExamQuestion | null>(
+    null,
   );
+  const [localQuestionsByContent, setLocalQuestionsByContent] =
+    useState(questionsByContent);
   const [draggingQuestionId, setDraggingQuestionId] = useState<number | null>(
     null,
   );
@@ -210,15 +216,10 @@ export function CourseContentManager({
     [enrollments, selectedClassId],
   );
 
-
-  const completedCount = useMemo(
-    () =>
-      classEnrollments.filter(
-        (item) =>
-          item.status === "completed" || item.progress_percentage >= 100,
-      ).length,
-    [classEnrollments],
-  );
+  const classRatings = useMemo(() => {
+    const memberIds = new Set(classEnrollments.map((item) => item.member_id));
+    return ratings.filter((item) => memberIds.has(item.memberId));
+  }, [ratings, classEnrollments]);
 
   const classSummaries = useMemo(() => {
     const map: Record<
@@ -245,6 +246,12 @@ export function CourseContentManager({
       contents.find((item) => item.id === examState?.contentId)?.title ?? null,
     [contents, examState],
   );
+
+  function setTab(next: ClassTab) {
+    const params = new URLSearchParams(window.location.search);
+    params.set("tab", next);
+    window.history.replaceState(null, "", `?${params}`);
+  }
 
   function openQuestionDialog(
     contentId: number,
@@ -330,10 +337,7 @@ export function CourseContentManager({
     setDragOverQuestionId(null);
   }
 
-  function onLessonDragOver(
-    event: DragEvent<HTMLLIElement>,
-    lessonId: number,
-  ) {
+  function onLessonDragOver(event: DragEvent<HTMLLIElement>, lessonId: number) {
     if (draggingLessonId == null) return;
     event.preventDefault();
     if (dragOverLessonId !== lessonId) {
@@ -459,9 +463,7 @@ export function CourseContentManager({
         title,
         author: type === "exam" ? null : author,
         content_url: type === "exam" ? null : contentUrl,
-        order_sequence: editing
-          ? editing.order_sequence
-          : classContents.length,
+        order_sequence: editing ? editing.order_sequence : classContents.length,
         duration_unit,
         duration_amount,
         start_date: startDate || null,
@@ -604,429 +606,456 @@ export function CourseContentManager({
         onSelect={setSelectedClassId}
         summaries={classSummaries}
         whatsappLinks={whatsappLinks}
+        today={taskBoard.today}
       />
 
-      <div className="space-y-8 rounded-3xl border border-border/70 bg-background/40 p-4 sm:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="space-y-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2 className="font-kufam text-2xl font-semibold text-foreground">
-              {selectedClass ? `الدفعة ${selectedClassNumber}` : "اختر دفعة"}
-            </h2>
-            {selectedClass && isClassOpen(selectedClass) && (
-              <StatusBadge tone="sky" size="sm" label="التسجيل مفتوح" />
-            )}
-          </div>
-          <p className="text-sm text-muted-foreground">
-            {selectedClass
-              ? `التسجيل ${formatRegistrationWindow(selectedClass)} · بداية التعلم ${formatClassDate(selectedClass.learning_starts_at)}`
-              : "الدروس والملتحقون يتبعون الدفعة المحددة."}
-          </p>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <div className="rounded-2xl border border-primary/25 bg-background/70 px-4 py-3">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Book className="size-3.5" />
-            الدروس
-          </p>
-          <p className="mt-1 font-kufam text-lg text-foreground">
-            {classContents.filter((c) => c.type !== "exam").length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-primary/25 bg-background/70 px-4 py-3">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CircleHelp className="size-3.5" />
-            التقويمات
-          </p>
-          <p className="mt-1 font-kufam text-lg text-foreground">
-            {classContents.filter((c) => c.type === "exam").length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-primary/25 bg-background/70 px-4 py-3">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Users className="size-3.5" />
-            الملتحقون
-          </p>
-          <p className="mt-1 font-kufam text-lg text-foreground">
-            {classEnrollments.length}
-          </p>
-        </div>
-        <div className="rounded-2xl border border-primary/25 bg-background/70 px-4 py-3">
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <CheckCircle2 className="size-3.5" />
-            أكملوا
-          </p>
-          <p className="mt-1 font-kufam text-lg text-foreground">
-            {completedCount}
-          </p>
-        </div>
-      </div>
-
-      <section className="space-y-4">
-        <div className="flex items-baseline justify-between gap-3">
-          <div>
-            <h3 className="font-kufam text-xl font-semibold text-foreground">
-              الدروس
-            </h3>
+      {selectedClass && (
+        <section aria-labelledby="class-title" className="space-y-6">
+          <div className="space-y-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2
+                id="class-title"
+                className="font-kufam text-2xl font-semibold text-foreground"
+              >
+                الدفعة {selectedClassNumber}
+              </h2>
+              <ClassPhaseBadge
+                courseClass={selectedClass}
+                today={taskBoard.today}
+              />
+            </div>
             <p className="text-sm text-muted-foreground">
-              تظهر فقط لمن التحق بهذه الدفعة.
-              {classContents.length > 1 ? " اسحب لإعادة الترتيب." : ""}
+              التسجيل {formatRegistrationWindow(selectedClass)} · بداية التعلم{" "}
+              {formatClassDate(selectedClass.learning_starts_at)}
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2">
-            <Button onClick={openCreate} className="gap-2" disabled={classes.length === 0}>
-              <Plus className="size-4" />
-              درس جديد
-            </Button>
-          </div>
-        </div>
 
-        {classContents.length > 0 ? (
-          <ol className="rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
-            {classContents.map((content, index) => {
-              const Icon = CONTENT_TYPE_ICON[content.type];
-              const openUpward = index >= classContents.length - 2;
-              const questionCount =
-                (localQuestionsByContent[content.id] ?? []).length;
-              const questionPoints = (
-                localQuestionsByContent[content.id] ?? []
-              ).reduce((sum, q) => sum + q.points, 0);
-              const rowActions = (
-                <ListRowActions
-                  items={[
-                    {
-                      key: "preview",
-                      label: "معاينة",
-                      icon: <Eye className="size-3.5" />,
-                      onClick: () => setPreviewing(content),
-                    },
-                    {
-                      key: "copy-link",
-                      label: "نسخ رابط التعلم",
-                      icon: <Copy className="size-3.5" />,
-                      onClick: () => {
-                        const url = `${window.location.origin}/portal/learning/${course.id}/${content.id}`;
-                        void navigator.clipboard.writeText(url).then(
-                          () => toast.success("تم نسخ رابط الدرس"),
-                          () => toast.error("تعذر نسخ الرابط"),
-                        );
-                      },
-                    },
-                    ...(content.type === "exam"
-                      ? [
-                          {
-                            key: "questions",
-                            label: "إضافة سؤال",
-                            icon: <CircleHelp className="size-3.5" />,
-                            onClick: () => openQuestionDialog(content.id),
-                          } satisfies KebabMenuItem,
-                          {
-                            key: "answers",
-                            label: "الإجابات",
-                            icon: <CheckCircle2 className="size-3.5" />,
-                            href: `/dashboard/courses/${course.id}/exams/${content.id}`,
-                          } satisfies KebabMenuItem,
-                        ]
-                      : []),
-                    {
-                      key: "edit",
-                      label: "تعديل",
-                      icon: <Pencil className="size-3.5" />,
-                      onClick: () => openEdit(content),
-                    },
-                    {
-                      key: "delete",
-                      label: "حذف",
-                      icon: <Trash2 className="size-3.5" />,
-                      variant: "destructive",
-                      onClick: () => setDeleting(content),
-                    },
-                  ]}
-                  open={openMenuId === content.id}
-                  onToggle={() =>
-                    setOpenMenuId(
-                      openMenuId === content.id ? null : content.id,
-                    )
-                  }
-                  onClose={() => setOpenMenuId(null)}
-                  menuPlacement={openUpward ? "up" : "down"}
-                  ariaLabel="خيارات الدرس"
-                />
-              );
-              const rowMeta = (
-                <>
-                  <span
-                    className="mt-1 flex size-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-muted-foreground active:cursor-grabbing"
-                    aria-hidden
-                    title="اسحب لإعادة الترتيب"
-                  >
-                    <GripVertical className="size-4" />
-                  </span>
-                  <span className="flex shrink-0 flex-col items-center gap-1 sm:mt-1 sm:flex-row sm:items-start sm:gap-3">
-                    <span className="w-6 text-center font-kufam text-sm text-muted-foreground sm:mt-1">
-                      {index + 1}
-                    </span>
-                    <span className="flex size-9 items-center justify-center rounded-full bg-primary/8 text-primary sm:size-10">
-                      <Icon className="size-4" />
-                    </span>
-                  </span>
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <div className="flex min-w-0 flex-wrap items-center gap-2">
-                      <p className="break-words text-lg font-medium leading-snug text-foreground">
-                        {content.title}
-                      </p>
-                      {content.type === "exam" && (
-                        <Badge variant="muted">{questionCount} سؤال</Badge>
-                      )}
-                    </div>
-                    <LessonMetaChips
-                      author={content.author}
-                      startDate={content.start_date}
-                      endDate={content.end_date}
-                      durationUnit={content.duration_unit}
-                      durationAmount={content.duration_amount}
-                    />
-                    {content.content_url && (
-                      <AttachmentLink
-                        url={content.content_url}
-                        action="فتح المصدر"
-                      />
-                    )}
-                  </div>
-                </>
-              );
-
-              return (
-                <li
-                  key={content.id}
-                  draggable={!pending}
-                  onDragStart={() => onLessonDragStart(content.id)}
-                  onDragOver={(event) => onLessonDragOver(event, content.id)}
-                  onDrop={() => onLessonDrop(content.id)}
-                  onDragEnd={onLessonDragEnd}
-                  className={cn(
-                    "border-b border-border/60 last:border-b-0",
-                    openMenuId === content.id ? "relative z-50" : "relative z-0",
-                    draggingLessonId === content.id && "opacity-60",
-                    dragOverLessonId === content.id &&
-                      draggingLessonId != null &&
-                      draggingLessonId !== content.id &&
-                      "bg-primary/5",
-                  )}
-                >
-                  {content.type === "exam" ? (
-                    <details className="group">
-                      <summary className="flex cursor-pointer list-none flex-wrap items-start gap-3 px-4 py-4 transition hover:bg-muted/40 sm:gap-4 sm:px-6 [&::-webkit-details-marker]:hidden">
-                        {rowMeta}
-                        <div
-                          className="mt-1 flex shrink-0 items-center gap-2"
-                          onClick={(event) => event.stopPropagation()}
-                          onKeyDown={(event) => event.stopPropagation()}
-                        >
-                          {rowActions}
-                          <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-                        </div>
-                      </summary>
-
-                      <div className="space-y-3 border-t border-border/60 bg-muted/20 px-4 py-4 sm:px-6">
-                        <div className="flex flex-wrap items-center justify-between gap-2">
-                          <p className="font-kufam text-sm text-foreground">
-                            الأسئلة
-                            <Badge variant="muted" className="ms-2">
-                              {questionCount}
-                            </Badge>
-                          </p>
-                          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                            {questionCount > 1 && (
-                              <span>اسحب لإعادة الترتيب</span>
-                            )}
-                            <span>المجموع: {questionPoints} نقطة</span>
-                          </div>
-                        </div>
-                        {questionCount > 0 ? (
-                          <ol className="space-y-2">
-                            {(localQuestionsByContent[content.id] ?? []).map(
-                              (q, qIndex) => (
-                                <li
-                                  key={q.id}
-                                  draggable={!pending}
-                                  onDragStart={(event) => {
-                                    event.stopPropagation();
-                                    onQuestionDragStart(q.id);
-                                  }}
-                                  onDragOver={(event) => {
-                                    event.stopPropagation();
-                                    onQuestionDragOver(event, q.id);
-                                  }}
-                                  onDrop={(event) =>
-                                    onQuestionDrop(event, content.id, q.id)
-                                  }
-                                  onDragEnd={onQuestionDragEnd}
-                                  className={cn(
-                                    "flex items-center gap-2 rounded-2xl border bg-background px-2 py-2.5 shadow-sm transition sm:gap-3 sm:px-3",
-                                    draggingQuestionId === q.id
-                                      ? "border-primary/50 opacity-60"
-                                      : dragOverQuestionId === q.id &&
-                                          draggingQuestionId != null &&
-                                          draggingQuestionId !== q.id
-                                        ? "border-primary border-dashed bg-primary/5"
-                                        : "border-border/70",
-                                  )}
-                                >
-                                  <span
-                                    className="flex size-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-muted-foreground active:cursor-grabbing"
-                                    aria-hidden
-                                    title="اسحب لإعادة الترتيب"
-                                  >
-                                    <GripVertical className="size-4" />
-                                  </span>
-                                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-kufam text-xs text-gold-800">
-                                    {qIndex + 1}
-                                  </span>
-                                  <div className="min-w-0 flex-1 space-y-1">
-                                    <p
-                                      dir="rtl"
-                                      className="line-clamp-2 text-start text-sm leading-6 text-foreground"
-                                    >
-                                      {q.question_text}
-                                    </p>
-                                    <div className="flex flex-wrap items-center gap-1.5">
-                                      <Badge variant="muted">
-                                        {
-                                          EXAM_QUESTION_TYPE_LABELS[
-                                            q.question_type
-                                          ]
-                                        }
-                                      </Badge>
-                                      <Badge variant="muted">
-                                        {q.points === 0
-                                          ? "بدون نقاط"
-                                          : q.points === 1
-                                            ? "نقطة"
-                                            : q.points === 2
-                                              ? "نقطتان"
-                                              : `${q.points} نقاط`}
-                                      </Badge>
-                                      {q.is_optional && (
-                                        <Badge variant="muted">
-                                          اختياري
-                                        </Badge>
-                                      )}
-                                      {isChoiceQuestionType(q.question_type) &&
-                                        q.correct_option_ids.length === 0 && (
-                                          <Badge variant="warning">
-                                            بدون تصحيح آلي
-                                          </Badge>
-                                        )}
-                                    </div>
-                                  </div>
-                                  <div className="flex shrink-0 items-center gap-1">
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon"
-                                      className="size-8"
-                                      disabled={pending}
-                                      onClick={() =>
-                                        openQuestionDialog(content.id, q)
-                                      }
-                                      aria-label="تعديل السؤال"
-                                    >
-                                      <Pencil className="size-4" />
-                                    </Button>
-                                    <Button
-                                      type="button"
-                                      variant="ghost"
-                                      size="icon"
-                                      className="size-8 text-muted-foreground hover:text-destructive"
-                                      disabled={pending}
-                                      onClick={() => setDeletingQuestion(q)}
-                                      aria-label="حذف السؤال"
-                                    >
-                                      <Trash2 className="size-4" />
-                                    </Button>
-                                  </div>
-                                </li>
-                              ),
-                            )}
-                          </ol>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={() => openQuestionDialog(content.id)}
-                            className="flex w-full flex-col items-center gap-1 rounded-2xl border border-dashed border-border px-3 py-6 text-center transition-colors hover:border-primary/40 hover:bg-primary/4"
-                          >
-                            <Plus className="size-4 text-muted-foreground" />
-                            <span className="text-sm text-foreground">
-                              لا أسئلة بعد
-                            </span>
-                            <span className="text-xs text-muted-foreground">
-                              اضغط لإضافة أول سؤال
-                            </span>
-                          </button>
-                        )}
-                      </div>
-                    </details>
-                  ) : (
-                    <div className="flex flex-wrap items-start gap-3 px-4 py-4 sm:gap-4 sm:px-6">
-                      {rowMeta}
-                      {rowActions}
-                    </div>
-                  )}
-                </li>
-              );
-            })}
-          </ol>
-        ) : (
-          <EmptyState
-            icon={<Book />}
-            title="لا دروس في هذه الدفعة"
-            description="أضف مشاهدة أو استماع أو قراءة أو تقويماً. لا تظهر الدروس إلا لملتحقي هذه الدفعة."
+          <SectionTabs
+            id="class"
+            label={`أقسام الدفعة ${selectedClassNumber}`}
+            active={tab}
+            onChange={setTab}
+            tabs={[
+              {
+                key: "lessons",
+                label: "الدروس",
+                icon: <Book aria-hidden />,
+                count: classContents.length,
+              },
+              {
+                key: "tasks",
+                label: "المهام",
+                icon: <ListTodo aria-hidden />,
+                count: taskBoard.tasks.filter(
+                  (task) => task.class_id === selectedClassId,
+                ).length,
+              },
+              {
+                key: "participants",
+                label: "الملتحقون",
+                icon: <Users aria-hidden />,
+                count: classEnrollments.length,
+              },
+              {
+                key: "ratings",
+                label: "التقييمات",
+                icon: <Star aria-hidden />,
+                count: classRatings.length,
+              },
+            ]}
           />
-        )}
-      </section>
 
-      <ClassTasksPanel
-        courseId={course.id}
-        classId={selectedClassId}
-        today={taskBoard.today}
-        lessons={classContents.map((content) => ({
-          id: content.id,
-          title: content.title,
-        }))}
-        students={classEnrollments
-          .filter((item) => item.status !== "dropped")
-          .map((item) => ({
-            id: item.member.id,
-            name: item.member.name,
-          }))}
-        tasks={taskBoard.tasks}
-        recentCompletions={taskBoard.recentCompletions}
-        tasksWithCompletions={taskBoard.tasksWithCompletions}
-        unavailable={taskBoard.unavailable}
-      />
+          <SectionPanel id="class" tab="lessons" active={tab}>
+            <section className="space-y-4">
+              <div className="flex items-baseline justify-between gap-3">
+                <div>
+                  <h3 className="font-kufam text-xl font-semibold text-foreground">
+                    الدروس
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    تظهر فقط لمن التحق بهذه الدفعة.
+                    {classContents.length > 1 ? " اسحب لإعادة الترتيب." : ""}
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Button
+                    onClick={openCreate}
+                    variant="outline"
+                    className="gap-2"
+                  >
+                    <Plus className="size-4" />
+                    درس جديد
+                  </Button>
+                </div>
+              </div>
 
-      <ClassEnrollmentsPanel
-        key={selectedClassId}
-        courseId={course.id}
-        courseTitle={course.title}
-        groupGenders={(["male", "female"] as const).filter(
-          (gender) =>
-            selectedClassId != null &&
-            Boolean(whatsappLinks[selectedClassId]?.[gender]),
-        )}
-        enrollments={classEnrollments}
-        contents={classContents}
-        completionRowsByEnrollment={completionRowsByEnrollment}
-        today={taskBoard.today}
-        ratingsByMember={ratingsByMember}
-        pending={pending}
-        canEnroll={selectedClassId != null}
-        onEnroll={openEnrollModal}
-      />
-      </div>
+              {classContents.length > 0 ? (
+                <ol className="rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">
+                  {classContents.map((content, index) => {
+                    const Icon = CONTENT_TYPE_ICON[content.type];
+                    const openUpward = index >= classContents.length - 2;
+                    const questionCount = (
+                      localQuestionsByContent[content.id] ?? []
+                    ).length;
+                    const questionPoints = (
+                      localQuestionsByContent[content.id] ?? []
+                    ).reduce((sum, q) => sum + q.points, 0);
+                    const rowActions = (
+                      <ListRowActions
+                        items={[
+                          {
+                            key: "preview",
+                            label: "معاينة",
+                            icon: <Eye className="size-3.5" />,
+                            onClick: () => setPreviewing(content),
+                          },
+                          {
+                            key: "copy-link",
+                            label: "نسخ رابط التعلم",
+                            icon: <Copy className="size-3.5" />,
+                            onClick: () => {
+                              const url = `${window.location.origin}/portal/learning/${course.id}/${content.id}`;
+                              void navigator.clipboard.writeText(url).then(
+                                () => toast.success("تم نسخ رابط الدرس"),
+                                () => toast.error("تعذر نسخ الرابط"),
+                              );
+                            },
+                          },
+                          ...(content.type === "exam"
+                            ? [
+                                {
+                                  key: "questions",
+                                  label: "إضافة سؤال",
+                                  icon: <CircleHelp className="size-3.5" />,
+                                  onClick: () => openQuestionDialog(content.id),
+                                } satisfies KebabMenuItem,
+                                {
+                                  key: "answers",
+                                  label: "الإجابات",
+                                  icon: <CheckCircle2 className="size-3.5" />,
+                                  href: `/dashboard/courses/${course.id}/exams/${content.id}`,
+                                } satisfies KebabMenuItem,
+                              ]
+                            : []),
+                          {
+                            key: "edit",
+                            label: "تعديل",
+                            icon: <Pencil className="size-3.5" />,
+                            onClick: () => openEdit(content),
+                          },
+                          {
+                            key: "delete",
+                            label: "حذف",
+                            icon: <Trash2 className="size-3.5" />,
+                            variant: "destructive",
+                            onClick: () => setDeleting(content),
+                          },
+                        ]}
+                        open={openMenuId === content.id}
+                        onToggle={() =>
+                          setOpenMenuId(
+                            openMenuId === content.id ? null : content.id,
+                          )
+                        }
+                        onClose={() => setOpenMenuId(null)}
+                        menuPlacement={openUpward ? "up" : "down"}
+                        ariaLabel="خيارات الدرس"
+                      />
+                    );
+                    const rowMeta = (
+                      <>
+                        <span
+                          className="mt-1 flex size-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-muted-foreground active:cursor-grabbing"
+                          aria-hidden
+                          title="اسحب لإعادة الترتيب"
+                        >
+                          <GripVertical className="size-4" />
+                        </span>
+                        <span className="flex shrink-0 flex-col items-center gap-1 sm:mt-1 sm:flex-row sm:items-start sm:gap-3">
+                          <span className="w-6 text-center font-kufam text-sm text-muted-foreground sm:mt-1">
+                            {index + 1}
+                          </span>
+                          <span className="flex size-9 items-center justify-center rounded-full bg-primary/8 text-primary sm:size-10">
+                            <Icon className="size-4" />
+                          </span>
+                        </span>
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex min-w-0 flex-wrap items-center gap-2">
+                            <p className="text-lg leading-snug font-medium break-words text-foreground">
+                              {content.title}
+                            </p>
+                            {content.type === "exam" && (
+                              <Badge variant="muted">
+                                {questionCount} سؤال
+                              </Badge>
+                            )}
+                          </div>
+                          <LessonMetaChips
+                            author={content.author}
+                            startDate={content.start_date}
+                            endDate={content.end_date}
+                            durationUnit={content.duration_unit}
+                            durationAmount={content.duration_amount}
+                          />
+                          {content.content_url && (
+                            <AttachmentLink
+                              url={content.content_url}
+                              action="فتح المصدر"
+                            />
+                          )}
+                        </div>
+                      </>
+                    );
+
+                    return (
+                      <li
+                        key={content.id}
+                        draggable={!pending}
+                        onDragStart={() => onLessonDragStart(content.id)}
+                        onDragOver={(event) =>
+                          onLessonDragOver(event, content.id)
+                        }
+                        onDrop={() => onLessonDrop(content.id)}
+                        onDragEnd={onLessonDragEnd}
+                        className={cn(
+                          "border-b border-border/60 last:border-b-0",
+                          openMenuId === content.id
+                            ? "relative z-50"
+                            : "relative z-0",
+                          draggingLessonId === content.id && "opacity-60",
+                          dragOverLessonId === content.id &&
+                            draggingLessonId != null &&
+                            draggingLessonId !== content.id &&
+                            "bg-primary/5",
+                        )}
+                      >
+                        {content.type === "exam" ? (
+                          <details className="group">
+                            <summary className="flex cursor-pointer list-none flex-wrap items-start gap-3 px-4 py-4 transition hover:bg-muted/40 sm:gap-4 sm:px-6 [&::-webkit-details-marker]:hidden">
+                              {rowMeta}
+                              <div
+                                className="mt-1 flex shrink-0 items-center gap-2"
+                                onClick={(event) => event.stopPropagation()}
+                                onKeyDown={(event) => event.stopPropagation()}
+                              >
+                                {rowActions}
+                                <ChevronDown className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                              </div>
+                            </summary>
+
+                            <div className="space-y-3 border-t border-border/60 bg-muted/20 px-4 py-4 sm:px-6">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <p className="font-kufam text-sm text-foreground">
+                                  الأسئلة
+                                  <Badge variant="muted" className="ms-2">
+                                    {questionCount}
+                                  </Badge>
+                                </p>
+                                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                                  {questionCount > 1 && (
+                                    <span>اسحب لإعادة الترتيب</span>
+                                  )}
+                                  <span>المجموع: {questionPoints} نقطة</span>
+                                </div>
+                              </div>
+                              {questionCount > 0 ? (
+                                <ol className="space-y-2">
+                                  {(
+                                    localQuestionsByContent[content.id] ?? []
+                                  ).map((q, qIndex) => (
+                                    <li
+                                      key={q.id}
+                                      draggable={!pending}
+                                      onDragStart={(event) => {
+                                        event.stopPropagation();
+                                        onQuestionDragStart(q.id);
+                                      }}
+                                      onDragOver={(event) => {
+                                        event.stopPropagation();
+                                        onQuestionDragOver(event, q.id);
+                                      }}
+                                      onDrop={(event) =>
+                                        onQuestionDrop(event, content.id, q.id)
+                                      }
+                                      onDragEnd={onQuestionDragEnd}
+                                      className={cn(
+                                        "flex items-center gap-2 rounded-2xl border bg-background px-2 py-2.5 shadow-sm transition sm:gap-3 sm:px-3",
+                                        draggingQuestionId === q.id
+                                          ? "border-primary/50 opacity-60"
+                                          : dragOverQuestionId === q.id &&
+                                              draggingQuestionId != null &&
+                                              draggingQuestionId !== q.id
+                                            ? "border-dashed border-primary bg-primary/5"
+                                            : "border-border/70",
+                                      )}
+                                    >
+                                      <span
+                                        className="flex size-8 shrink-0 cursor-grab items-center justify-center rounded-xl text-muted-foreground active:cursor-grabbing"
+                                        aria-hidden
+                                        title="اسحب لإعادة الترتيب"
+                                      >
+                                        <GripVertical className="size-4" />
+                                      </span>
+                                      <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 font-kufam text-xs text-gold-800">
+                                        {qIndex + 1}
+                                      </span>
+                                      <div className="min-w-0 flex-1 space-y-1">
+                                        <p
+                                          dir="rtl"
+                                          className="line-clamp-2 text-start text-sm leading-6 text-foreground"
+                                        >
+                                          {q.question_text}
+                                        </p>
+                                        <div className="flex flex-wrap items-center gap-1.5">
+                                          <Badge variant="muted">
+                                            {
+                                              EXAM_QUESTION_TYPE_LABELS[
+                                                q.question_type
+                                              ]
+                                            }
+                                          </Badge>
+                                          <Badge variant="muted">
+                                            {q.points === 0
+                                              ? "بدون نقاط"
+                                              : q.points === 1
+                                                ? "نقطة"
+                                                : q.points === 2
+                                                  ? "نقطتان"
+                                                  : `${q.points} نقاط`}
+                                          </Badge>
+                                          {q.is_optional && (
+                                            <Badge variant="muted">
+                                              اختياري
+                                            </Badge>
+                                          )}
+                                          {isChoiceQuestionType(
+                                            q.question_type,
+                                          ) &&
+                                            q.correct_option_ids.length ===
+                                              0 && (
+                                              <Badge variant="warning">
+                                                بدون تصحيح آلي
+                                              </Badge>
+                                            )}
+                                        </div>
+                                      </div>
+                                      <div className="flex shrink-0 items-center gap-1">
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="icon"
+                                          className="size-8"
+                                          disabled={pending}
+                                          onClick={() =>
+                                            openQuestionDialog(content.id, q)
+                                          }
+                                          aria-label="تعديل السؤال"
+                                        >
+                                          <Pencil className="size-4" />
+                                        </Button>
+                                        <Button
+                                          type="button"
+                                          variant="ghost"
+                                          size="icon"
+                                          className="size-8 text-muted-foreground hover:text-destructive"
+                                          disabled={pending}
+                                          onClick={() => setDeletingQuestion(q)}
+                                          aria-label="حذف السؤال"
+                                        >
+                                          <Trash2 className="size-4" />
+                                        </Button>
+                                      </div>
+                                    </li>
+                                  ))}
+                                </ol>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => openQuestionDialog(content.id)}
+                                  className="flex w-full flex-col items-center gap-1 rounded-2xl border border-dashed border-border px-3 py-6 text-center transition-colors hover:border-primary/40 hover:bg-primary/4"
+                                >
+                                  <Plus className="size-4 text-muted-foreground" />
+                                  <span className="text-sm text-foreground">
+                                    لا أسئلة بعد
+                                  </span>
+                                  <span className="text-xs text-muted-foreground">
+                                    اضغط لإضافة أول سؤال
+                                  </span>
+                                </button>
+                              )}
+                            </div>
+                          </details>
+                        ) : (
+                          <div className="flex flex-wrap items-start gap-3 px-4 py-4 sm:gap-4 sm:px-6">
+                            {rowMeta}
+                            {rowActions}
+                          </div>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ol>
+              ) : (
+                <EmptyState
+                  icon={<Book />}
+                  title="لا دروس في هذه الدفعة"
+                  description="أضف مشاهدة أو استماع أو قراءة أو تقويماً. لا تظهر الدروس إلا لملتحقي هذه الدفعة."
+                />
+              )}
+            </section>
+          </SectionPanel>
+
+          <SectionPanel id="class" tab="tasks" active={tab}>
+            <ClassTasksPanel
+              courseId={course.id}
+              classId={selectedClassId}
+              today={taskBoard.today}
+              lessons={classContents.map((content) => ({
+                id: content.id,
+                title: content.title,
+              }))}
+              students={classEnrollments
+                .filter((item) => item.status !== "dropped")
+                .map((item) => ({
+                  id: item.member.id,
+                  name: item.member.name,
+                }))}
+              tasks={taskBoard.tasks}
+              recentCompletions={taskBoard.recentCompletions}
+              tasksWithCompletions={taskBoard.tasksWithCompletions}
+              unavailable={taskBoard.unavailable}
+            />
+          </SectionPanel>
+
+          <SectionPanel id="class" tab="participants" active={tab}>
+            <ClassEnrollmentsPanel
+              key={selectedClassId}
+              courseId={course.id}
+              courseTitle={course.title}
+              groupGenders={(["male", "female"] as const).filter(
+                (gender) =>
+                  selectedClassId != null &&
+                  Boolean(whatsappLinks[selectedClassId]?.[gender]),
+              )}
+              enrollments={classEnrollments}
+              contents={classContents}
+              completionRowsByEnrollment={completionRowsByEnrollment}
+              today={taskBoard.today}
+              pending={pending}
+              canEnroll={selectedClassId != null}
+              onEnroll={openEnrollModal}
+            />
+          </SectionPanel>
+
+          <SectionPanel id="class" tab="ratings" active={tab}>
+            <ClassRatingsPanel
+              key={selectedClassId}
+              enrollments={classEnrollments}
+              ratings={classRatings}
+            />
+          </SectionPanel>
+        </section>
+      )}
 
       {examState && (
         <ExamQuestionsDialog
@@ -1093,70 +1122,69 @@ export function CourseContentManager({
               </p>
               {(questionsByContent[previewing.id] ?? []).length > 0 ? (
                 <ol className="space-y-3">
-                  {(questionsByContent[previewing.id] ?? []).map(
-                    (q, index) => (
-                      <li
-                        key={q.id}
-                        className="rounded-2xl border border-border/70 bg-background/70 p-4"
-                      >
-                        <div className="flex flex-wrap items-start justify-between gap-2">
-                          <p className="font-medium text-foreground">
-                            <span className="me-2 font-kufam text-sm text-muted-foreground">
-                              {index + 1}.
-                            </span>
-                            {q.question_text}
-                          </p>
-                          <div className="flex flex-wrap gap-1.5">
-                            <Badge variant="muted">
-                              {EXAM_QUESTION_TYPE_LABELS[q.question_type]}
-                            </Badge>
-                            <Badge variant="muted">
-                              {q.points}{" "}
-                              {q.points === 1
-                                ? "نقطة"
-                                : q.points === 2
-                                  ? "نقطتان"
-                                  : `${q.points} نقاط`}
-                            </Badge>
-                          </div>
+                  {(questionsByContent[previewing.id] ?? []).map((q, index) => (
+                    <li
+                      key={q.id}
+                      className="rounded-2xl border border-border/70 bg-background/70 p-4"
+                    >
+                      <div className="flex flex-wrap items-start justify-between gap-2">
+                        <p className="font-medium text-foreground">
+                          <span className="me-2 font-kufam text-sm text-muted-foreground">
+                            {index + 1}.
+                          </span>
+                          {q.question_text}
+                        </p>
+                        <div className="flex flex-wrap gap-1.5">
+                          <Badge variant="muted">
+                            {EXAM_QUESTION_TYPE_LABELS[q.question_type]}
+                          </Badge>
+                          <Badge variant="muted">
+                            {q.points}{" "}
+                            {q.points === 1
+                              ? "نقطة"
+                              : q.points === 2
+                                ? "نقطتان"
+                                : `${q.points} نقاط`}
+                          </Badge>
                         </div>
-                        {isChoiceQuestionType(q.question_type) ? (
-                          <ul className="mt-3 space-y-1.5" dir="rtl">
-                            {q.options.map((option) => {
-                              const correct =
-                                q.correct_option_ids.includes(option.id);
-                              return (
-                                <li
-                                  key={option.id}
-                                  className={`rounded-xl border px-3 py-2 text-start text-sm ${
-                                    correct
-                                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900"
-                                      : "border-border/70 text-foreground/75"
-                                  }`}
-                                >
-                                  {option.text}
-                                  {correct && (
-                                    <span className="ms-2 text-xs text-emerald-700">
-                                      (صحيحة)
-                                    </span>
-                                  )}
-                                </li>
-                              );
-                            })}
-                            {q.correct_option_ids.length === 0 && (
-                              <li className="text-xs text-amber-800">
-                                بدون إجابة صحيحة — لا يُحتسب في النقاط
+                      </div>
+                      {isChoiceQuestionType(q.question_type) ? (
+                        <ul className="mt-3 space-y-1.5" dir="rtl">
+                          {q.options.map((option) => {
+                            const correct = q.correct_option_ids.includes(
+                              option.id,
+                            );
+                            return (
+                              <li
+                                key={option.id}
+                                className={`rounded-xl border px-3 py-2 text-start text-sm ${
+                                  correct
+                                    ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900"
+                                    : "border-border/70 text-foreground/75"
+                                }`}
+                              >
+                                {option.text}
+                                {correct && (
+                                  <span className="ms-2 text-xs text-emerald-700">
+                                    (صحيحة)
+                                  </span>
+                                )}
                               </li>
-                            )}
-                          </ul>
-                        ) : (
-                          <p className="mt-3 text-xs text-muted-foreground">
-                            إجابة نصية — تُراجع يدوياً لاحقاً
-                          </p>
-                        )}
-                      </li>
-                    ),
-                  )}
+                            );
+                          })}
+                          {q.correct_option_ids.length === 0 && (
+                            <li className="text-xs text-amber-800">
+                              بدون إجابة صحيحة — لا يُحتسب في النقاط
+                            </li>
+                          )}
+                        </ul>
+                      ) : (
+                        <p className="mt-3 text-xs text-muted-foreground">
+                          إجابة نصية — تُراجع يدوياً لاحقاً
+                        </p>
+                      )}
+                    </li>
+                  ))}
                 </ol>
               ) : (
                 <p className="rounded-2xl border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">
@@ -1196,7 +1224,9 @@ export function CourseContentManager({
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="enroll-member" className={REQUIRED_MARK}>العضو</Label>
+            <Label htmlFor="enroll-member" className={REQUIRED_MARK}>
+              العضو
+            </Label>
             <Select value={enrollMemberId} onValueChange={setEnrollMemberId}>
               <SelectTrigger id="enroll-member">
                 <SelectValue placeholder="اختر عضواً…" />
@@ -1260,7 +1290,9 @@ export function CourseContentManager({
           maxWidthClassName="max-w-lg"
         >
           <fieldset className="space-y-2">
-            <legend className={cn("text-sm font-medium leading-none", REQUIRED_MARK)}>
+            <legend
+              className={cn("text-sm leading-none font-medium", REQUIRED_MARK)}
+            >
               نوع الدرس
             </legend>
             <div className="grid grid-cols-2 gap-2">
@@ -1420,7 +1452,7 @@ export function CourseContentManager({
                   value={durationAmount}
                   onChange={(event) => setDurationAmount(event.target.value)}
                   placeholder="—"
-                  className="w-24 bg-background text-center [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                  className="w-24 [appearance:textfield] bg-background text-center [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 <div
                   role="radiogroup"
