@@ -1,8 +1,12 @@
 "use client";
 
-import { DashboardHeader } from "@/components/dashboard/dashboard-header";
-import { SearchFilterBar, matchesSelection } from "@/components/dashboard/search-filter-bar";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { DashboardHeader } from "@/components/dashboard/dashboard-header";
+import {
+  SearchFilterBar,
+  matchesSelection,
+} from "@/components/dashboard/search-filter-bar";
+import { StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
 import {
   DiscordIcon,
@@ -12,9 +16,18 @@ import {
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Link2 } from "lucide-react";
+import { formatInstant } from "@/lib/course-schedule";
+import { Link2, Unlink, UserRoundCheck } from "lucide-react";
 import Link from "next/link";
 import { useMemo, useState, type ReactNode } from "react";
+
+/** The member whose account a connection signs in to. */
+export type LinkedAccount = {
+  /** Null when the viewer may not see this member. */
+  name: string | null;
+  /** Their page, when the viewer can open it. */
+  href: string | null;
+};
 
 export type FtConnectionRow = {
   id: number;
@@ -23,6 +36,8 @@ export type FtConnectionRow = {
   avatar: string | null;
   access_at: string | null;
   authorized_at: string | null;
+  /** Null when no member uses it. */
+  account: LinkedAccount | null;
 };
 
 export type DcConnectionRow = {
@@ -32,6 +47,8 @@ export type DcConnectionRow = {
   avatar: string | null;
   access_at: string | null;
   authorized_at: string | null;
+  /** Null when no member uses it. */
+  account: LinkedAccount | null;
 };
 
 export type GoogleConnectionRow = {
@@ -41,9 +58,12 @@ export type GoogleConnectionRow = {
   avatar: string | null;
   access_at: string | null;
   authorized_at: string | null;
+  /** Null when no member uses it. */
+  account: LinkedAccount | null;
 };
 
 type ProviderFilter = "42" | "discord" | "google";
+type LinkFilter = "linked" | "unlinked";
 
 const PROVIDERS: Record<ProviderFilter, { label: string; icon: ReactNode }> = {
   "42": { label: "42", icon: <FortyTwoIcon /> },
@@ -60,17 +80,43 @@ type UnifiedConnection = {
   avatar: string | null;
   access_at: string | null;
   authorized_at: string | null;
+  /** Null when no member uses it. */
+  account: LinkedAccount | null;
 };
 
 function formatDateTime(value: string | null) {
-  if (!value) return "—";
-  return new Date(value).toLocaleString("ar-MA", {
-    year: "numeric",
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
+  return value ? formatInstant(value, { time: true }) : "—";
+}
+
+/** Whether a member uses this connection, and who. */
+function AccountStatus({ account }: { account: LinkedAccount | null }) {
+  if (!account) {
+    return (
+      <StatusBadge
+        size="sm"
+        tone="slate"
+        icon={<Unlink className="size-3" aria-hidden />}
+        label="غير مرتبط بعضو"
+      />
+    );
+  }
+  const badge = (
+    <StatusBadge
+      size="sm"
+      tone="emerald"
+      icon={<UserRoundCheck className="size-3" aria-hidden />}
+      label={account.name ? `مرتبط بـ ${account.name}` : "مرتبط بعضو"}
+    />
+  );
+  if (!account.href) return badge;
+  return (
+    <Link
+      href={account.href}
+      className="rounded-full transition hover:brightness-95 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+    >
+      {badge}
+    </Link>
+  );
 }
 
 function accessTime(value: string | null) {
@@ -88,6 +134,7 @@ export function ConnectionsManager({
 }) {
   const [query, setQuery] = useState("");
   const [providerFilter, setProviderFilter] = useState<ProviderFilter[]>([]);
+  const [linkFilter, setLinkFilter] = useState<LinkFilter[]>([]);
   const total =
     ftConnections.length + dcConnections.length + googleConnections.length;
 
@@ -103,6 +150,7 @@ export function ConnectionsManager({
           avatar: c.avatar,
           access_at: c.access_at,
           authorized_at: c.authorized_at,
+          account: c.account,
         }),
       ),
       ...dcConnections.map(
@@ -115,6 +163,7 @@ export function ConnectionsManager({
           avatar: c.avatar,
           access_at: c.access_at,
           authorized_at: c.authorized_at,
+          account: c.account,
         }),
       ),
       ...googleConnections.map(
@@ -127,6 +176,7 @@ export function ConnectionsManager({
           avatar: c.avatar,
           access_at: c.access_at,
           authorized_at: c.authorized_at,
+          account: c.account,
         }),
       ),
     ];
@@ -140,37 +190,75 @@ export function ConnectionsManager({
     const q = query.trim().toLowerCase();
     return mixed.filter((row) => {
       if (!matchesSelection(providerFilter, row.provider)) return false;
+      if (!matchesSelection(linkFilter, row.account ? "linked" : "unlinked")) {
+        return false;
+      }
       if (!q) return true;
       return (
         row.title.toLowerCase().includes(q) ||
-        row.subtitle.toLowerCase().includes(q)
+        row.subtitle.toLowerCase().includes(q) ||
+        (row.account?.name?.toLowerCase().includes(q) ?? false)
       );
     });
-  }, [mixed, query, providerFilter]);
+  }, [mixed, query, providerFilter, linkFilter]);
+
+  const linkedCount = mixed.filter((row) => row.account).length;
+
+  function resetFilters() {
+    setProviderFilter([]);
+    setLinkFilter([]);
+  }
+
+  /** The header shows one thing at a time; the filter panel combines them. */
+  function onStat(key: "all" | ProviderFilter | LinkFilter) {
+    const isLink = key === "linked" || key === "unlinked";
+    setLinkFilter(isLink ? [key] : []);
+    setProviderFilter(isLink || key === "all" ? [] : [key]);
+  }
 
   return (
     <div className="mx-auto flex w-full max-w-6xl flex-col gap-8 pb-16 md:gap-10">
-      <DashboardHeader<"all" | ProviderFilter>
+      <DashboardHeader<"all" | ProviderFilter | LinkFilter>
         eyebrow="حسابات الدخول"
         title="الاتصالات"
-        description="كل من سجّل الدخول عبر 42 أو ديسكورد أو Google، مع آخر وصول وتاريخ التفويض."
-        statsClassName="grid-cols-2 sm:grid-cols-4"
-        activeStats={providerFilter.length > 0 ? providerFilter : ["all"]}
-        onStatClick={(key) => setProviderFilter(key === "all" ? [] : [key])}
+        description="كل من سجّل الدخول عبر 42 أو ديسكورد أو Google، ومن ارتبط حسابه بعضو في النادي."
+        statsClassName="grid-cols-2 sm:grid-cols-3 lg:grid-cols-6"
+        activeStats={
+          providerFilter.length + linkFilter.length > 0
+            ? [...providerFilter, ...linkFilter]
+            : ["all"]
+        }
+        onStatClick={onStat}
         stats={[
           { key: "all", label: "الإجمالي", value: total, icon: <Link2 /> },
           { key: "42", ...PROVIDERS["42"], value: ftConnections.length },
           { key: "discord", ...PROVIDERS.discord, value: dcConnections.length },
-          { key: "google", ...PROVIDERS.google, value: googleConnections.length },
+          {
+            key: "google",
+            ...PROVIDERS.google,
+            value: googleConnections.length,
+          },
+          {
+            key: "linked",
+            label: "مرتبطة بعضو",
+            value: linkedCount,
+            icon: <UserRoundCheck />,
+          },
+          {
+            key: "unlinked",
+            label: "غير مرتبطة",
+            value: total - linkedCount,
+            icon: <Unlink />,
+          },
         ]}
       />
 
       <SearchFilterBar
         query={query}
         onQueryChange={setQuery}
-        searchPlaceholder="ابحث بالاسم أو المعرّف…"
+        searchPlaceholder="ابحث بالاسم أو المعرّف أو العضو…"
         menuTitle="تصفية الاتصالات"
-        onReset={() => setProviderFilter([])}
+        onReset={resetFilters}
         groups={[
           {
             title: "المزوّد",
@@ -180,6 +268,25 @@ export function ConnectionsManager({
               { key: "42", ...PROVIDERS["42"], tone: "sky" },
               { key: "discord", ...PROVIDERS.discord, tone: "violet" },
               { key: "google", ...PROVIDERS.google, tone: "emerald" },
+            ],
+          },
+          {
+            title: "الارتباط بعضو",
+            selected: linkFilter,
+            onChange: (next) => setLinkFilter(next as LinkFilter[]),
+            options: [
+              {
+                key: "linked",
+                label: "مرتبطة",
+                tone: "emerald",
+                icon: <UserRoundCheck />,
+              },
+              {
+                key: "unlinked",
+                label: "غير مرتبطة",
+                tone: "slate",
+                icon: <Unlink />,
+              },
             ],
           },
         ]}
@@ -230,6 +337,7 @@ export function ConnectionsManager({
                         {PROVIDERS[row.provider].icon}
                         {PROVIDERS[row.provider].label}
                       </Badge>
+                      <AccountStatus account={row.account} />
                     </div>
                     {row.href ? (
                       <Link
@@ -284,7 +392,7 @@ export function ConnectionsManager({
                 variant="outline"
                 onClick={() => {
                   setQuery("");
-                  setProviderFilter([]);
+                  resetFilters();
                 }}
               >
                 مسح الفلاتر
