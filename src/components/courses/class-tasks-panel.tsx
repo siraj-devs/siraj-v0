@@ -13,6 +13,7 @@ import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
 import type { KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import { SectionHeader } from "@/components/dashboard/section-header";
 import { EmptyState } from "@/components/empty-state";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -372,27 +373,21 @@ export function ClassTasksPanel({
 
   return (
     <section className="min-w-0 space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="font-kufam text-xl font-semibold text-foreground">
-            المهام
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            مهمة واحدة لكل الملتحقين بهذه الدفعة. الإيقاف يخفي المهمة ولا يحذف
-            الإنجازات.
-          </p>
-        </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={openCreate}
-          className="gap-2"
-          disabled={classId == null}
-        >
-          <Plus className="size-4" />
-          مهمة جديدة
-        </Button>
-      </div>
+      <SectionHeader
+        title="المهام"
+        description="مهمة واحدة لكل ملتحقي هذه الدفعة. الإيقاف يخفي المهمة ولا يحذف الإنجازات."
+        action={
+          <Button
+            type="button"
+            variant="outline"
+            onClick={openCreate}
+            disabled={classId == null}
+          >
+            <Plus />
+            مهمة جديدة
+          </Button>
+        }
+      />
 
       {unavailable && (
         <p

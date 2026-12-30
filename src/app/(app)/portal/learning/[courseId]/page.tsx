@@ -4,7 +4,7 @@ import {
   getMemberCourseEnrollments,
 } from "@/lib/courses";
 import {
-  formatClassDate,
+  learningPeriodText,
   formatRegistrationWindow,
   hasLearningStarted,
 } from "@/lib/course-schedule";
@@ -76,7 +76,7 @@ export default async function PortalCoursePage({
                 className="flex flex-col gap-1 px-5 py-4 transition hover:bg-primary/4"
               >
                 <span className="font-kufam text-lg text-foreground">
-                  بداية التعلم {formatClassDate(courseClass.learning_starts_at)}
+                  {learningPeriodText(courseClass)}
                 </span>
                 <span className="text-sm text-muted-foreground">
                   التسجيل {formatRegistrationWindow(courseClass)}

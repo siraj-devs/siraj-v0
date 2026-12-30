@@ -425,7 +425,7 @@ export async function getCourseClasses(courseId: number): Promise<CourseClass[]>
   const { data, error } = await supabase
     .from("course_classes")
     .select(
-      "id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, created_at",
+      "id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, learning_ends_on, created_at",
     )
     .eq("course_id", courseId)
     .order("learning_starts_at", { ascending: true });
@@ -449,9 +449,7 @@ async function getCourseRegistrationFlags(courseIds: number[]): Promise<{
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("course_classes")
-    .select(
-      "course_id, registration_opens_on, registration_closes_on, learning_starts_at",
-    )
+    .select("course_id, registration_opens_on, registration_closes_on")
     .in("course_id", courseIds);
 
   if (error) {
@@ -463,23 +461,9 @@ async function getCourseRegistrationFlags(courseIds: number[]): Promise<{
   for (const row of data ?? []) {
     const courseClass = row as Pick<
       CourseClass,
-      | "registration_opens_on"
-      | "registration_closes_on"
-      | "learning_starts_at"
-    > & { course_id: number };
-    if (
-      isClassOpen(
-        {
-          id: 0,
-          course_id: courseClass.course_id,
-          created_at: "",
-          registration_opens_on: courseClass.registration_opens_on,
-          registration_closes_on: courseClass.registration_closes_on,
-          learning_starts_at: courseClass.learning_starts_at,
-        },
-        today,
-      )
-    ) {
+      "course_id" | "registration_opens_on" | "registration_closes_on"
+    >;
+    if (isClassOpen(courseClass, today)) {
       openIds.add(courseClass.course_id);
       continue;
     }
@@ -748,7 +732,7 @@ export async function getMemberLearning(
   const { data, error } = await supabase
     .from("enrollments")
     .select(
-      "id, member_id, course_id, class_id, status, class_role, whatsapp_status, created_at, updated_at, content_completions ( count ), courses ( id, title, description, thumbnail_url ), course_classes ( id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, created_at, course_contents ( count ) )",
+      "id, member_id, course_id, class_id, status, class_role, whatsapp_status, created_at, updated_at, content_completions ( count ), courses ( id, title, description, thumbnail_url ), course_classes ( id, course_id, registration_opens_on, registration_closes_on, learning_starts_at, learning_ends_on, created_at, course_contents ( count ) )",
     )
     .eq("content_completions.completed", true)
     .eq("member_id", memberId)
@@ -783,6 +767,8 @@ export async function getMemberLearning(
                 (classRaw.registration_closes_on as string | null) ??
                 (classRaw.registration_opens_on as string),
               learning_starts_at: classRaw.learning_starts_at as string,
+              learning_ends_on:
+                (classRaw.learning_ends_on as string | null) ?? null,
               created_at: classRaw.created_at as string,
             }
           : null,

@@ -176,6 +176,9 @@ Close / kebab buttons: `rounded-lg p-1.5 text-muted-foreground hover:bg-muted ho
 ### Segmented controls
 `LayoutToggle`: a `rounded-xl border bg-background p-1` track holding `rounded-lg p-2` segments; active segment `bg-primary/15 text-primary`. `segmented-choice-field.tsx` follows the same idea for forms.
 
+### Section headers
+`SectionHeader` (`dashboard/section-header.tsx`) heads every section inside a page: title and action on one row at every width, the description under them. The action is one `Button` in the default size (outline unless it is the page's main action); counts go in the description, not beside the button.
+
 ### Section tabs
 `SectionTabs` + `SectionPanel` (`dashboard/section-tabs.tsx`) split a long page into sections, e.g. a class's lessons, tasks, participants and ratings. The track is `rounded-2xl border bg-background p-1`, sticky under the site header, with equal-width tabs: icon, label and a count pill; active `bg-primary/15 text-gold-800`. On phones the icon sits above the label. Keep the open tab in the URL (`?tab=`) so reloading keeps it. Panels stay mounted, so filters survive switching.
 
@@ -342,7 +345,7 @@ Tailwind default breakpoints. Most adaptations happen at `sm` (640px) and `md` (
 - Status: `StatusBadge tone="emerald|amber|violet|sky|rose|slate"`.
 
 ### Reuse before you build
-`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `SectionTabs`, `EmptyState`, `PageMessage`, `LayoutToggle`, `ConfirmDeleteModal` (`@/components/*`); `PeoplePicker`, `PersonAvatar`, `AvatarStack` (`@/components/teams/*`) to choose and show members.
+`Button`, `Input`, `Select`, `Textarea`, `Switch`, `Checkbox`, `Label`, `Badge`, `Skeleton`, `Card` (`@/components/ui/*`); `DashboardHeader`, `DashboardToolbar`, `SearchFilterBar`, `FormDialog`, `FormSection`, `KebabMenu`, `ListRowActions`, `StatusBadge`, `PublishBadge`, `SegmentedChoiceField` (`@/components/dashboard/*`); `SectionHeader`, `SectionTabs`, `EmptyState`, `PageMessage`, `LayoutToggle`, `ConfirmDeleteModal` (`@/components/*`); `PeoplePicker`, `PersonAvatar`, `AvatarStack` (`@/components/teams/*`) to choose and show members.
 
 ### Example prompts
 - *New dashboard manager:* "Build `/dashboard/<x>` like `members-manager.tsx`: a `DashboardHeader` with Arabic eyebrow, title and description, a gold primary 'إضافة' (add) button, and 3 stat tiles that act as filters. Then a `DashboardToolbar` with search, filter groups using status tones, and a list/grid toggle. Rows show a Kufam title, a `text-sm text-muted-foreground` meta line, a `StatusBadge`, and `ListRowActions` (edit / delete). Create and edit go through a `FormDialog` with `FormSection` groups."

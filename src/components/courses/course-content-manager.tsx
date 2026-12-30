@@ -13,7 +13,7 @@ import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
 import { AttachmentLink } from "@/components/courses/attachment-link";
 import { AudioViewer } from "@/components/courses/audio-viewer";
 import { ClassEnrollmentsPanel } from "@/components/courses/class-enrollments-panel";
-import { ClassPhaseBadge } from "@/components/courses/class-phase-badge";
+import { ClassPhaseBadges } from "@/components/courses/class-phase-badge";
 import { ClassRatingsPanel } from "@/components/courses/class-ratings-panel";
 import { ClassTasksPanel } from "@/components/courses/class-tasks-panel";
 import { CourseClassesPanel } from "@/components/courses/course-classes-panel";
@@ -30,6 +30,7 @@ import { DashboardHeader } from "@/components/dashboard/dashboard-header";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import type { KebabMenuItem } from "@/components/dashboard/kebab-menu";
 import { ListRowActions } from "@/components/dashboard/list-row-actions";
+import { SectionHeader } from "@/components/dashboard/section-header";
 import { SectionPanel, SectionTabs } from "@/components/dashboard/section-tabs";
 import { PublishBadge, StatusBadge } from "@/components/dashboard/status-badge";
 import { EmptyState } from "@/components/empty-state";
@@ -49,8 +50,8 @@ import { Textarea } from "@/components/ui/textarea";
 import type { CourseRating } from "@/lib/course-ratings";
 import type { CourseClass, DurationUnit } from "@/lib/course-schedule";
 import {
-  formatClassDate,
   formatRegistrationWindow,
+  learningPeriodText,
 } from "@/lib/course-schedule";
 import type {
   CourseContent,
@@ -619,14 +620,14 @@ export function CourseContentManager({
               >
                 الدفعة {selectedClassNumber}
               </h2>
-              <ClassPhaseBadge
+              <ClassPhaseBadges
                 courseClass={selectedClass}
                 today={taskBoard.today}
               />
             </div>
             <p className="text-sm text-muted-foreground">
-              التسجيل {formatRegistrationWindow(selectedClass)} · بداية التعلم{" "}
-              {formatClassDate(selectedClass.learning_starts_at)}
+              التسجيل {formatRegistrationWindow(selectedClass)} ·{" "}
+              {learningPeriodText(selectedClass)}
             </p>
           </div>
 
@@ -667,27 +668,18 @@ export function CourseContentManager({
 
           <SectionPanel id="class" tab="lessons" active={tab}>
             <section className="space-y-4">
-              <div className="flex items-baseline justify-between gap-3">
-                <div>
-                  <h3 className="font-kufam text-xl font-semibold text-foreground">
-                    الدروس
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    تظهر فقط لمن التحق بهذه الدفعة.
-                    {classContents.length > 1 ? " اسحب لإعادة الترتيب." : ""}
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    onClick={openCreate}
-                    variant="outline"
-                    className="gap-2"
-                  >
-                    <Plus className="size-4" />
+              <SectionHeader
+                title="الدروس"
+                description={`تظهر فقط لمن التحق بهذه الدفعة.${
+                  classContents.length > 1 ? " اسحب لإعادة الترتيب." : ""
+                }`}
+                action={
+                  <Button onClick={openCreate} variant="outline">
+                    <Plus />
                     درس جديد
                   </Button>
-                </div>
-              </div>
+                }
+              />
 
               {classContents.length > 0 ? (
                 <ol className="rounded-3xl border border-border/70 bg-background/70 shadow-[0_4px_24px_-18px_color-mix(in_oklch,var(--foreground)_12%,transparent)]">

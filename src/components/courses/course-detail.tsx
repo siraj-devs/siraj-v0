@@ -277,6 +277,7 @@ export function CourseDetail({
                 <span className="text-foreground">
                   {formatClassDate(previewClass.learning_starts_at)}
                 </span>
+                <LearningEnd courseClass={previewClass} />
                 .
               </p>
             )}
@@ -290,6 +291,7 @@ export function CourseDetail({
                 <span className="text-foreground">
                   {formatClassDate(previewClass.learning_starts_at)}
                 </span>
+                <LearningEnd courseClass={previewClass} />
                 . الدروس أدناه لهذه الفترة.
               </p>
             )}
@@ -299,6 +301,7 @@ export function CourseDetail({
                 <span className="text-foreground">
                   {formatClassDate(previewClass.learning_starts_at)}
                 </span>
+                <LearningEnd courseClass={previewClass} />
                 . الدروس أدناه لدفعتك، وتُفتح في ذلك التاريخ.
               </p>
             )}
@@ -555,5 +558,18 @@ export function CourseDetail({
         onConfirm={onUnenroll}
       />
     </div>
+  );
+}
+
+/** " وينتهي …", when the class has a set end. */
+function LearningEnd({ courseClass }: { courseClass: CourseClass }) {
+  if (!courseClass.learning_ends_on) return null;
+  return (
+    <>
+      {" وينتهي "}
+      <span className="text-foreground">
+        {formatClassDate(courseClass.learning_ends_on)}
+      </span>
+    </>
   );
 }

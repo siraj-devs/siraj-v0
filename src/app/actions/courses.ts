@@ -1598,17 +1598,21 @@ function parseClassWindow(input: {
   registration_opens_on: string;
   registration_closes_on: string;
   learning_starts_at: string;
+  /** Empty when the class has no set end. */
+  learning_ends_on: string;
 }):
   | {
       ok: true;
       registrationOpensOn: string;
       registrationClosesOn: string;
       learningStartsAt: string;
+      learningEndsOn: string | null;
     }
   | { ok: false; error: string } {
   const registrationOpensOn = parseDateOnly(input.registration_opens_on);
   const registrationClosesOn = parseDateOnly(input.registration_closes_on);
   const learningStartsAt = parseDateOnly(input.learning_starts_at);
+  const learningEndsOn = parseDateOnly(input.learning_ends_on);
   if (!registrationOpensOn) {
     return { ok: false, error: "تاريخ فتح التسجيل غير صالح" };
   }
@@ -1617,6 +1621,15 @@ function parseClassWindow(input: {
   }
   if (!learningStartsAt) {
     return { ok: false, error: "تاريخ بداية التعلم غير صالح" };
+  }
+  if (input.learning_ends_on.trim() && !learningEndsOn) {
+    return { ok: false, error: "تاريخ نهاية التعلم غير صالح" };
+  }
+  if (learningEndsOn && learningEndsOn < learningStartsAt) {
+    return {
+      ok: false,
+      error: "تاريخ نهاية التعلم يجب ألا يسبق بدايته",
+    };
   }
   if (registrationOpensOn > registrationClosesOn) {
     return {
@@ -1629,6 +1642,7 @@ function parseClassWindow(input: {
     registrationOpensOn,
     registrationClosesOn,
     learningStartsAt,
+    learningEndsOn,
   };
 }
 
@@ -1706,6 +1720,7 @@ export async function createCourseClass(input: {
   registration_opens_on: string;
   registration_closes_on: string;
   learning_starts_at: string;
+  learning_ends_on: string;
   whatsapp_links: ClassWhatsappLinks;
 }): Promise<{ success: true; id: number } | { success: false; error: string }> {
   try {
@@ -1715,8 +1730,12 @@ export async function createCourseClass(input: {
     if (!dates.ok) return { success: false, error: dates.error };
     const links = parseClassWhatsappLinks(input.whatsapp_links);
     if (!links.ok) return { success: false, error: links.error };
-    const { registrationOpensOn, registrationClosesOn, learningStartsAt } =
-      dates;
+    const {
+      registrationOpensOn,
+      registrationClosesOn,
+      learningStartsAt,
+      learningEndsOn,
+    } = dates;
 
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -1726,6 +1745,7 @@ export async function createCourseClass(input: {
         registration_opens_on: registrationOpensOn,
         registration_closes_on: registrationClosesOn,
         learning_starts_at: learningStartsAt,
+        learning_ends_on: learningEndsOn,
       })
       .select("id")
       .single();
@@ -1754,6 +1774,7 @@ export async function updateCourseClass(input: {
   registration_opens_on: string;
   registration_closes_on: string;
   learning_starts_at: string;
+  learning_ends_on: string;
   whatsapp_links: ClassWhatsappLinks;
 }): Promise<{ success: true } | { success: false; error: string }> {
   try {
@@ -1763,8 +1784,12 @@ export async function updateCourseClass(input: {
     if (!dates.ok) return { success: false, error: dates.error };
     const links = parseClassWhatsappLinks(input.whatsapp_links);
     if (!links.ok) return { success: false, error: links.error };
-    const { registrationOpensOn, registrationClosesOn, learningStartsAt } =
-      dates;
+    const {
+      registrationOpensOn,
+      registrationClosesOn,
+      learningStartsAt,
+      learningEndsOn,
+    } = dates;
 
     const supabase = await createClient();
     const { data, error } = await supabase
@@ -1773,6 +1798,7 @@ export async function updateCourseClass(input: {
         registration_opens_on: registrationOpensOn,
         registration_closes_on: registrationClosesOn,
         learning_starts_at: learningStartsAt,
+        learning_ends_on: learningEndsOn,
       })
       .eq("id", input.id)
       .eq("course_id", input.course_id)

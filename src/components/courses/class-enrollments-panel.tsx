@@ -27,6 +27,7 @@ import {
 } from "@/components/dashboard/search-filter-bar";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
 import { StatusBadge } from "@/components/dashboard/status-badge";
+import { SectionHeader } from "@/components/dashboard/section-header";
 import { EmptyState } from "@/components/empty-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Badge } from "@/components/ui/badge";
@@ -223,32 +224,25 @@ export function ClassEnrollmentsPanel({
 
   return (
     <section className="space-y-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h3 className="font-kufam text-xl font-semibold text-foreground">
-            الملتحقون
-          </h3>
-          <p className="text-sm text-muted-foreground">
-            من انضم لهذه الدفعة، مع إمكانية الإضافة اليدوية.
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-muted-foreground tabular-nums">
-            {enrollments.length} ملتحق، أكمل {completedCount}
-          </span>
+      <SectionHeader
+        title="الملتحقون"
+        description={`من انضم إلى هذه الدفعة، أو أضفته يدوياً.${
+          enrollments.length > 0
+            ? ` أكمل الدورة ${completedCount} من ${enrollments.length}.`
+            : ""
+        }`}
+        action={
           <Button
             type="button"
-            size="sm"
             variant="outline"
-            className="gap-1.5"
             disabled={!canEnroll || pending}
             onClick={onEnroll}
           >
-            <UserPlus className="size-3.5" />
+            <UserPlus />
             إضافة ملتحق
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {enrollments.length > 0 && (
         <SearchFilterBar

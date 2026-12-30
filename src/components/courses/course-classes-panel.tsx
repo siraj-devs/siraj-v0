@@ -6,10 +6,11 @@ import {
   updateCourseClass,
 } from "@/app/actions/courses";
 import { ConfirmDeleteModal } from "@/components/confirm-delete-modal";
-import { ClassPhaseBadge } from "@/components/courses/class-phase-badge";
+import { ClassPhaseBadges } from "@/components/courses/class-phase-badge";
 import { FormDialog } from "@/components/dashboard/form-dialog";
 import { FormSection } from "@/components/dashboard/form-section";
 import { KebabMenu } from "@/components/dashboard/kebab-menu";
+import { SectionHeader } from "@/components/dashboard/section-header";
 import { EmptyState } from "@/components/empty-state";
 import { SocialIcon } from "@/components/social-icon";
 import { Button } from "@/components/ui/button";
@@ -17,7 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label, REQUIRED_MARK } from "@/components/ui/label";
 import { arabicCount } from "@/lib/arabic-count";
 import {
-  formatClassDate,
+  describeLearningPeriod,
   formatRegistrationWindow,
   type CourseClass,
 } from "@/lib/course-schedule";
@@ -88,12 +89,14 @@ export function CourseClassesPanel({
   const [registrationOpensOn, setRegistrationOpensOn] = useState("");
   const [registrationClosesOn, setRegistrationClosesOn] = useState("");
   const [learningStartsAt, setLearningStartsAt] = useState("");
+  const [learningEndsOn, setLearningEndsOn] = useState("");
 
   function openCreate() {
     setEditing(null);
     setRegistrationOpensOn("");
     setRegistrationClosesOn("");
     setLearningStartsAt("");
+    setLearningEndsOn("");
     setLinks(EMPTY_WHATSAPP_LINKS);
     setOpen(true);
   }
@@ -103,6 +106,7 @@ export function CourseClassesPanel({
     setRegistrationOpensOn(courseClass.registration_opens_on.slice(0, 10));
     setRegistrationClosesOn(courseClass.registration_closes_on.slice(0, 10));
     setLearningStartsAt(courseClass.learning_starts_at.slice(0, 10));
+    setLearningEndsOn(courseClass.learning_ends_on?.slice(0, 10) ?? "");
     setLinks(whatsappLinks[courseClass.id] ?? EMPTY_WHATSAPP_LINKS);
     setOpen(true);
   }
@@ -123,6 +127,7 @@ export function CourseClassesPanel({
           registration_opens_on: registrationOpensOn,
           registration_closes_on: registrationClosesOn,
           learning_starts_at: learningStartsAt,
+          learning_ends_on: learningEndsOn,
           whatsapp_links: links,
         });
         if (!result.success) {
@@ -135,6 +140,7 @@ export function CourseClassesPanel({
           registration_opens_on: registrationOpensOn,
           registration_closes_on: registrationClosesOn,
           learning_starts_at: learningStartsAt,
+          learning_ends_on: learningEndsOn,
           whatsapp_links: links,
         });
         if (!result.success) {
@@ -166,20 +172,17 @@ export function CourseClassesPanel({
 
   return (
     <section className="space-y-4">
-      <div className="flex items-end justify-between gap-3">
-        <div className="space-y-1">
-          <h2 className="font-kufam text-2xl font-semibold text-foreground">
-            الدفعات
-          </h2>
-          <p className="max-w-xl text-sm text-foreground/65">
-            اختر دفعة لعرض دروسها ومهامها وملتحقيها.
-          </p>
-        </div>
-        <Button onClick={openCreate} className="shrink-0">
-          <Plus />
-          دفعة جديدة
-        </Button>
-      </div>
+      <SectionHeader
+        as="h2"
+        title="الدفعات"
+        description="اختر دفعة لعرض دروسها ومهامها وملتحقيها."
+        action={
+          <Button onClick={openCreate}>
+            <Plus />
+            دفعة جديدة
+          </Button>
+        }
+      />
 
       {classes.length > 0 ? (
         <ol className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 lg:gap-7">
@@ -219,7 +222,7 @@ export function CourseClassesPanel({
       {open && (
         <FormDialog
           title={editing ? "تعديل الدفعة" : "دفعة جديدة"}
-          description="حدد فترة التسجيل وبداية التعلم ومجموعتي واتساب."
+          description="حدد فترتي التسجيل والتعلم ومجموعتي واتساب."
           onClose={closeForm}
           onSubmit={onSubmit}
           pending={pending}
@@ -268,7 +271,7 @@ export function CourseClassesPanel({
                   }
                 />
               </div>
-              <div className="grid gap-2 sm:col-span-2">
+              <div className="grid content-start gap-2">
                 <Label htmlFor="class-start" className={REQUIRED_MARK}>
                   بداية التعلم
                 </Label>
@@ -281,6 +284,24 @@ export function CourseClassesPanel({
                   onChange={(event) => setLearningStartsAt(event.target.value)}
                 />
               </div>
+              <div className="grid content-start gap-2">
+                <Label htmlFor="class-end">نهاية التعلم</Label>
+                <Input
+                  id="class-end"
+                  type="date"
+                  className="bg-background"
+                  value={learningEndsOn}
+                  min={learningStartsAt || undefined}
+                  onChange={(event) => setLearningEndsOn(event.target.value)}
+                  aria-describedby="class-end-hint"
+                />
+                <p
+                  id="class-end-hint"
+                  className="text-xs text-muted-foreground"
+                >
+                  اختياري. تبقى الدروس متاحة بعده.
+                </p>
+              </div>
             </div>
           </FormSection>
           <FormSection
@@ -292,6 +313,10 @@ export function CourseClassesPanel({
             title="مجموعتا واتساب"
             hint="اختياري. يظهر لكل ملتحق زر مجموعته فقط."
           >
+            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-6 text-amber-900">
+              فعّل «الموافقة على الأعضاء الجدد» في إعدادات كل مجموعة، حتى لا
+              ينضم أحد بالرابط وحده إن تسرّب.
+            </p>
             {WHATSAPP_FIELDS.map(
               ({ gender, label, icon: Icon, iconClassName }) => (
                 <div key={gender} className="grid gap-2">
@@ -320,10 +345,6 @@ export function CourseClassesPanel({
                 </div>
               ),
             )}
-            <p className="rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs leading-6 text-amber-900">
-              فعّل «الموافقة على الأعضاء الجدد» في إعدادات كل مجموعة، حتى لا
-              ينضم أحد بالرابط وحده إن تسرّب.
-            </p>
           </FormSection>
         </FormDialog>
       )}
@@ -409,6 +430,7 @@ function ClassCard({
   onDelete: () => void;
 }) {
   const linkCount = [links.male, links.female].filter(Boolean).length;
+  const learning = describeLearningPeriod(courseClass);
   return (
     <li
       className={cn(
@@ -439,7 +461,7 @@ function ClassCard({
           >
             الدفعة {number}
           </button>
-          <ClassPhaseBadge courseClass={courseClass} today={today} />
+          <ClassPhaseBadges courseClass={courseClass} today={today} />
         </div>
       </div>
 
@@ -447,8 +469,8 @@ function ClassCard({
         <ClassFact icon={CalendarRange} label="التسجيل">
           {formatRegistrationWindow(courseClass)}
         </ClassFact>
-        <ClassFact icon={GraduationCap} label="بداية التعلم">
-          {formatClassDate(courseClass.learning_starts_at)}
+        <ClassFact icon={GraduationCap} label={learning.label}>
+          {learning.dates}
         </ClassFact>
       </dl>
 

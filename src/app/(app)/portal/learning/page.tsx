@@ -7,7 +7,7 @@ import { Rosette } from "@/components/islamic-motif";
 import { Button } from "@/components/ui/button";
 import { getClassIdsWithWhatsappGroup } from "@/lib/class-whatsapp-groups";
 import {
-  formatClassDate,
+  learningPeriodText,
   formatRegistrationWindow,
   hasLearningStarted,
 } from "@/lib/course-schedule";
@@ -107,8 +107,8 @@ export default async function PortalLearningPage() {
                     {item.courseClass ? (
                       <p className="text-sm text-muted-foreground">
                         التسجيل {formatRegistrationWindow(item.courseClass)}
-                        {" · بداية التعلم "}
-                        {formatClassDate(item.courseClass.learning_starts_at)}
+                        {" · "}
+                        {learningPeriodText(item.courseClass)}
                       </p>
                     ) : (
                       <p className="text-sm text-muted-foreground">

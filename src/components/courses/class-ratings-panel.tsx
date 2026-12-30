@@ -2,6 +2,7 @@
 
 import { StarRating } from "@/components/courses/course-ui";
 import { InitialsAvatar } from "@/components/courses/initials-avatar";
+import { SectionHeader } from "@/components/dashboard/section-header";
 import { EmptyState } from "@/components/empty-state";
 import { RemoteAvatar } from "@/components/remote-avatar";
 import { Button } from "@/components/ui/button";
@@ -47,14 +48,10 @@ export function ClassRatingsPanel({
 
   return (
     <section className="space-y-4">
-      <div>
-        <h3 className="font-kufam text-xl font-semibold text-foreground">
-          التقييمات
-        </h3>
-        <p className="text-sm text-muted-foreground">
-          تقييم ملتحقي هذه الدفعة للدورة. يقيّم كل ملتحق مرة واحدة.
-        </p>
-      </div>
+      <SectionHeader
+        title="التقييمات"
+        description="تقييم ملتحقي هذه الدفعة للدورة. يقيّم كل ملتحق مرة واحدة."
+      />
 
       {rated.length === 0 ? (
         <EmptyState

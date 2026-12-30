@@ -16,7 +16,7 @@ import {
   getMyCourseRating,
 } from "@/lib/courses";
 import {
-  formatClassDate,
+  learningPeriodText,
   formatRegistrationWindow,
   hasLearningStarted,
   nextOpenLesson,
@@ -109,8 +109,8 @@ export default async function ClassLearningPage({
             <>
               <p>
                 التسجيل {formatRegistrationWindow(courseClass)}
-                {" · بداية التعلم "}
-                {formatClassDate(courseClass.learning_starts_at)}
+                {" · "}
+                {learningPeriodText(courseClass)}
               </p>
               <p>هذه دروس هذه الدفعة فقط.</p>
             </>

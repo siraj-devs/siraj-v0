@@ -11,6 +11,8 @@ export type CourseClass = {
   registration_opens_on: string;
   registration_closes_on: string;
   learning_starts_at: string;
+  /** Last day of learning; null when it was not set. */
+  learning_ends_on: string | null;
   created_at: string;
 };
 
@@ -24,31 +26,51 @@ export function todayDateOnly(timeZone = "Africa/Casablanca") {
 }
 
 /** Open from registration_opens_on through registration_closes_on (inclusive). */
-export function isClassOpen(courseClass: CourseClass, today = todayDateOnly()) {
+export function isClassOpen(
+  courseClass: Pick<
+    CourseClass,
+    "registration_opens_on" | "registration_closes_on"
+  >,
+  today = todayDateOnly(),
+) {
   return (
     courseClass.registration_opens_on <= today &&
     today <= courseClass.registration_closes_on
   );
 }
 
-export type ClassPhase = "upcoming" | "open" | "closed" | "learning";
+export type ClassPhase = "upcoming" | "open" | "closed" | "learning" | "ended";
 
 /**
- * Where a class is today. `closed` is the gap between the end of registration
- * and the start of learning.
+ * Where a class is today: its registration, then its learning. Both can be true
+ * at once, e.g. learning has started and people can still register. `closed` is
+ * the gap between the end of registration and the start of learning.
  */
-export function classPhase(
+export function classPhases(
   courseClass: Pick<
     CourseClass,
-    "registration_opens_on" | "registration_closes_on" | "learning_starts_at"
+    | "registration_opens_on"
+    | "registration_closes_on"
+    | "learning_starts_at"
+    | "learning_ends_on"
   >,
   today = todayDateOnly(),
-): ClassPhase {
-  if (today < courseClass.registration_opens_on.slice(0, 10)) return "upcoming";
-  if (today <= courseClass.registration_closes_on.slice(0, 10)) return "open";
-  return hasLearningStarted(courseClass.learning_starts_at, today)
-    ? "learning"
-    : "closed";
+): ClassPhase[] {
+  const phases: ClassPhase[] = [];
+  if (today < courseClass.registration_opens_on.slice(0, 10)) {
+    phases.push("upcoming");
+  } else if (today <= courseClass.registration_closes_on.slice(0, 10)) {
+    phases.push("open");
+  }
+  if (
+    courseClass.learning_ends_on &&
+    courseClass.learning_ends_on.slice(0, 10) < today
+  ) {
+    phases.push("ended");
+  } else if (hasLearningStarted(courseClass.learning_starts_at, today)) {
+    phases.push("learning");
+  }
+  return phases.length > 0 ? phases : ["closed"];
 }
 
 /** The open class with the latest registration open date (or first if tied). */
@@ -184,6 +206,28 @@ export function formatRegistrationWindow(courseClass: CourseClass) {
     return formatClassDate(courseClass.registration_opens_on);
   }
   return `${formatClassDate(courseClass.registration_opens_on)} – ${formatClassDate(courseClass.registration_closes_on)}`;
+}
+
+/** "فترة التعلم" with both dates, or "بداية التعلم" when there is no end. */
+export function describeLearningPeriod(
+  courseClass: Pick<CourseClass, "learning_starts_at" | "learning_ends_on">,
+): { label: string; dates: string } {
+  const start = formatClassDate(courseClass.learning_starts_at);
+  if (!courseClass.learning_ends_on) {
+    return { label: "بداية التعلم", dates: start };
+  }
+  return {
+    label: "فترة التعلم",
+    dates: `${start} – ${formatClassDate(courseClass.learning_ends_on)}`,
+  };
+}
+
+/** The same as one line of text. */
+export function learningPeriodText(
+  courseClass: Parameters<typeof describeLearningPeriod>[0],
+): string {
+  const { label, dates } = describeLearningPeriod(courseClass);
+  return `${label} ${dates}`;
 }
 
 export function formatLessonDuration(lesson: LessonDuration) {
