@@ -13,7 +13,8 @@
     "db:migrate": "supabase migration up",
     "lint": "eslint",
     "typecheck": "tsc --noEmit -p .",
-    "test": "bun test src"
+    "test": "bun test src",
+    "route:list": "find src/app -type f \\( -name \"page.*\"  \\) 2>/dev/null | sed -E 's|^(src/)?app||; s|/[^/]*$||; s|/\\([^)]+\\)||g; s|^$|/|' | sort"
   },
   "dependencies": {
     "@phosphor-icons/react": "^2.1.10",
